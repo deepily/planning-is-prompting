@@ -2,6 +2,8 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
+> 📷 **For María, out of band (2026-11-27, Cheech 🌿 from a lupin seat, Rick said yes by card)**: John's post-game patch is applied to `workflow/swe-team-roles.md`, which changes 5 lines in the Manager, Implementer and Reviewer charters. They now carry Rick's four 24 Nov rulings (base on the tip, one merge path, one mutant per new guard, deposit every surprise). There is a version-history line, and lupin row `b307a0bc` is closed. This was the only change; nothing else in this repo was touched.
+
 `RESUME HERE`: **Session 240 (2026-11-23 11:47 to 22:45 EST, María 🌸 stable `29986b79`, manager and Workflow Steward, no seats of my own)**. Rick's research on dropped answer data is done and nine new workflow rules are committed. My board holds only the P3 blind test of the Step 0 census (`b4d4ab5b`), which waits for the next cascade that handles answers or data, and `a38bc952`, blocked to 30 Nov.
 
 1. **Omission trace** (row `69821dc6`, closed): how yes/no/neither with comments and multiple-choice Other text were lost between the preference-learning remediation and the principle learner. `src/rnd/2026.11.23-answer-signal-lost-between-documents/`; Step 0 readiness for Cheech's plans in §6 (`9b91cc3`, `a3fbd75`); status podcast sent.
