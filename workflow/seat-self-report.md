@@ -27,13 +27,11 @@
 
 ## 2. What goes in the report
 
-Publish with the report tool, on the cosa-voice MCP server.
-
-**Tool name: `⚠️ PLACEHOLDER-REPORT-TOOL`** (not yet named by the server build; a follow-up commit replaces this).
+Publish with `publish_fleet_report`, on the cosa-voice MCP server. `headline` and `work_state` are required.
 
 | Field | Holds |
 |---|---|
-| `headline` | One plain sentence of about 15 words at most: what you are doing now |
+| `headline` | One plain sentence of at most 15 words: what you are doing now |
 | `now` | Summary, task row id, when you started, your estimate of the minutes left, your confidence in it |
 | `just_finished` | What you finished, with row id and time |
 | `up_next` | What you will do next, with row id |
@@ -43,7 +41,8 @@ Publish with the report tool, on the cosa-voice MCP server.
 
 - Do not type your identity. The server stamps session id, persona, project and the time of the report.
 - Write every row id in full (36 characters). A short id does not join to the store.
-- Keep each list short. The server limits their length and rejects a report that breaks the form.
+- `just_finished` and `up_next` take at most 3 entries, `blocked_on` and `depends_on` at most 5.
+- The server rejects a report that breaks the form, including an unknown field.
 - Write for a person who has not followed your work: name the thing, not its code.
 - Give an estimate only if you have one, and say how sure you are.
 - When you have no work, publish `idle`. An old report that still says `working` is worse than none.
