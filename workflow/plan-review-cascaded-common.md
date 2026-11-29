@@ -207,7 +207,7 @@ Both tiers are REQUIRED. Step items alone are a **checklist**; section items are
 
 | Field | Value | Why it's load-bearing |
 |---|---|---|
-| `correlation_key` | `cascade-<slug>` (e.g. `cascade-eval-first`) — **identical across every item in the run** | Without it, nobody can pull the run **as a unit**. This is the single query that answers "how is the cascade going": `task_query(correlation_key="cascade-<slug>", terse=True)`. An item without it is invisible as cascade progress. |
+| `correlation_key` | `epic:cascade-<slug>` (e.g. `epic:cascade-code-health-second-repo`) — **identical across every item in the run** | Without it, nobody can pull the run **as a unit**. This is the single query that answers "how is the cascade going": `task_query(correlation_key="epic:cascade-<slug>", terse=True)` (add `status="not_approved"` while the rows still wait for approval). An item without it is invisible as cascade progress. **The `epic:` prefix is required**: the store refuses any other key at create with a 422, "is not an epic key" (measured 2026-11-29; this row said `cascade-<slug>` until then). |
 | `accountable_manager` | the Manager's persona key | A null manager is an **unchaseable item** — the arbiter has nobody to poke when it stalls. |
 | `owner_persona` | the Manager (step items); the Manager (section items — she owns pipeline motion, not the reviewers) | Keeps the cascade's owed work on one board. Reviewer/author work is tracked by the cascade's own DM/topic mechanics, not by fragmenting the ledger across five personas. |
 | `project` | the consuming project's key | Scopes the board. |

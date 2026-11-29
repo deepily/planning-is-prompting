@@ -75,7 +75,7 @@ The Manager's stepwise task-store ledger — the cascade's external progress sur
 |---|---|---|
 | `task_ledger_required` | `true` | Whether the Manager MUST mint the ledger before the cascade fires. `false` only for throwaway/experimental runs — a cascade a user might ask about is never throwaway. |
 | `task_ledger_tiers` | `step_plus_section` | Granularity. Allowed: `step_plus_section` (one item per cascade step, minted at Step 0 + one per section, minted at Step 2 close — the default; step tier alone is a checklist, section tier is what shows the pipeline advancing), `step_only` (coarse; loses per-section motion), `section_only` (loses step-level state — not recommended, the Manager's own rehydration depends on the step tier). |
-| `task_ledger_correlation_key` | `cascade-<slug>` | REQUIRED, identical across every item in the run. Without it the run cannot be pulled as a unit: `task_query(correlation_key="cascade-<slug>", terse=True)`. |
+| `task_ledger_correlation_key` | `epic:cascade-<slug>` | REQUIRED, identical across every item in the run. Without it the run cannot be pulled as a unit: `task_query(correlation_key="epic:cascade-<slug>", terse=True)`. The `epic:` prefix is required: the store refuses any other correlation key at create (422, "is not an epic key"), measured 2026-11-29 on the code-health second-repo cascade. Ledger rows land in the holding area, so a pull needs `status="not_approved"` until Rick approves them. |
 | `task_ledger_stale_threshold_minutes` | `20` | How long a ledger item may sit in a status that contradicts observable cascade state before the Steward (or arbiter) flags it stale. A ledger nobody updates is worse than no ledger — it lies. |
 
 ### Severity-tag metadata schema (added 2026-05-18 post-Run-1)

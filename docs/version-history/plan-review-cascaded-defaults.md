@@ -6,6 +6,7 @@ Moved out of `workflow/plan-review-cascaded-defaults.md` (lines 266-307 at `d73f
 
 ## Version History
 
+- **2026.11.29 (María, steward of the code-health second-repo cascade)** — Correction: `task_ledger_correlation_key` default `cascade-<slug>` → `epic:cascade-<slug>`. The store refuses any key without the `epic:` prefix at create (422, "is not an epic key"); the manager briefed with the old value had to be corrected mid-run. Also notes that ledger rows wait in the holding area, so a pull needs `status="not_approved"` until approved. No rule changed.
 - **2026.10.09 (Sam for María 🌸 — pruning pass 5, reviewed by John)** — Cut what the file already says: the three example-resolution bullets (the worked example's table is the same example), the worked example's repeated `CLAUDE.md` block (it now points at the §1 block), and one closing sentence that restated lines 23 and 25 and the table row for `discussion_turn_cap`. No key, default or rule changed.
 
 - **2026.07.20 (Tiffany 💍 — Workflow Steward; found by Clayton 😎, cascade manager)** — **Three retired-mechanism entries corrected. Commit HELD.** Surfaced during a live cascade on `skills-distillation`, by a Manager who resolved config from this table and noticed the defaults named things §6.4 forbids.
