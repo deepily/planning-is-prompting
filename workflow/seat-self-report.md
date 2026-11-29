@@ -2,7 +2,7 @@
 
 **Purpose**: Each seat says what it is doing, in its own words, through a fixed answer form. The fleet map overlay shows those answers beside the facts from the records, labelled as self-reported.
 
-**When to use**: Every seat that has the report tool, in any role and any repo: on every task status change, and whenever asked.
+**When to use**: Every seat that has the report tool, in any role and any repo: after every task-store write, and whenever asked.
 
 **Key activities**: publish · answer a refresh request · carry on without the tool.
 
@@ -12,12 +12,12 @@
 
 | When | Do |
 |---|---|
-| You create a task row you will work now, or change the status of any task row | Publish your report |
+| You make any task-store write: create, transition, amend, edit, reassign, correlate, a request or an un-park ask | Publish your report |
 | Someone asks for your report (a refresh request arrives as a direct message) | Publish your report, then go back to your work |
-| The reminder hook says your report is older than your last task change | Publish your report |
+| The reminder hook says your report is older than your last task-store write | Publish your report |
 
-- Publish after the status change, so the report describes the state you are now in.
-- Several changes made back to back need one report, published after the last of them.
+- Publish after the write, so the report describes the state you are now in.
+- Several writes made back to back need one report, published after the last of them.
 - A manager changing your row does not oblige you to publish until you learn of it. The card shows "changed by the manager since this report".
 - A report is not a message to anyone. It replaces no `notify()`, no direct message to your manager and no store update.
 
@@ -32,7 +32,7 @@ Publish with `publish_fleet_report`, on the cosa-voice MCP server. `headline` an
 | Field | Holds |
 |---|---|
 | `headline` | One plain sentence of at most 15 words: what you are doing now |
-| `now` | Summary, task row id, when you started, your estimate of the minutes left, your confidence in it |
+| `now` | Summary (required if you give `now`), task row id, when you started, your estimate of the minutes left, your confidence in it (`low`, `medium` or `high`) |
 | `just_finished` | What you finished, with row id and time |
 | `up_next` | What you will do next, with row id |
 | `blocked_on` | What you are waiting for: `item`, `persona` or `user` (the task store's own `blocked_by` kinds), the id, and why |
@@ -57,9 +57,9 @@ The server compares your report with the records and flags a mismatch on your ca
 |---|---|
 | Blocked on finished work | The blocker is done, dropped or won't-fix: unblock the row and publish again |
 | Working on a closed row | Your `now.row` is closed: name the row you are really on |
-| Waiting on you, unrecorded | You report waiting on the operator but nothing records it: fire the ask, block the row on the user, or declare a hold |
+| Waiting on you, unrecorded | You report waiting on the operator but nothing records it: fire the ask, block the row on the user, or declare a hold with `awaiting: user:rick` |
 | Waiting on you, unreported | A question to the operator is open and your report omits it: publish again |
-| Report older than your last task change | Publish again |
+| Report older than your last task-store write | Publish again |
 
 ---
 
@@ -70,17 +70,17 @@ A running seat has no new MCP tool until it restarts, because `/clear` does not 
 - Without the tool, do nothing extra. Do not send your report by another route.
 - Your card shows "no report: needs a restart" over the facts alone.
 - The reminder hook stays silent for a seat without the tool.
-- Seats pick the tool up at their next re-spin or restart. Nobody is restarted for this.
+- A seat picks the tool up when it is reaped and respawned, or restarted. A self re-spin is not enough, because it is a `/clear`. Nobody is restarted for this.
 
-**Done when**: your last report is newer than your last task status change.
+**Done when**: your last report is newer than your last task-store write.
 
 ---
 
 ## Integration points
 
-- `task-store-discipline.md` — the status changes that trigger a report
+- `task-store-discipline.md` — the store writes that trigger a report
 - `cross-session-communication.md` — the direct message that carries a refresh request
-- `manager-context-monitoring.md` — a re-spin is when a seat picks up the tool
+- `manager-context-monitoring.md` — a reap and respawn gives a seat the tool; a self re-spin does not
 - The reminder hook lives in the lupin repo under `src/lupin_cli/claude_code/hooks/`
 - Design: `src/rnd/2026.11.29-fleet-map-self-reported-overlay.md`
 
