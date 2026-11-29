@@ -2,9 +2,17 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-> 📷 **For María, out of band (2026-11-27, Cheech 🌿 from a lupin seat, Rick said yes by card)**: John's post-game patch is applied to `workflow/swe-team-roles.md`, which changes 5 lines in the Manager, Implementer and Reviewer charters. They now carry Rick's four 24 Nov rulings (base on the tip, one merge path, one mutant per new guard, deposit every surprise). There is a version-history line, and lupin row `b307a0bc` is closed. This was the only change; nothing else in this repo was touched.
+`RESUME HERE`: **Session 241 (2026-11-28 about 21:35 to 23:25 EST, María 🌸 stable `0ad257e6`, manager, no seats)**. A short advice shift for Mr. Radio's answer-sheet experiments in lupin; nothing was built. My board holds `b4d4ab5b` (blocked to 4 Dec) and `a38bc952` (blocked to 30 Nov).
 
-`RESUME HERE`: **Session 240 (2026-11-23 11:47 to 22:45 EST, María 🌸 stable `29986b79`, manager and Workflow Steward, no seats of my own)**. Rick's research on dropped answer data is done and nine new workflow rules are committed. My board holds only the P3 blind test of the Step 0 census (`b4d4ab5b`), which waits for the next cascade that handles answers or data, and `a38bc952`, blocked to 30 Nov.
+1. **Advice on running the experiments** (row `9f50a85d`, held, Mr. Radio accountable): custom instructions are needed, but small ones. Everything a seat reads stays pinned for the whole campaign.
+2. **Four questions for Rick are unanswered**: arms and runs per night, who starts a night, freezing the sheet, and the recommended option. Mr. Radio raises them on the morning of 29 Nov.
+3. **Pause probe** (lupin `16b423c28`): only a wait of 2 hours 18 minutes is shown. A full-night wait through the real launcher comes before any measured run.
+4. **Cheech's out-of-band patch** to `workflow/swe-team-roles.md` (`28f7f7a`) goes out in tonight's push.
+5. **Last Call** (broadcast `f50a0bca`, row `23582fb4`): Cheech filed it; push and backup were mine. Memento sweep: 0 summarized, 2 old ones trashed, 3 kept.
+
+**Files**: `history.md`.
+
+**Previous `RESUME HERE`**: **Session 240 (2026-11-23 11:47 to 22:45 EST, María 🌸 stable `29986b79`, manager and Workflow Steward, no seats of my own)**. Rick's research on dropped answer data is done and nine new workflow rules are committed. My board holds only the P3 blind test of the Step 0 census (`b4d4ab5b`), which waits for the next cascade that handles answers or data, and `a38bc952`, blocked to 30 Nov.
 
 1. **Omission trace** (row `69821dc6`, closed): how yes/no/neither with comments and multiple-choice Other text were lost between the preference-learning remediation and the principle learner. `src/rnd/2026.11.23-answer-signal-lost-between-documents/`; Step 0 readiness for Cheech's plans in §6 (`9b91cc3`, `a3fbd75`); status podcast sent.
 2. **Steward for Cheech's answer-signal cascade**: post-game `src/docs/post-games/v0.2.3/2026.11.23-answer-signal-cascade-post-game.md` with receipts (`bacbb77`). Mine, wrong: I named the four proposed rules G1 to G4; Rick rejected the codes, renamed in `882d90e`, memory rewritten.
@@ -14,7 +22,7 @@
 
 **Files**: `history.md`, `TODO.md`, `README.md`, the trace, the post-game and its receipts, `src/docs/post-games/README.md`, nine `workflow/` docs and their `docs/version-history/` entries.
 
-**Previous `RESUME HERE`**: **Session 239 (2026-11-19 about 14:00 to 22:05 EST, María 🌸 stable `6da03c6d`, manager; cascade seats Maya, Rachel, Pocholo and John, all reaped with verified mementos; one self-respin)**. P0 `8e53fc1b` is done: the principle learner plan went through the full cascade, Rick ruled its six decisions, and Cheech owns the build. My board is empty except `a38bc952`, which is blocked to 30 Nov.
+**Session 239 (2026-11-19 about 14:00 to 22:05 EST, María 🌸 stable `6da03c6d`, manager; cascade seats Maya, Rachel, Pocholo and John, all reaped with verified mementos; one self-respin)**. P0 `8e53fc1b` is done: the principle learner plan went through the full cascade, Rick ruled its six decisions, and Cheech owns the build. My board is empty except `a38bc952`, which is blocked to 30 Nov.
 
 1. **cascade-principle-learner closed**: 69 findings, 0 foundational. Step 9 passed after one revision turn (lupin `f4194bbd2`). Merged to the v0.2.4 wip branch at `05e3f8cb8`, not pushed. All 13 ledger rows closed with receipts.
 2. **Rick's six decisions** (row `41f7f109`; TODO Decisions Log 2026-11-19): accordion display, C0 replaces A1, the stop-rule floor, the record_forecast hook, B3c, and "disabled, never dropped" plus Haiku against Opus. Two of them were corrections to how I had framed the card.
