@@ -90,6 +90,12 @@ This is §2a restated as a planner-facing checklist. Tick each off before submit
 
 **Soft, not hard**: the cascade will run with uneven sections. This is a throughput optimization, not a gate.
 
+### Phase headings for the stub import (Rick, 2026-11-29)
+
+The plan carries one markdown heading for each phase in its stub manifest, in a form the importer reads: `## Phase 3 …`, or `## 5. Phase 2: …` with the plan's section number in front.
+
+The importer compares the ids in those headings with the manifest's, and refuses a plan with no such heading. Which headings count is defined in `workflow/plan-stub-manifest.md`.
+
 ---
 
 ## §4 Validation gate — Step 0 light-review 6-criterion rubric

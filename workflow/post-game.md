@@ -157,6 +157,8 @@ When the engagement had **more than one participant** (a fleet of managers, a SW
 
 **Moderator = the Workflow Steward.** Transport = **the commons `post-game` topic** (Rick-ratified, 2026-06-30). 
 
+**Questions go by direct message** (Rick, 2026-11-29). Each question to a seat is sent to that seat with `dm_send`. The `post-game` topic keeps the record: the question and the seat's answer are both posted there. This applies to every beat below that asks a seat something.
+
 ### 3.5.1 Who is harvested — WORKERS, not just managers (R-1, Rick-ratified 2026-07-13)
 
 **Every seat that did the work is a participant — implementers, reviewers, testers, cascade reviewers — not merely the managers who coordinated them.** A manager-only retro captures **coordination** lessons; the **mechanism** lessons live with whoever paid the cost of learning them. Harvesting only managers is a **workflow bug**, not a shortcut.

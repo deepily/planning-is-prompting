@@ -321,7 +321,7 @@ The manager performs these duties throughout pipeline execution:
 
 Every finding posted to a stage-handoff topic gets classified by the manager as cosmetic, inconsistency or foundational; the tier definitions, examples and one-line tests are in Severity Classification Heuristics below.
 
-**Manager-classification post requirement** (added 2026-05-18 post-Run-1 workflow update): at every stage-close (when the manager has classified all findings from a single reviewer's review), the manager MUST post a `kind: "manager_classification"` entry to the affected section topic with the following fields stamped via `metadata`:
+**Manager-classification post requirement** (added 2026-05-18 post-Run-1 workflow update): before forwarding each finding to the author, the manager MUST post a `kind: "manager_classification"` entry to the affected section topic with the following fields stamped via `metadata`:
 
 - `severity`: one of `cosmetic` / `inconsistency` / `foundational`
 - `cross_section`: bool (orthogonal to severity — does this finding's resolution touch another section?)
@@ -329,6 +329,8 @@ Every finding posted to a stage-handoff topic gets classified by the manager as 
 - `parent_finding`: optional finding-id when this classification sharpens an upstream finding
 - `rounds_used`: int (re-litigation rounds consumed; 0 if none)
 - `votes_called`: int (votes invoked for this finding; 0 if none)
+
+**Classify before forwarding** (Rick, 2026-11-29): the manager posts the classification for every finding before forwarding that finding to the author. A finding with no classification post is not yet forwarded.
 
 This gives every worker visibility into how their findings were classified WITHOUT the manager having to DM each one. Works as an audit trail; drives the telemetry severity-distribution + cross-section-finding-rate metrics for post-run analysis.
 
@@ -499,7 +501,7 @@ The manager session loads this preamble at workflow launch (before reading the r
 > 1. Did I disk-read all active topics this turn? If no, do it before responding.
 > 2. Did I check each worker's last activity against `stall_threshold_minutes`? Any worker past threshold gets a probe DM.
 > 3. Is there a new worker post since my last wake? If yes, advance the pipeline per Step 5.
-> 4. Is there a stage-close I haven't classified yet? If yes, classify + post `kind: "manager_classification"` to the section topic.
+> 4. Is there a finding I haven't classified yet? If yes, classify + post `kind: "manager_classification"` to the section topic.
 > 5. Is the cascade complete (all sections done + escalations resolved)? If yes, post `kind: "cascade_complete"` to the input-plan topic so the arbiter stops poking.
 >
 > Items 6 (blocked waiting on the user for more than 5 minutes) and 7 (post-cascade close-out), the spoken-headline contract and the manager-funnel lines are in `plan-review-cascaded-common.md`, the authoritative copy.
