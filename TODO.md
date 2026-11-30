@@ -411,6 +411,14 @@ whole reason that prefix exists.
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
 
+### 2026-11-29: Restarted seats reclaim their old persona names (Rick, ask at 21:19; row `940f219b`)
+
+Rick chose "Reclaim their old names", falling back to any free name. A request by name fails for overflow names (Extra N, Arnold) with not_in_pool; `request_persona()` with no name recovered Extra 1 and Extra 2, while Arnold's seat became Extra 3. The tooling fix is lupin bug `45951930` (fixes 1 to 3 built, held for Rick's approval).
+
+### 2026-11-29: Work all night; 23:30 pause for 📷, then push and backup (Rick, broadcast `54e2011b`)
+
+María, Cheech and Mr. Radio work through the night until the tokens run out (reset 10:00). At 23:30 all three give a 📷; María and Cheech also push and back up. Last Call row `f5920cc8`, filed by María.
+
 ### 2026-11-29: Merged branches are never deleted (Rick, voice, to María and Mr. Radio)
 
 "I don't delete branches because I want a historical snapshot. I want to be able to go back and review changes. So no, I do not delete them. Do not ask ever." → `branch-pr-and-merge.md` Step 8 now keeps the merged branch locally and on the remote with no question, and Step 8.5 no longer deletes the merged `wip` branch after a squash merge (v1.7). Branches forked from the merged line are still retired under the 2026-10-02 ruling; Rick can widen this ruling to cover them.

@@ -2,7 +2,17 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 241 (2026-11-28 about 21:35 to 23:25 EST, María 🌸 stable `0ad257e6`, manager, no seats)**. A short advice shift for Mr. Radio's answer-sheet experiments in lupin; nothing was built. My board holds `b4d4ab5b` (blocked to 4 Dec) and `a38bc952` (blocked to 30 Nov).
+`RESUME HERE`: **Session 242 (2026-11-29 13:15 to 23:30+ EST, María 🌸 stable `259f2f26`, manager; seats John, Chloé, Arnold (later Extra 3), Extra 1, Extra 2; two self-respins)**. The fleet map P0 (`e6b902ca`) is built and merged into lupin `wip-v0.2.5` (not pushed); the end-to-end run and Rick's globe choice remain. Work continues overnight on Rick's broadcast `54e2011b`.
+
+1. **Plan and rulings** (this repo): `src/rnd/2026.11.29-fleet-map-self-reported-overlay.md` with its build-rulings table (`69346cd` … `cde7415`); `workflow/seat-self-report.md` (`0e69b4e`); branch-pr-and-merge v1.7, merged branches never deleted (`d0809be`); Rick's six post-game rulings into the Decisions Log and four workflow docs (`503d335`, `b9e130e`).
+2. **Merged in lupin**: step 2 hook `339e1aec4`; step 1 `13de65b04`; step 4 `7de4f756d`; persona guard `a16435c06`; source field `6363ef603`; step 3 `1e76e0757`; Chloé's overlay `b7b40404e`. Census after the merges: 2479 passed, 0 failed. :7999 bounced and both stale bundles rebuilt. Later: Extra 2's tests `ffdab3fa1`, API docs `e133ca222`, the legacy-toggle bug fix `24d7076fb` (bug `d75d54ee`, found by Chloé), e2e follow-ups `a70ab276c`/`131e5d21f`. End-to-end run ts-d92c31ce: 20 of 22, the two failures are the intended early-click cases for bug `e2cff3e9` (fix `59d33e605` in review).
+3. **Seat restarts for the new MCP tool**: overflow names (Extra 1, Arnold, Extra 2) came back nameless; Rick ruled "reclaim their old names". Arnold's freed name went to a seat under Mr. Radio, so DMs and rows misrouted. Bug `45951930` holds John's diagnosis; fixes 1 and 2 are being built, held for Rick.
+4. **Mine, wrong**: my trial merge grep missed `+<<<<<<<` markers and I told John a conflicting merge was clean (Extra 2 caught it; memory updated). I told Rick a pill-height globe changes only four screenshots without measuring it; Extra 2 corrected it and the decision row `777ad30c` is amended.
+5. **Also**: Rick's UI ticket for Mr. Radio (`e6496dd8`, buttons into the fixed header, with his screenshots); `b4d4ab5b` parked to 4 Dec to stop false arbiter alerts; Last Call `f5920cc8` (23:15 / 23:30) filed and installed.
+
+**Files**: `history.md`, `TODO.md`, `README.md`, the fleet map plan, `workflow/seat-self-report.md`, `workflow/branch-pr-and-merge.md`, `workflow/plan-review-cascaded-*.md`, their `docs/version-history/` entries.
+
+**Previous `RESUME HERE`**: **Session 241 (2026-11-28 about 21:35 to 23:25 EST, María 🌸 stable `0ad257e6`, manager, no seats)**. A short advice shift for Mr. Radio's answer-sheet experiments in lupin; nothing was built. My board holds `b4d4ab5b` (blocked to 4 Dec) and `a38bc952` (blocked to 30 Nov).
 
 1. **Advice on running the experiments** (row `9f50a85d`, held, Mr. Radio accountable): custom instructions are needed, but small ones. Everything a seat reads stays pinned for the whole campaign.
 2. **Four questions for Rick are unanswered**: arms and runs per night, who starts a night, freezing the sheet, and the recommended option. Mr. Radio raises them on the morning of 29 Nov.
@@ -12,7 +22,7 @@
 
 **Files**: `history.md`.
 
-**Previous `RESUME HERE`**: **Session 240 (2026-11-23 11:47 to 22:45 EST, María 🌸 stable `29986b79`, manager and Workflow Steward, no seats of my own)**. Rick's research on dropped answer data is done and nine new workflow rules are committed. My board holds only the P3 blind test of the Step 0 census (`b4d4ab5b`), which waits for the next cascade that handles answers or data, and `a38bc952`, blocked to 30 Nov.
+**Session 240 (2026-11-23 11:47 to 22:45 EST, María 🌸 stable `29986b79`, manager and Workflow Steward, no seats of my own)**. Rick's research on dropped answer data is done and nine new workflow rules are committed. My board holds only the P3 blind test of the Step 0 census (`b4d4ab5b`), which waits for the next cascade that handles answers or data, and `a38bc952`, blocked to 30 Nov.
 
 1. **Omission trace** (row `69821dc6`, closed): how yes/no/neither with comments and multiple-choice Other text were lost between the preference-learning remediation and the principle learner. `src/rnd/2026.11.23-answer-signal-lost-between-documents/`; Step 0 readiness for Cheech's plans in §6 (`9b91cc3`, `a3fbd75`); status podcast sent.
 2. **Steward for Cheech's answer-signal cascade**: post-game `src/docs/post-games/v0.2.3/2026.11.23-answer-signal-cascade-post-game.md` with receipts (`bacbb77`). Mine, wrong: I named the four proposed rules G1 to G4; Rick rejected the codes, renamed in `882d90e`, memory rewritten.
