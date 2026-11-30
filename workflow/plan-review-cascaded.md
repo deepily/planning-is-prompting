@@ -330,6 +330,8 @@ Every finding posted to a stage-handoff topic gets classified by the manager as 
 - `rounds_used`: int (re-litigation rounds consumed; 0 if none)
 - `votes_called`: int (votes invoked for this finding; 0 if none)
 
+**Classify before forwarding** (Rick, 2026-11-29): the manager posts the classification for every finding before forwarding that finding to the author. A finding with no classification post is not yet forwarded.
+
 This gives every worker visibility into how their findings were classified WITHOUT the manager having to DM each one. Works as an audit trail; drives the telemetry severity-distribution + cross-section-finding-rate metrics for post-run analysis.
 
 Worked examples and heuristics: see §Manager Behavior → Severity Classification Heuristics.

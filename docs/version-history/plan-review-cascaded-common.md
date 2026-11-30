@@ -6,6 +6,7 @@ Moved out of `workflow/plan-review-cascaded-common.md` (lines 1064-1097 at `d73f
 
 ## Version History
 
+- **2026.11.29 (Arnold, row `cb1aff01`; Rick's ruling, decision row `de10c3d9`)** — Author discipline: before a claim that something does not exist, a tool error is no answer.
 - **2026.11.29 (María, steward of the code-health second-repo cascade)** — Correction in §Stepwise Task-Item Ledger: the required `correlation_key` is `epic:cascade-<slug>`, not `cascade-<slug>`, because the store refuses keys without the `epic:` prefix (422). Example and query updated to match. No rule changed.
 - **2026.11.23 (María, Rick's methodology session on dropped answer data, row `69821dc6`)** — §Step 3: a card that rules on reusing a component names the limits that come with it. Step 0 light-review criterion 4 widened from "has a source" to "has a source and a test", with a test producing each named value.
 - **2026.11.23 (María, Rick's graduation card "All four", decision row `8f21011e`)** — §Step 3: the seat that edits the plan copies the user's ruling from the option text the ask returned, never from the manager's relay; points to `cross-session-communication.md` §1.5.1d. Source: the answer-signal cascade post-game.

@@ -463,6 +463,10 @@ When an inconsistency-severity finding requires re-opening upstream (per `backfl
 
 **Cross-link**: Persona 2.A rubric point 14 in `plan-review-cascaded-personas.md` governs the REVISION-MECHANISM case (pattern surfaced by reviewer during cascade); this checklist governs the PRE-HANDOFF case (Author's routine self-check at Stage 0). Both are part of the same author-side discipline surface; this section is the bilateral codification.
 
+### A tool error is no answer (Rick, 2026-11-29)
+
+A seat may be about to write, or to accept, a claim that something does not exist. A tool error such as "No such file" is then no answer. It is not evidence of absence. The seat gets an answer from a call that ran, or leaves the claim out.
+
 ### Forward-sweep + downstream-confirm-the-sweep (added 2026-05-28 post-`cascade-notif-sync`)
 
 **The pattern** (cascade-learning-loop forward-direction working as designed):
