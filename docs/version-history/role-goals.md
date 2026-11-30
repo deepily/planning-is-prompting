@@ -4,6 +4,8 @@ Moved out of `workflow/role-goals.md` (lines 77-85 at `d73f36b`) without change.
 
 ---
 
+*Version: 1.5 (2026-11-30, María, P0 row `26eb3382`, Rick by voice). The Worker goal gains a row: a question only the user can answer goes to the worker's manager by DM while the worker's speakerphone is off, and the manager asks; with speakerphone on, the worker may ask directly. The worker poke echo says the same. The long form is `cosa-voice-integration.md` § Workers Ask the User Only on Speakerphone. Rick: "I only answer to the managers" ... "So only when in Speaker phone mode may workers contact me directly."*
+
 *Version: 1.4 (2026-10-10, store row `9aadd0ac`, item 2, after review). The goal paragraph, the context-independence note, the poke echo and the sharpening note carry "when skeleton crew is off" on manage-never-build and staff-proactively (`manager-autonomy.md` §2).*
 
 *Version: 1.3 (2026-10-10, store row `9aadd0ac`, item 2, Rick's rulings). The manage-never-build and staff-proactively obligations, in the table and the poke echo, carry "when skeleton crew is off" (`manager-autonomy.md` §2).*
