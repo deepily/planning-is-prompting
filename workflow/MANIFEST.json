@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-18T11:10:32-05:00",
+  "generated_at": "2026-11-30T11:23:42-05:00",
   "generator": "workflow/scripts/pip_manifest.py",
   "command_count": 41,
   "commands": {
@@ -36,7 +36,7 @@
       "version": "1.0"
     },
     "plan-branch-pr-and-merge.md": {
-      "sha256": "2fa2c7bcec7664136b2bbc63aa1a1f62feeeebbdb53da2754d24693f0f38fd44",
+      "sha256": "c9f47cc9e94e3fbe4d31bc0327572da62872881701398971e56e04ea6dd70d99",
       "version": "1.0"
     },
     "plan-bug-fix-mode-close.md": {

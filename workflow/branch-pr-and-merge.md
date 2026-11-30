@@ -836,7 +836,7 @@ ask_yes_no(
 )
 ```
 
-- **If YES** (`response.startswith("yes")`, may include `[comment: ...]`): Continue to Step 7
+- **If YES** (`response.startswith("yes")`, may include `[comment: ...]`): Continue to Step 7, then run Step 9 in the same sitting (see Step 9's timing rule)
 - **If NO** (`response.startswith("no")`): Re-prompt or offer to cancel
 - **If NEITHER** (`response.startswith("neither")`): **CRITICAL — do NOT proceed to Step 7.** Merge-confirmation is a load-bearing gate. Typical re-frames: "merged with squash vs merge commit?", "merged into main vs another branch?", "still waiting on CI". Read the `[comment: ...]` qualifier, re-prompt with the narrower question, and only continue once a definite yes is received. See `workflow/cosa-voice-integration.md` → "Handling Neither".
 
@@ -991,6 +991,15 @@ Forked branches: [N] found
 
 **Purpose**: Offer a version tag **and** a GitHub release (a release page whose notes come from the README; GitHub attaches source `.zip` and `.tar.gz` downloads automatically). This step runs on **every** run and is offered, never silently skipped.
 
+### Timing: Right After the Merge, in Order
+
+**Tag and release a version right after its PR to main merges, in merge order, never the next day.** Rick's ruling, 30 Nov 2026, 11:20 EST, relayed by Mr. Radio: v0.2.4 merged on 29 Nov and still had no tag the next morning.
+
+- Run this step straight after Step 7, before Steps 8 to 11. The session does not end, re-spin or move to other work while a merged version has no tag.
+- Run the **Missing Releases Check** below **first**. If an earlier version merge has no tag, tag that one before this one, so tags appear in the order their merges landed.
+- The confirmation ask below is still the gate. Fire it as soon as the merge is confirmed; do not save it for later or put it in a status message. If the user is offline, block the row on them with a chase time instead of moving on (see `workflow/task-store-discipline.md`).
+- A PR merged outside this workflow (in the GitHub UI, or by another session) is caught by the same check the next time any session runs this workflow on that repo.
+
 ### Extract Version from Branch Name
 
 Parse branch name for version pattern:
@@ -1085,10 +1094,11 @@ Release: [release URL, or "tag only" / "declined"]
 
 
 **Verification**:
+- [ ] Run right after Step 7, in the same sitting as the merge
+- [ ] Missing releases check run first; older untagged merges tagged before this one
 - [ ] Version extracted from branch name
 - [ ] Offer shown with notes preview (never skipped)
 - [ ] Tag and release created (if confirmed), or tag only (if offered and confirmed)
-- [ ] Missing releases check run
 
 ---
 
