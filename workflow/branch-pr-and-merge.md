@@ -30,7 +30,7 @@ This workflow handles the full lifecycle of completing a feature branch:
 
 1. **Pre-PR Verification**: Documentation surface check, branch state audit, test verification
 2. **PR Creation**: Generate description, create PR via GitHub CLI
-3. **Post-Merge Transition**: Sync local, cleanup old branch, tag release, create next branch
+3. **Post-Merge Transition**: Sync local, keep the merged branch (never deleted), tag release, create next branch
 
 ---
 
@@ -888,73 +888,41 @@ Latest: [hash] [message]
 
 ---
 
-## Step 8: Branch Cleanup
+## Step 8: Keep the Merged Branch
 
-**Purpose**: Clean up the merged feature branch.
+**Purpose**: Leave the merged branch in place, locally and on the remote, as the historical record of the change.
 
-### Confirmation
+**The rule (Rick, 2026-11-29)**: "I don't delete branches because I want a historical snapshot. I want to be able to go back and review changes. So no, I do not delete them. Do not ask ever."
 
-```python
-ask_yes_no(
-    question="Delete the merged branch?",
-    default="no",
-    timeout_seconds=60,
-    priority="high",  # MANDATORY for blocking tools
-    abstract="**Branch**: [branch-name]\n\nBranch has been merged. Safe to delete, but keeping it preserves history reference."
-)
-```
+- Never delete the merged branch, local or remote, and never ask whether to.
+- A merged branch is not cleanup work. Leaving it is the correct end state of this step.
 
-### If Yes (`response.startswith("yes")`, may include `[comment: ...]`)
+### If the remote copy is already gone
 
-1. **Delete local branch**:
-   ```bash
-   git branch -d [branch-name]
-   ```
-
-2. **Delete remote branch**:
-   ```bash
-   git push origin --delete [branch-name]
-   ```
-
-### If Neither (`response.startswith("neither")`)
-
-**CRITICAL — do NOT delete.** Branch deletion is destructive (remote deletion especially). Typical re-frames: "delete local but keep remote", "delete remote but keep local for reference", "wait until I confirm CI ran on the merged main". Read the `[comment: ...]` qualifier, then re-prompt — usually `ask_multiple_choice()` over "delete both", "delete local only", "delete remote only", "keep both". Default ("no") is meaningless here: Neither requires an explicit user click. See `workflow/cosa-voice-integration.md` → "Handling Neither".
-
-### Error Handling
-
-**If branch has unmerged commits**:
-```
-⚠️ Warning: Branch has unmerged commits. Using -D to force delete.
-```
-Warn and abort deletion unless user confirms force.
-
-**If the PR was squash-merged**: `git branch -d` refuses the merged branch every time, because a squash merge breaks ancestry. That refusal is not unmerged work. Leave the local branch and go to Step 8.5, which checks it by content and removes it.
-
-**If remote branch already deleted** (GitHub auto-delete):
-Skip remote deletion, log as already deleted.
+GitHub's "automatically delete head branches" setting removes the remote branch at merge. If `git ls-remote --heads origin [branch-name]` prints nothing, push the local branch back with `git push origin [branch-name]`, and report that the repo has auto-delete switched on, so the user can turn it off.
 
 ### Display
 
 ```
 ══════════════════════════════════════════════════════════
-Branch Cleanup
+Merged Branch Kept
 ══════════════════════════════════════════════════════════
-Local branch: [Deleted ✓ / Kept]
-Remote branch: [Deleted ✓ / Already deleted / Kept]
+Local branch: [branch-name] kept
+Remote branch: [kept / restored after auto-delete]
 ══════════════════════════════════════════════════════════
 ```
 
 
 **Verification**:
-- [ ] User confirmation obtained
-- [ ] Local branch deleted (if confirmed)
-- [ ] Remote branch deleted (if exists and confirmed)
+- [ ] Local merged branch still exists
+- [ ] Remote merged branch still exists (restored if GitHub auto-deleted it)
+- [ ] No deletion question was asked
 
 ---
 
 ## Step 8.5: Retire the Old Line (after a squash merge)
 
-**Purpose**: After a squash merge, remove every local branch that forked from the merged branch, including the merged `wip` branch itself. Skip this step when the PR was merged with a merge commit; Step 8 covers that case.
+**Purpose**: After a squash merge, remove the local branches that forked from the merged branch. The merged branch itself is never removed (Step 8, Rick 2026-11-29). Skip this step when the PR was merged with a merge commit.
 
 **Why this step exists**: a squash merge puts the work on `main` as one new commit. The merged branch and everything forked from it are then no longer ancestors of `main`, so `git branch -d` refuses them and every ancestry check reads them as unmerged, forever. Measured 2026-10-02: after one squash merge in lupin, four leftover branches read 2,540 to 2,600 commits ahead while carrying 0 to 3 commits of their own. planning-is-prompting held five merged `wip` branches going back a year, because nothing in this workflow removed them.
 
@@ -987,16 +955,14 @@ Remote branch: [Deleted ✓ / Already deleted / Kept]
    | No lines, or only `-` lines | Delete: `git branch -D [branch]` |
    | Any `+` line | Archive, never delete: `git update-ref refs/archive/$(date -u +%F)/[branch] [branch]`, confirm the two shas match, then `git branch -D [branch]`. Open one task-store row for the branch's accountable manager naming the archived ref |
 
-   `[old]` itself, once step 1 printed "same tree": `git branch -D [old]`.
-
-5. **Remote**: delete the remote copy of `[old]` only under the Step 8 confirmation. This step asks no second question for it.
+   `[old]` itself is never in this table: it is kept, locally and on the remote (Step 8).
 
 ### Rules
 
 - **`-D` is correct here and only here.** `-d` checks ancestry, which a squash merge breaks by design. The content checks in steps 1 and 3 are what make the delete safe; never run `-D` without the check on the line above it.
 - **Archived refs live 14 days** (Rick, 2026-10-02). They are outside `refs/heads`, so `git branch` does not show them and the branch guard does not judge them. `workflow/scripts/worktree_hygiene_report.py` counts them and reports any past retention.
 - **Restore an archived branch** with `git update-ref refs/heads/[branch] [sha]`.
-- **A `wip` name protects nothing in this step.** The old `wip` branch is the first thing it removes.
+- **The merged branch is never removed.** Only the branches forked from it are; the merged `wip` branch stays as the record of the change, even though ancestry checks will read it as unmerged after a squash merge.
 
 ### Display
 
@@ -1004,7 +970,7 @@ Remote branch: [Deleted ✓ / Already deleted / Kept]
 ══════════════════════════════════════════════════════════
 Old Line Retired
 ══════════════════════════════════════════════════════════
-Merged branch: [old] — [Deleted ✓ / Kept: commits after merge]
+Merged branch: [old] — kept (never deleted)
 Forked branches: [N] found
   Deleted (no work of their own): [list]
   Archived (work not on [base]): [list] → refs/archive/[day]/

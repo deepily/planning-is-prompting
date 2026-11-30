@@ -411,6 +411,10 @@ whole reason that prefix exists.
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
 
+### 2026-11-29: Merged branches are never deleted (Rick, voice, to María and Mr. Radio)
+
+"I don't delete branches because I want a historical snapshot. I want to be able to go back and review changes. So no, I do not delete them. Do not ask ever." → `branch-pr-and-merge.md` Step 8 now keeps the merged branch locally and on the remote with no question, and Step 8.5 no longer deletes the merged `wip` branch after a squash merge (v1.7). Branches forked from the merged line are still retired under the 2026-10-02 ruling; Rick can widen this ruling to cover them.
+
 ### 2026-11-29: Rules proposed by the code-health second-repo cascade post-game (Rick, decision walkthrough, evening; row `de10c3d9`)
 
 Rick ruled the six proposed rules one at a time, each as recommended. Four graduate. The manager classifies every finding before forwarding it to the author ("Graduate it") → `plan-review-cascaded.md`, severity classification. Before writing or accepting a claim that something does not exist, a tool error counts as no answer, not as absence ("Graduate the narrow rule"; the repo-wide search was María's unmeasured suggestion and is not part of it) → `plan-review-cascaded-common.md`, author discipline. The input spec asks for the phase headings the stub import needs ("Graduate it") → `plan-review-cascaded-input-spec.md`. Post-game questions go to each seat by direct message, and the topic keeps the record ("Graduate it") → `post-game.md`, the moderated roundtable. Two wait for a second instance, because each rests on one observation: the steward reading every section topic, and a step-level dependency graph before review ("Hold for a second instance"). Source: lupin `src/docs/post-games/v0.2.5/2026.11.29-code-health-second-repo-cascade-post-game.md` section 4.
