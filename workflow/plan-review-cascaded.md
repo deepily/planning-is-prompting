@@ -321,7 +321,7 @@ The manager performs these duties throughout pipeline execution:
 
 Every finding posted to a stage-handoff topic gets classified by the manager as cosmetic, inconsistency or foundational; the tier definitions, examples and one-line tests are in Severity Classification Heuristics below.
 
-**Manager-classification post requirement** (added 2026-05-18 post-Run-1 workflow update): before forwarding each finding to the author, the manager MUST post a `kind: "manager_classification"` entry to the affected section topic with the following fields stamped via `metadata`:
+**Manager-classification post requirement** (added 2026-05-18 post-Run-1 workflow update): as each finding is classified, and before forwarding it to the author, the manager MUST post a `kind: "manager_classification"` entry to the affected section topic with the following fields stamped via `metadata`:
 
 - `severity`: one of `cosmetic` / `inconsistency` / `foundational`
 - `cross_section`: bool (orthogonal to severity — does this finding's resolution touch another section?)
