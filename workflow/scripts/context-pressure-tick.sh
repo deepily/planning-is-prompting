@@ -32,6 +32,10 @@
 #     response listing nobody is indistinguishable from a healthy fleet, and it is the same shape
 #     as the roll-up's "zero is a claim, not a default" rule (workflow/loc-delta-global.md §4.2).
 #     Zero personas on a fleet that certainly has sessions is a broken sensor, not a quiet day.
+#   - EXCEPT when tmux confirms no Claude seat (`cc-*`) is live: then zero is the truth, the tick
+#     prints "fleet empty" and exits 0. Measured 2026-12-01: after lights-out the fleet really was
+#     empty, and the tick exited 2 six times in a row (23:49 to 09:59) until seats started at 10:00.
+#     The corroboration is independent of the sensor; if tmux cannot be asked, exit 2 still stands.
 #   - exit 3 when somebody WAS over budget and at least one delivery failed — detection succeeded
 #     and the alarm did not arrive, which is a different fact from either 0 or 1.
 set -uo pipefail
@@ -51,6 +55,7 @@ export LUPIN_ROOT="${LUPIN_ROOT:-/mnt/DATA01/include/www.deepily.ai/projects/lup
 export TICK_SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 export CONTEXT_TICK_TARGET_BRANCH="${CONTEXT_TICK_TARGET_BRANCH:-wip-v0.2.1-2026.08.29-cjflow-v2-followup}"
 export API_BASE="${CONTEXT_TICK_API_BASE:-http://localhost:7999}"
+export CONTEXT_TICK_TMUX_BIN="${CONTEXT_TICK_TMUX_BIN:-tmux}"      # test seam for the empty-fleet check
 SENSOR_URL="${CONTEXT_PRESSURE_URL:-$API_BASE/api/arbiter/context-pressure}"
 
 # Delivery knobs — all exported for the same reason LUPIN_ROOT is (the heredoc is another process).
@@ -150,9 +155,33 @@ over     = []
 
 # ZERO IS A CLAIM, NOT A DEFAULT. A 200 carrying an empty roster renders identically to a healthy
 # fleet -- "all within budget" over a list of nobody. Exit loudly and distinctly instead.
+def live_seat_count():
+    """
+    Count live Claude seats (tmux sessions named cc-*), independently of the sensor.
+
+    Ensures:
+        - returns 0 when tmux lists no cc-* session, or answers "no server running"
+        - returns the count of cc-* sessions otherwise
+        - returns None when tmux could not be asked: "I could not look" is never zero
+    """
+    try:
+        r = subprocess.run( [ os.environ[ "CONTEXT_TICK_TMUX_BIN" ], "ls", "-F", "#{session_name}" ],
+                            capture_output=True, text=True, timeout=10 )
+    except Exception:                                      # noqa: BLE001 - None is the answer
+        return None
+    if r.returncode != 0:
+        return 0 if "no server running" in r.stderr else None
+    return sum( 1 for name in r.stdout.split() if name.startswith( "cc-" ) )
+
 if not personas:
+    seats = live_seat_count()
+    if seats == 0:
+        print( f"[{stamp}] fleet empty: the sensor lists no personas and tmux confirms no live "
+               "seat, so there is nothing to watch." )
+        sys.exit( 0 )
     print( "TICK ERROR: the sensor answered, and listed ZERO personas. That is a broken sensor, "
-           "not a quiet fleet — a roster of nobody reads exactly like a fleet with nothing wrong.",
+           "not a quiet fleet — a roster of nobody reads exactly like a fleet with nothing wrong. "
+           f"Live tmux seats: {'unknown, tmux could not be asked' if seats is None else seats}.",
            file=sys.stderr )
     sys.exit( 2 )
 

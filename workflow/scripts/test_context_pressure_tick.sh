@@ -8,7 +8,8 @@
 #
 #     0  a non-empty roster was read          (whatever it said)
 #     1  the sensor could not be read at all
-#     2  the sensor answered with ZERO personas
+#     2  the sensor answered with ZERO personas while seats are live, or tmux could not be asked
+#        (zero personas AND tmux confirming no live seat is a truly empty fleet: exit 0)
 #
 # Run: bash workflow/scripts/test_context_pressure_tick.sh
 set -uo pipefail
@@ -61,6 +62,18 @@ cat > "$TMP/no_key.json"     <<'EOF'
 {"generated_at": "2026-08-13T00:00:00Z"}
 EOF
 
+# FAKE TMUX. An empty roster is checked against tmux before it alarms, so the empty cases must pin
+# what tmux answers; otherwise they pass or fail depending on whichever seats happen to be live.
+fake_tmux() {                   # fake_tmux <name> <exit-code> <stdout> <stderr>
+    printf '#!/usr/bin/env bash\nprintf "%%b" "%s"\nprintf "%%b" "%s" >&2\nexit %s\n' "$3" "$4" "$2" > "$TMP/$1"
+    chmod +x "$TMP/$1"
+}
+fake_tmux tmux-seats     0 'cc-tmux-session-aaaa\\n_keepalive\\n' ''
+fake_tmux tmux-noseats   0 '_keepalive\\n'                         ''
+fake_tmux tmux-noserver  1 ''  'no server running on /tmp/tmux-1001/default\\n'
+fake_tmux tmux-broken    1 ''  'error connecting to /tmp/tmux-1001/default (Permission denied)\\n'
+export CONTEXT_TICK_TMUX_BIN="$TMP/tmux-seats"          # default for every case: seats ARE live
+
 echo "=== context-pressure-tick.sh"
 check "healthy roster"                      0 "file://$TMP/healthy.json"
 check "someone over budget is still exit 0" 0 "file://$TMP/over.json"
@@ -68,6 +81,13 @@ check "null pct does not abort the loop"    0 "file://$TMP/null_pct.json"
 check "EMPTY roster is loud"                2 "file://$TMP/empty.json"
 check "missing personas key is loud"        2 "file://$TMP/no_key.json"
 check "unreadable sensor"                   1 "file://$TMP/does-not-exist.json"
+
+# An empty roster is the TRUTH when tmux confirms no cc-* seat is live (lights-out, 2026-12-01),
+# and still loud when tmux cannot be asked: "I could not look" never counts as zero.
+CONTEXT_TICK_TMUX_BIN="$TMP/tmux-noseats"  check "empty roster, no live seats is quiet"  0 "file://$TMP/empty.json"
+CONTEXT_TICK_TMUX_BIN="$TMP/tmux-noserver" check "empty roster, no tmux server is quiet" 0 "file://$TMP/empty.json"
+CONTEXT_TICK_TMUX_BIN="$TMP/tmux-broken"   check "empty roster, tmux unaskable is loud"  2 "file://$TMP/empty.json"
+CONTEXT_TICK_TMUX_BIN="$TMP/no-such-tmux"  check "empty roster, tmux missing is loud"    2 "file://$TMP/empty.json"
 
 # The null case must also still PRINT the seat it could not judge — a monitor that drops the row
 # it cannot read is the monitor that lies. Assert the content, not just the exit code.
