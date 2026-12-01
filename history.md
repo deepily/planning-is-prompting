@@ -2,7 +2,18 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 243 (2026-11-30, María 🌸, manager; morning stable `e799b588`, afternoon `a0ef5528`, evening `7f5b20ae` after a system-wide crash and reboot; seats Chloé, Maya, John, later Sam)**. Six of Rick's fleet map and notification tickets closed in lupin; one (`b889f62b`, sent messages survive a reload) is built and waits for review tomorrow. New explainer: the cascaded-review primer for new projects.
+`RESUME HERE`: **Session 244 (2026-12-01 10:01 to about 18:45 EST, María 🌸 stable `c5a3d30f`, manager; seats Pocholo, Maya, John, Chloé)**. My board is down to two blocked rows: stewarding the v0.2.5 builds (`cd088028`, chase 2 Dec) and the reuse check for every repo (`a38bc952`, chase 4 Dec). Nothing on it can move until Rick acts on the trust retirement and the mobile app reaches its green days.
+
+1. **This repo**: the context tick no longer alarms on an empty fleet when tmux confirms no seat is live (`1376f1a`, P1 `381f37a3`, 12/12 tests). Pocholo's explainer on which parts work with any harness (`04d1824`, row `c8fbe831`).
+2. **Lupin, merged in `wip-v0.2.5`**: Rick's sent messages stay in the notification history after a reload, in both clients (`50cb49c7c`, row `b889f62b`, Chloé's build plus John's tests, Maya reviewed). Census 2532 passed; 3253 notification and DM unit tests and 1814 browser tests pass; the :8000 e2e run went green after Rick submitted it himself.
+3. **Answered for the kernel agent** (Rick by voice): the `notification_id` on a post that asks nothing was missing; `50cb49c7c` now returns it in all three replies (`queued`, `delivered_via_listener`, `user_not_available`). It is still None when persist is off or the database write fails.
+4. **Filed for Rick**: the test VM's doc-viewer repo entry goes into lupin so a promotion won't overwrite it. Rick raised it to P0, and Mr. Radio landed it (`a5a4ae679`).
+5. **Learned**: the first two e2e jobs ran 0 tests because the parity-harness bundle was stale (`build-parity-harness.sh` is not part of `npm run build`). The auto-mode classifier refused the :8000 e2e submit for John and for me, so Rick ran it himself. Browser tests run with `node --test --import tsx`, not vitest. The store refuses a `doc_path` receipt unless the path starts with the repo name.
+6. **Closing time**: the orphan check found 36 rows. I moved the chase dates on my two rows, and DMed Cheech (33 rows) and Mr. Radio (1) about theirs. Memento sweep: 3 summarized, 4 trashed, 4 kept.
+
+**Files**: `history.md`, `workflow/scripts/context-pressure-tick.sh`, `workflow/scripts/test_context_pressure_tick.sh`.
+
+**Previous `RESUME HERE`**: **Session 243 (2026-11-30, María 🌸, manager; morning stable `e799b588`, afternoon `a0ef5528`, evening `7f5b20ae` after a system-wide crash and reboot; seats Chloé, Maya, John, later Sam)**. Six of Rick's fleet map and notification tickets closed in lupin; one (`b889f62b`, sent messages survive a reload) is built and waits for review tomorrow. New explainer: the cascaded-review primer for new projects.
 
 1. **This repo**: Branch PR and merge v1.8, tag and release right after the merge (`932c686`); workers ask Rick directly only on speakerphone (`4107a81`, P0 `26eb3382`); Arnold's post-game rule text (`c51bc7c`). New `docs/explainer/2026.11.30-cascaded-plan-review-primer-for-new-projects.md` for the Lupin kernel project on the test VM (P0 row `8fda3d7d`, Rick by voice), indexed in README.
 2. **After the crash** (Rick's broadcast `e198d101`): rebuilt my pre-crash crew list from transcript `a0ef5528` and the store before acting, reported it, and respawned only the seats needed once Rick lifted the cap.
@@ -12,7 +23,7 @@
 
 **Files**: `history.md`, `README.md`, `.claude-session.md`, the primer.
 
-**Previous `RESUME HERE`**: **Session 242 (2026-11-29 13:15 to 23:30+ EST, María 🌸 stable `259f2f26`, manager; seats John, Chloé, Arnold (later Extra 3), Extra 1, Extra 2; two self-respins)**. The fleet map P0 (`e6b902ca`) is built and merged into lupin `wip-v0.2.5` (not pushed); the end-to-end run and Rick's globe choice remain. Work continues overnight on Rick's broadcast `54e2011b`.
+**Session 242 (2026-11-29 13:15 to 23:30+ EST, María 🌸 stable `259f2f26`, manager; seats John, Chloé, Arnold (later Extra 3), Extra 1, Extra 2; two self-respins)**. The fleet map P0 (`e6b902ca`) is built and merged into lupin `wip-v0.2.5` (not pushed); the end-to-end run and Rick's globe choice remain. Work continues overnight on Rick's broadcast `54e2011b`.
 
 1. **Plan and rulings** (this repo): `src/rnd/2026.11.29-fleet-map-self-reported-overlay.md` with its build-rulings table (`69346cd` … `cde7415`); `workflow/seat-self-report.md` (`0e69b4e`); branch-pr-and-merge v1.7, merged branches never deleted (`d0809be`); Rick's six post-game rulings into the Decisions Log and four workflow docs (`503d335`, `b9e130e`).
 2. **Merged in lupin**: step 2 hook `339e1aec4`; step 1 `13de65b04`; step 4 `7de4f756d`; persona guard `a16435c06`; source field `6363ef603`; step 3 `1e76e0757`; Chloé's overlay `b7b40404e`. Census after the merges: 2479 passed, 0 failed. :7999 bounced and both stale bundles rebuilt. Later: Extra 2's tests `ffdab3fa1`, API docs `e133ca222`, the legacy-toggle bug fix `24d7076fb` (bug `d75d54ee`, found by Chloé), e2e follow-ups `a70ab276c`/`131e5d21f`. End-to-end run ts-d92c31ce: 20 of 22, the two failures are the intended early-click cases for bug `e2cff3e9` (fix `59d33e605` in review).
