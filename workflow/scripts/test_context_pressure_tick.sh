@@ -71,6 +71,7 @@ fake_tmux() {                   # fake_tmux <name> <exit-code> <stdout> <stderr>
 fake_tmux tmux-seats     0 'cc-tmux-session-aaaa\\n_keepalive\\n' ''
 fake_tmux tmux-noseats   0 '_keepalive\\n'                         ''
 fake_tmux tmux-noserver  1 ''  'no server running on /tmp/tmux-1001/default\\n'
+fake_tmux tmux-nosocket  1 ''  'error connecting to /tmp/tmux-1721846087/default (No such file or directory)\\n'   # verbatim, test VM 2026-12-05
 fake_tmux tmux-broken    1 ''  'error connecting to /tmp/tmux-1001/default (Permission denied)\\n'
 export CONTEXT_TICK_TMUX_BIN="$TMP/tmux-seats"          # default for every case: seats ARE live
 
@@ -86,6 +87,7 @@ check "unreadable sensor"                   1 "file://$TMP/does-not-exist.json"
 # and still loud when tmux cannot be asked: "I could not look" never counts as zero.
 CONTEXT_TICK_TMUX_BIN="$TMP/tmux-noseats"  check "empty roster, no live seats is quiet"  0 "file://$TMP/empty.json"
 CONTEXT_TICK_TMUX_BIN="$TMP/tmux-noserver" check "empty roster, no tmux server is quiet" 0 "file://$TMP/empty.json"
+CONTEXT_TICK_TMUX_BIN="$TMP/tmux-nosocket" check "empty roster, no tmux socket is quiet" 0 "file://$TMP/empty.json"
 CONTEXT_TICK_TMUX_BIN="$TMP/tmux-broken"   check "empty roster, tmux unaskable is loud"  2 "file://$TMP/empty.json"
 CONTEXT_TICK_TMUX_BIN="$TMP/no-such-tmux"  check "empty roster, tmux missing is loud"    2 "file://$TMP/empty.json"
 

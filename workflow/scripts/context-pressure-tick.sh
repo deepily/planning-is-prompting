@@ -164,7 +164,9 @@ def live_seat_count():
     Count live Claude seats (tmux sessions named cc-*), independently of the sensor.
 
     Ensures:
-        - returns 0 when tmux lists no cc-* session, or answers "no server running"
+        - returns 0 when tmux lists no cc-* session, or says no server is listening: "no server
+          running" (a stale socket), or "error connecting to ... (No such file or directory)"
+          (no socket file at all -- the answer on a freshly booted test VM, measured 2026-12-05)
         - returns the count of cc-* sessions otherwise
         - returns None when tmux could not be asked: "I could not look" is never zero
     """
@@ -174,7 +176,9 @@ def live_seat_count():
     except Exception:                                      # noqa: BLE001 - None is the answer
         return None
     if r.returncode != 0:
-        return 0 if "no server running" in r.stderr else None
+        no_server = ( "no server running" in r.stderr
+                      or ( "error connecting to" in r.stderr and "(No such file or directory)" in r.stderr ) )
+        return 0 if no_server else None                    # any other refusal (e.g. permission) is "could not look"
     return sum( 1 for name in r.stdout.split() if name.startswith( "cc-" ) )
 
 if not personas:
