@@ -62,15 +62,24 @@ Decide, and write into the onboarding's store row:
 
 ## Step 1: Probe the host, read only
 
-Skip on the Lupin dev server, where lupin-mobile proved each item. On any other host, check and record:
+Skip on the Lupin dev server, where lupin-mobile proved each item. On any other host, answer each question below with the command output, reading only. The kernel's probe answered all of them in four minutes (Lupin `io/tmp/2026.12.05-uhw-reuse-a1-vm-probe.md`).
 
-- a fleet data root exists, and the host's Lupin on port 7999 answers the embeddings endpoint;
-- a Jev key is present (the reuse search's model service);
-- the builder's Claude Code session sees `check_exists`, `fetch_similar` and `record_search`;
-- the host crontab is usable;
-- the target repo's checkout directory name equals its registered name.
+| # | Question | How to answer it | What the kernel probe found |
+|---|---|---|---|
+| 1 | Is there a fleet data root, and does the target repo have data folders in it? | List it; look for `<repo>/reuse-review/` and `<repo>/code-health/` | Root present; `reuse-review` present; no `code-health` folder yet |
+| 2 | Does the host's Lupin answer the embeddings endpoint? | `GET /api/embeddings/info` on port 7999 **with** the API key. Without the key it answers 401, which proves nothing | 200, 768 dimensions, `ready` |
+| 3 | Can the reuse tools read a Jev key? | Find where the key is exported, then check the reuse tools' own environment, not only your shell's | The key was only in `~/.bashrc`, not in the reuse tools' server settings: a gap to close in step 3 |
+| 4 | Does the builder's Claude Code session see the reuse tools? | Its MCP server list; its call log under `<repo>/reuse-review/call-log/` | Yes; every past call answered `NOT_LUPIN_TREE`, meaning only the index is missing |
+| 5 | Is the model account for purpose lines and the judge signed in, and with what quota? | The account's own status and usage commands | AGY signed in, quota shown; the account name is not shown |
+| 6 | Is the host crontab usable? | `crontab -l`, and is `cron` running | Yes; it already runs Lupin's vector refresh |
+| 7 | Does the checkout's directory name equal the registered name, and which servers mount it? | `ls` the checkout; the INI's `external repo <name> path`; the containers' mounts | Names match; the port 7999 server mounts it, port 8000 does not |
+| 8 | Do the reuse tools run on the host or in a container? | The MCP server's launch line | On the host, so the call log is a host path |
+| 9 | Which account does the host's own `claude` bill? | `~/.claude/settings.json` environment names only | Per-token cloud billing: route model calls elsewhere if the owner wants that |
+| 10 | How large is the docstring backlog? (established repo) | Step 7's measurement, on the builder's own checkout at a named commit | 1,135 findings and 67 missing docstrings, growing with each commit |
 
-**Done when**: a dated probe report holds the command output for each item. **(kernel run pending: plan step A1)**
+Read key files by name and list variable names only; never print a secret.
+
+**Done when**: a dated probe report holds the command output for each question, and each "no" has a step that fixes it.
 
 ## Step 2: Register the repo and write its settings
 
@@ -101,7 +110,7 @@ Settings worth setting by `--set`, learned on lupin-mobile:
 
 On the dev server the onboarder already added the mounts. The recreates are a person's commands, which the onboarder prints at the end. Recreate port 8000 only when `python -m cosa.rest.venue_idle --port 8000` exits 0.
 
-On another host the onboarder's compose edit does not apply: it edits only the dev host's `docker-compose.yml`. Add the target repo's `code-health` and `reuse-review` data folders and `LUPIN_REUSE_REVIEW_EXTRA_ROOTS` to that host's compose files by hand, and schedule the recreate with whoever tests against that host. **(kernel run pending: plan step A3)**
+On another host the onboarder's compose edit does not apply: it edits only the dev host's `docker-compose.yml`. Add the target repo's `code-health` and `reuse-review` data folders and `LUPIN_REUSE_REVIEW_EXTRA_ROOTS` to that host's compose files by hand, and schedule the recreate with whoever tests against that host. If step 1 found the Jev key only in a shell profile, put it in the reuse tools' own server environment now; otherwise searches after step 6 can answer `KEY_UNREADABLE`. **(kernel run pending: plan step A3)**
 
 **Done when**: the recreated servers show the data folders and the variable.
 
@@ -132,7 +141,7 @@ Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is 
 
 Do this before the documentation gate blocks. Otherwise the first merge is refused for rules the builders were never told about.
 
-1. **Measure.** Run Lupin's docstring linter over the repo's code, reporting only. Count findings by rule. It needs Lupin's word list, so point it at the Lupin checkout (`run_linter( …, words_root=[LUPIN_ROOT] )`). The kernel measured 1,051 findings in 61 of 64 files.
+1. **Measure, on a named commit of the checkout the builders write in.** Run Lupin's docstring linter over the repo's code, reporting only, and count findings by rule. It needs Lupin's word list, so point it at the Lupin checkout (`run_linter( …, words_root=[LUPIN_ROOT] )`); without it the linter stops with `FileNotFoundError`. **The linter cannot see a missing docstring**, so count those separately with Python's `ast`. The kernel's builder checkout measured 1,135 findings in 67 of 70 files and 67 missing docstrings at `8d9aea8`, up from 1,051 a few days earlier: an active build grows the backlog, so freeze the list on that commit (Lupin `io/tmp/2026.12.05-uhw-reuse-a1-vm-probe.md`).
 2. **Rule once on citations.** If the repo's code cites its own decisions by number (D27 and so on), the `bare-ref` rule refuses them. The repo's planning owner rules once on a citation form before rewrites start.
 3. **Fix the mechanical rules** (`iso-date`, `dated-banner`, `tic`, `caps`), checking each edit changes docstrings only.
 4. **Rewrite the rest** (`summary-length`, `sentence-length`, `bare-ref`, missing docstrings), file by file, on files the builders are not touching this stage.
