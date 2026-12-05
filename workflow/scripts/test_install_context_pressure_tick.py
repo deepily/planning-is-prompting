@@ -26,8 +26,15 @@ COSA_VOICE_MANAGERS__PLAN="María"
 
 
 @pytest.fixture
-def bed( tmp_path ):
-    """A roster, an empty crontab file, and the paths the installer needs."""
+def bed( tmp_path, monkeypatch ):
+    """
+    A roster, an empty crontab file, and the paths the installer needs.
+
+    pytest's tmp_path is itself under /tmp, so every bed log folder would read as one a reboot clears.
+    The bed stands a folder of its own in for the volatile roots; the tests that check the real roots
+    do not use the bed's value (test_volatile_log_path_names_only_folders_a_reboot_clears).
+    """
+    monkeypatch.setattr( inst, "VOLATILE_ROOTS", ( tmp_path / "volatile", ) )
     roster = tmp_path / "fleet-roster.env"
     roster.write_text( ROSTER, encoding="utf-8" )
     announced = []
@@ -211,6 +218,64 @@ def test_the_shared_tick_has_one_log_file( bed ):
     run( bed )
     logs = { l.split( ">>" )[ 1 ].split()[ 0 ] for l in tick_lines( bed ) }
     assert len( logs ) == 1 and "context-pressure-tick-fleet.log" in next( iter( logs ) )
+
+
+# ── the log folder must survive a reboot (row be2b506d) ───────────────────────────────────────────
+
+def test_the_default_log_folder_is_outside_tmp():
+    """A reboot clears /tmp and `>>` cannot recreate a folder, so cron never starts the tick."""
+    assert inst.DEFAULT_LOG_DIR == Path.home() / ".lupin" / "logs"
+    for root in ( Path( "/tmp" ), Path( "/run" ), Path( "/dev/shm" ) ):
+        assert root not in inst.DEFAULT_LOG_DIR.parents
+
+
+def test_main_installs_a_line_that_logs_outside_tmp_by_default( bed, monkeypatch, tmp_path ):
+    """Drive the real CLI with no --log-dir: the INSTALLED line's log folder is not under /tmp."""
+    home = tmp_path / "home"
+    monkeypatch.setattr( inst, "DEFAULT_LOG_DIR", home / ".lupin" / "logs" )
+    monkeypatch.setenv( "TMPDIR", "/tmp" )
+    args = [ "--roster", str( bed[ "roster" ] ), "--tick", str( bed[ "tick" ] ),
+             "--crontab-file", str( bed[ "crontab" ] ), "--no-announce", "--strict", "--no-runner" ]
+    assert inst.main( args ) == 0
+    line = tick_lines( bed )[ 0 ]
+    log  = Path( line.split( ">>" )[ 1 ].split()[ 0 ] )
+    assert log.parent == home / ".lupin" / "logs"
+    assert inst.volatile_log_path( line ) is None
+    assert log.parent.is_dir()
+
+
+@pytest.mark.parametrize( "line, want", [
+    ( "9,19 * * * * /x/tick.sh >> /tmp/claude-1001/context-pressure-tick-fleet.log 2>&1 # slot-fleet-5eb2ce29",
+      "/tmp/claude-1001/context-pressure-tick-fleet.log" ),
+    ( "9,19 * * * * /x/tick.sh >> /run/user/1001/t.log 2>&1 # slot-fleet-5eb2ce29", "/run/user/1001/t.log" ),
+    ( "9,19 * * * * /x/tick.sh >> /home/u/.lupin/logs/t.log 2>&1 # slot-fleet-5eb2ce29", None ),
+    ( "9,19 * * * * /x/tick.sh >> /tmpfoo/t.log 2>&1 # slot-fleet-5eb2ce29",              None ),
+    ( "9,19 * * * * /x/tick.sh # slot-fleet-5eb2ce29",                                     None ),
+    ( None,                                                                                None ),
+] )
+def test_volatile_log_path_names_only_folders_a_reboot_clears( line, want ):
+    got = inst.volatile_log_path( line )
+    assert ( None if got is None else str( got ) ) == want
+
+
+def test_an_installed_tmp_line_is_reported_with_the_fix_and_not_rewritten( bed, monkeypatch ):
+    """The line is never edited in place; an old /tmp line is named, with how to replace it."""
+    monkeypatch.setattr( inst, "VOLATILE_ROOTS", ( Path( "/tmp" ), ) )
+    old = ( "9,19,29,39,49,59 * * * * /x/context-pressure-tick.sh >> /tmp/claude-1001/context-pressure-tick-fleet.log "
+            "2>&1 # slot-fleet-" + inst.slot_for_key( "fleet" )[ 1 ] + "\n" )
+    bed[ "crontab" ].write_text( old, encoding="utf-8" )
+    code, report = run( bed )
+    assert code == 0
+    assert bed[ "crontab" ].read_text( encoding="utf-8" ) == old
+    hits = [ r for r in report if "which a reboot deletes" in r ]
+    assert len( hits ) == 1
+    assert "/tmp/claude-1001/context-pressure-tick-fleet.log" in hits[ 0 ] and str( bed[ "log_dir" ] ) in hits[ 0 ]
+
+
+def test_a_persistent_installed_line_is_not_reported_as_volatile( bed ):
+    bed[ "crontab" ].write_text( inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ] ) + "\n", encoding="utf-8" )
+    _code, report = run( bed )
+    assert not any( "which a reboot deletes" in r for r in report )
 
 
 # ── failure modes stay distinguishable ──────────────────────────────────────────────────────────

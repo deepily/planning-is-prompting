@@ -175,7 +175,7 @@ run the install by hand on some previous day — which is a rule, and rules get 
 1. **Check for the shared entry**: `crontab -l | grep context-pressure-tick` should show exactly one `slot-fleet-` line.
 2. **If it is absent, run the installer** (`install_context_pressure_tick.py`), or add the one line by hand:
    ```cron
-   3,13,23,33,43,53 * * * * /path/to/planning-is-prompting/workflow/scripts/context-pressure-tick.sh >> /tmp/context-pressure-tick-fleet.log 2>&1 # slot-fleet-<hex>
+   3,13,23,33,43,53 * * * * /path/to/planning-is-prompting/workflow/scripts/context-pressure-tick.sh >> ~/.lupin/logs/context-pressure-tick-fleet.log 2>&1 # slot-fleet-<hex>
    ```
 3. **Verify it fires** — read the log after the next slot time. An entry that exists and never runs
    is worse than none, because it reads as covered.

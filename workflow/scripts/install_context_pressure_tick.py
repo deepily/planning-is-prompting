@@ -77,7 +77,12 @@ from crontab_lock import crontab_lock, CrontabLockTimeout   # noqa: E402
 
 DEFAULT_ROSTER   = Path.home() / ".claude" / "fleet-roster.env"
 DEFAULT_TICK     = Path( __file__ ).resolve().parent / "context-pressure-tick.sh"
-DEFAULT_LOG_DIR  = Path( os.environ.get( "TMPDIR", "/tmp" ) ) / f"claude-{os.getuid()}"
+# NOT /tmp (row be2b506d). A reboot clears /tmp, and cron's `>>` recreates a missing file but not a
+# missing folder, so the shell fails the redirect and never starts the tick. Measured on the test VM,
+# 2026-12-05: cron fired four times after the 16:47 boot and no run was recorded. ~/.lupin/logs is where
+# Rick moved the fleet's other cron logs on 2026-08-19 for the same reason (todo-archive, S172).
+DEFAULT_LOG_DIR  = Path.home() / ".lupin" / "logs"
+VOLATILE_ROOTS   = ( Path( "/tmp" ), Path( "/run" ), Path( "/dev/shm" ) )
 ROSTER_KEY_RE    = re.compile( r"^\s*(?:export\s+)?COSA_VOICE_MANAGERS__([A-Z0-9_]+)\s*=\s*(.+?)\s*$" )
 SLOT_TAG_PREFIX  = "slot-"
 SHARED_KEY       = "fleet"
@@ -315,6 +320,25 @@ def build_line( key, tick_path, log_dir, offset=None, runner=None ):
     log_path       = log_dir / f"context-pressure-tick-{key}.log"
     return ( f"{minutes} * * * * {tick_command( tick_path, runner )} >> {log_path} 2>&1 "
              f"# {SLOT_TAG_PREFIX}{key}-{suffix}" )
+
+
+def volatile_log_path( line ):
+    """
+    Requires:
+        - line is one crontab line, or None
+
+    Ensures:
+        - returns the line's `>>` log path when it sits under a folder a reboot clears (/tmp, /run,
+          /dev/shm), else None
+        - returns None for None, or for a line with no `>>` redirect
+    """
+    if not line or ">>" not in line: return None
+    target = line.split( ">>", 1 )[ 1 ].split()
+    if not target: return None
+    path = Path( target[ 0 ] )
+    for root in VOLATILE_ROOTS:
+        if path == root or root in path.parents: return path
+    return None
 
 
 def line_for( crontab_text, key ):
@@ -647,6 +671,12 @@ def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
             # The line is never edited (see the module docstring), so a line from before the job
             # runner stays as it is. Say so, and say how to switch, instead of rewriting it.
             installed = line_for( current, SHARED_KEY )
+            volatile  = volatile_log_path( installed )
+            if volatile is not None:
+                report.append( f"context tick: the installed line logs to {volatile}, which a reboot deletes, so the "
+                               f"tick stops after the next boot. To fix, delete the line tagged "
+                               f"'# {SLOT_TAG_PREFIX}{SHARED_KEY}-'; the next session start adds it back logging to "
+                               f"{log_dir}." )
             if runner is not None and f"{runner} {RUNNER_JOB} cron -- " not in installed:
                 report.append( f"context tick: the installed line does not run through the job runner {runner}, so the "
                                f"Background Jobs page cannot see its runs. To switch, delete the line tagged "
