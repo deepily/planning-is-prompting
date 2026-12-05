@@ -611,6 +611,18 @@ else:
                 print( f"    manager UNRESOLVED for {name} (tmux={row.get( 'tmux_session' )}) — "
                        f"no manager DM sent; a hand-started seat has no spawn lineage in its name." )
 
+        # ONE KEY PER SEAT, EPISODE, BAND AND DELIVERED SEND (Sam's review of 93ed899). A retry of an
+        # undelivered notify reuses its key and goes with persist=false, so Lupin stores no second row
+        # for it. The key alone would not do that: Lupin's idempotency cache lives 60 seconds
+        # (notifications.py:143), and the next tick is ten minutes away. persist=false skips only the
+        # stored row; delivery is evaluated again (notifications.py:1093, bug e1bbe011).
+        prior      = ledger.get( key ) or {}
+        episode    = prior.get( "episode_started" ) or now.isoformat()
+        idem_key   = str( uuid.uuid5( uuid.NAMESPACE_URL,
+                                      f"context-tick|{key}|{episode}|{band_of( pct )}|{prior.get( 'notify_sends', 0 )}" ) )
+        is_retry   = prior.get( "notify_pending_key" ) == idem_key
+        posted_key = None
+
         if not send_ntf:
             pass
         elif target_error:
@@ -622,7 +634,7 @@ else:
             print( "    DELIVERY FAILED — notify to the operator: no target user "
                    "(set LUPIN_DEV_EMAIL or global_notification_recipient)", file=sys.stderr )
         else:
-            n_status, n_detail = post_query( "/api/notify", {
+            n_params = {
                 "message"         : ( f"DRILL, not a real alarm: test fire of the context tick against {name}."
                                       if DRILL else
                                       f"{name} is over context budget at {shown} — needs a re-spin." ),
@@ -639,9 +651,12 @@ else:
                     f"DMed the persona and their manager. Only the spawning manager can re-spin the seat.  \n"
                     f"[Open: manager-context-monitoring.md](/app/docs?path=planning-is-prompting/workflow/manager-context-monitoring.md)"
                 ),
-                "idempotency_key" : str( uuid.uuid4() ),
-            } )
-            notify_ok = notify_delivered( n_status, n_detail )
+                "idempotency_key" : idem_key,
+            }
+            if is_retry: n_params[ "persist" ] = "false"
+            n_status, n_detail = post_query( "/api/notify", n_params )
+            posted_key         = idem_key
+            notify_ok          = notify_delivered( n_status, n_detail )
             if notify_ok:
                 print( f"    notify to {target}: delivered (HTTP 200, delivered: true)" )
             else:
@@ -654,9 +669,8 @@ else:
         # hour of ticks on the strength of a message nobody received, which is the exact defect
         # this whole change exists to kill. Measured on the fail-loud drill (2026-08-17): with the
         # attempt recorded, three refused POSTs still wrote last_sent_ts and the alarm went quiet.
-        prior = ledger.get( key ) or {}
         entry = {
-            "episode_started"      : prior.get( "episode_started" ) or now.isoformat(),
+            "episode_started"      : episode,
             "last_sent_ts"         : now.isoformat() if worker_delivered else prior.get( "last_sent_ts" ),
             "last_sent_pct"        : pct            if worker_delivered else prior.get( "last_sent_pct" ),
             "sends"                : prior.get( "sends", 0 ) + ( 1 if worker_delivered else 0 ),
@@ -666,14 +680,14 @@ else:
             "notify_last_sent_ts"  : now.isoformat() if notify_ok else prior.get( "notify_last_sent_ts" ),
             "notify_last_sent_pct" : pct            if notify_ok else prior.get( "notify_last_sent_pct" ),
             "notify_sends"         : prior.get( "notify_sends", 0 ) + ( 1 if notify_ok else 0 ),
+            # The key of a notify Lupin stored but did not deliver; its retry goes with persist=false.
+            "notify_pending_key"   : None if notify_ok else ( posted_key or prior.get( "notify_pending_key" ) ),
         }
-        # Nothing delivered yet in this episode → no ledger row at all, so the next tick treats it as
-        # a new episode and tries again rather than counting down a suppression window.
-        if entry[ "last_sent_ts" ] is None and entry[ "notify_last_sent_ts" ] is None:
-            ledger.pop( key, None )
-        else:
-            entry[ "label" ] = name          # a session:<id8> key is unreadable on its own
-            ledger[ key ]    = entry
+        # The row is kept even when nothing was delivered, so the episode start, and the notify key
+        # that depends on it, hold steady across retries. A row with no delivered send still sends
+        # on the next tick: should_send reads a missing last_sent_ts as a new episode.
+        entry[ "label" ] = name              # a session:<id8> key is unreadable on its own
+        ledger[ key ]    = entry
 
     save_state( state )
 

@@ -307,11 +307,13 @@ Re-sending every fire trains readers to ignore it, so the tick sends once per ov
 
 ### Fail loud, never silent
 
-Every POST prints its HTTP status; the exit codes (0 read fine, 1 sensor unreadable, 2 empty roster, 3 detected but failed to deliver) are in the script header.
+Every POST prints its HTTP status; the exit codes (0 read fine, 1 sensor unreadable, 2 empty roster, 3 detected but failed to deliver, 4 the operator lookup broke, for example a missing module) are in the script header. An operator notify that Lupin answers with `"delivered": false` counts as failed to deliver.
 
-🔴 **A failed send is not a send.** The ledger row advances only on a *delivered* persona DM, and an
-episode with no successful delivery leaves **no row at all**, so the next tick retries instead of
-counting down a suppression window on a message nobody received. This was a real bug in the first
+🔴 **A failed send is not a send.** The seat DM and the operator notify each have their own sent-state,
+and each advances only on a *delivered* send (for the notify, `"delivered": true`). A row with no
+delivered send reads as a new episode, so the next tick retries instead of counting down a
+suppression window on a message nobody received. A retried notify reuses its idempotency key and
+goes with `persist=false`, so Lupin does not store a second row for it. This was a real bug in the first
 version of the delivery code, caught by pointing the delivery POSTs at a dead port — not by a unit
 test.
 

@@ -75,13 +75,14 @@ class FakeLupin( http.server.BaseHTTPRequestHandler ):
     """Answers /api/dm/send with 201 and /api/notify with the reply the test chose; records both."""
     calls        = []
     notify_reply = REPLY_QUEUED
+    dm_code      = 201
 
     def do_POST( self ):
         length = int( self.headers.get( "Content-Length" ) or 0 )
         body   = self.rfile.read( length ).decode() if length else ""
         FakeLupin.calls.append( ( self.path, body ) )
         if self.path.startswith( "/api/dm/send" ):
-            code, reply = 201, { "status": "sent", "message_id": "m1" }
+            code, reply = FakeLupin.dm_code, { "status": "sent", "message_id": "m1" }
         elif self.path.startswith( "/api/notify" ):
             code, reply = 200, FakeLupin.notify_reply
         else:
@@ -127,8 +128,12 @@ def lupin( tmp_path ):
     thread = threading.Thread( target=server.serve_forever, daemon=True )
     thread.start()
 
-    def run( mode="found", reply=REPLY_QUEUED ):
+    def run( mode="found", reply=REPLY_QUEUED, pct=71.4, dm_code=201 ):
         FakeLupin.notify_reply = reply
+        FakeLupin.dm_code      = dm_code
+        payload = json.loads( json.dumps( OVER_BUDGET ) )
+        payload[ "personas" ][ "alpha" ][ "consumption_pct_of_window" ] = pct
+        sensor.write_text( json.dumps( payload ) )
         # No PYTHONPATH, as under cron: a developer's PYTHONPATH carries the real Lupin src/, whose
         # sitecustomize preloads the real `cosa` package and would shadow the stub config_loader.
         env = { k: v for k, v in os.environ.items()
@@ -153,6 +158,11 @@ def notifies( calls ):
 
 def dms( calls ):
     return [ c for c in calls if c[ 0 ].startswith( "/api/dm/send" ) ]
+
+
+def notify_params( call ):
+    from urllib.parse import urlsplit, parse_qs
+    return { k: v[ 0 ] for k, v in parse_qs( urlsplit( call[ 0 ] ).query ).items() }
 
 
 def ledger_row( state ):
@@ -222,3 +232,31 @@ def test_notify_target_import_failure_exits_non_zero_and_names_the_module( lupin
     assert "no target user" not in result.stderr, "an import failure was reported as a missing user"
     assert len( dms( lupin[ "calls" ] ) ) == 1, "the seat DM must still go out"
     assert notifies( lupin[ "calls" ] ) == []
+
+
+# ── a retried notify does not pile up stored rows in Lupin (Sam's review of 93ed899) ──────────────
+
+def test_a_retried_undelivered_notify_reuses_its_key_and_asks_lupin_not_to_store_it_again( lupin ):
+    lupin[ "run" ]( reply=REPLY_USER_NOT_AVAILABLE )
+    lupin[ "run" ]( reply=REPLY_USER_NOT_AVAILABLE )
+    first, second = [ notify_params( c ) for c in notifies( lupin[ "calls" ] ) ]
+    assert first[ "idempotency_key" ] == second[ "idempotency_key" ]
+    assert "persist" not in first, "the first attempt must be stored: it is the record"
+    assert second[ "persist" ] == "false"
+
+
+def test_a_delivered_notify_gives_the_next_send_a_fresh_key_that_is_stored( lupin ):
+    lupin[ "run" ]( reply=REPLY_QUEUED, pct=71.4 )
+    lupin[ "run" ]( reply=REPLY_QUEUED, pct=76.0 )       # a new 5-point band: a real resend
+    first, second = [ notify_params( c ) for c in notifies( lupin[ "calls" ] ) ]
+    assert first[ "idempotency_key" ] != second[ "idempotency_key" ]
+    assert "persist" not in second
+
+
+def test_a_failed_seat_dm_is_retried_as_a_new_episode_while_a_delivered_notify_is_not( lupin ):
+    first = lupin[ "run" ]( reply=REPLY_QUEUED, dm_code=500 )
+    assert first.returncode == 3, first.stdout + first.stderr
+    second = lupin[ "run" ]( reply=REPLY_QUEUED, dm_code=201 )
+    assert second.returncode == 0, second.stdout + second.stderr
+    assert "seat DM: new episode" in second.stdout, second.stdout
+    assert len( dms( lupin[ "calls" ] ) ) == 2 and len( notifies( lupin[ "calls" ] ) ) == 1
