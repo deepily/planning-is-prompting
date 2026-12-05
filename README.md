@@ -571,6 +571,7 @@ Shorter working artifacts from the same period — designs awaiting a ruling, au
 
 **Answer signal lost between documents**
 - [How Yes/No/Neither With Comments and Multiple-Choice Other Text Were Lost](src/rnd/2026.11.23-answer-signal-lost-between-documents/2026.11.23-answer-signal-omission-trace.md) - Every plan stated the full answer correctly; it was lost where one plan reused another's forecaster and no test carried the requirement, which a section-by-section review cannot see
+- [14-Day Green Gates: Candidates to Cut to 7 Days](src/rnd/2026.12.04-fourteen-day-green-gates-census.md) - Rick's 4 Dec ask: every 14-day green gate is in lupin's two code-health plans; four candidates, one to leave
 
 ## Usage
 
