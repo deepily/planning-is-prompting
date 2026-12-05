@@ -1,9 +1,9 @@
 # Status Report
 
-**Purpose**: Write a manager-level status report with a sense of humor on one topic, then pipe it into a five-minute `status_report` podcast. One argument: the topic.
+**Purpose**: Write a manager-level status report with a sense of humor on one topic; when the ask says podcast, ask for a five-minute `status_report` podcast too. One argument: the topic.
 
 **Project**: planning-is-prompting (meta-repository)
-**Version**: 1.0
+**Version**: 1.1
 
 ---
 
@@ -29,7 +29,7 @@
    - **[SHORT_PROJECT_PREFIX]**: the current repo's prefix, from its `CLAUDE.md` (installed user-wide, so it runs in every repo)
    - **Report location**: the main checkout's `io/tmp/` of the repo the topic lives in, never a worktree and never `src/rnd/`
 
-3. **Must execute every step**: file the row → read and measure → write the template → the voice → place it → `podcast_for_rick( path, script_type="status_report" )` → deliver and close.
+3. **Must execute every step**: file the row → read and measure → write the template → the voice → place it → `request_job( kind="podcast", path, options={ "script_type": "status_report" } )` only when the ask says podcast → deliver and close.
 
 ---
 

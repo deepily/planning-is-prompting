@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T11:23:42-05:00",
+  "generated_at": "2026-12-04T20:22:32-05:00",
   "generator": "workflow/scripts/pip_manifest.py",
   "command_count": 41,
   "commands": {
@@ -144,8 +144,8 @@
       "version": "1.1"
     },
     "plan-status-report.md": {
-      "sha256": "606c271cb224b10131f3969391cc9c6cc249f55993cf5f2cc60b78761445083a",
-      "version": "1.0"
+      "sha256": "58e39e2302a88d56cd910954b6b596a6cfc16758b69b3b5f1fafe7860c22b5a7",
+      "version": "1.1"
     },
     "plan-test-baseline.md": {
       "sha256": "656aa930ab81034ddb63c7b9e60cd9cf65ab79d0b51b65815d56c3806f581ac3",

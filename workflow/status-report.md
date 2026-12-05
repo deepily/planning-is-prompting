@@ -1,6 +1,6 @@
 # Status Report (canonical workflow)
 
-**Purpose**: turn a one-line ask, *"status report on X"*, into a manager-level status document with a sense of humor. The document is written in the shape the podcast generator reads and piped straight into a five-minute `status_report` podcast. The asker names the topic and nothing else.
+**Purpose**: turn a one-line ask, *"status report on X"*, into a manager-level status document with a sense of humor. The document is written in the shape the podcast generator reads, so it can become a five-minute `status_report` podcast when the ask says so. A report is text only by default (Rick's ruling R9, 2 December 2026). The asker names the topic and nothing else.
 
 **When to use**: whenever the user asks where an initiative, plan, epic or repo stands: *"give me a status report on the code-health abstraction"*, *"progress report on the job runner, with a podcast"*. It also covers a broadcast asking every manager for a status report. Explicit fallback: `/plan-status-report <topic>`.
 
@@ -22,7 +22,7 @@ Each step ends with a result you can point at.
 
 ### 1. File the row
 
-Run `task_create` for the report, quoting the ask in its body. The done line: "report in `io/tmp`, `status_report` podcast started or declined".
+Run `task_create` for the report, quoting the ask in its body. The done line: "report in `io/tmp`; podcast asked for, with its card id, or not asked for because the ask did not say podcast".
 **Result:** a row id.
 
 ### 2. Read the sources and measure
@@ -90,30 +90,38 @@ Write it to the **main checkout's** `io/tmp/` of the registered repo the initiat
 The document is transient, so it does **not** go in `src/rnd/`: a status report is a reading of the moment, not an authorized deliverable. A finding inside it that must outlive the file becomes a store row.
 **Result:** an absolute path in a main checkout.
 
-### 6. Pipe it into the podcast
+### 6. A podcast, only when the ask says so
+
+A status report is **text only by default** (Rick's ruling R9, 2 December 2026). Ask for a podcast only when the request says so: "with a podcast", "status podcast", "pipe it into a podcast", "audio", "one I can listen to". A broadcast to every manager is text only unless it says podcast. The reason: a podcast card's silence is a yes after 60 seconds, so a podcast-by-default report would make a podcast of every report nobody refused.
+
+When the ask says podcast:
 
 ```python
-podcast_for_rick( path=<absolute path>, script_type="status_report" )
+request_job( kind="podcast", path=<absolute path>, options={ "script_type": "status_report" } )
 ```
 
-- The card it raises **is** the user's gate. Do not ask "shall I make a podcast?" first, because that would be two gates for one action.
-- Leave `languages` empty for English unless the ask named others, for example `["en", "es-MX"]`.
-- Leave `review` empty; a status report defaults to one shot.
-- The tool blocks until the user answers, for up to about 15 minutes.
+- It returns `{ card_id, expires_at }` at once. It does not wait for the answer and it starts nothing: the user's yes starts the job on the server, as the user.
+- The card it raises **is** the user's gate. Do not ask "shall I make a podcast?" first.
+- Leave `languages` out for English unless the ask named others, for example `"languages": ["en", "es-MX"]`. Leave `review` out; a status report defaults to one shot. Leave `length` out; the INI key `podcast status report length` makes it short. Add `"length": "medium"` or `"long"` only when the ask says so.
+- Before the closing notify, read `job_request_status( card_id )` once:
 
-| Result | Then |
+| State | Then |
 |---|---|
+| `waiting` | record the card id in the row; the card is still open or its job is being started |
 | `started` | record the `job_id` in the row |
 | `declined` | the document stands alone; record that |
-| `expired` or `default_used` | block the row on the user with a chase time, per `workflow/task-store-discipline.md` |
-| `queue_failed` | retry with the same `card_id`; the card is still valid |
+| `expired` | record that no podcast was made |
+| `refused` | record the code; ask again only if the user wants the podcast |
+| a refusal from `request_job` itself (`no_recipient`, a file code) | record it; the document stands alone |
 
-**Result:** a job id, or a recorded answer.
+**When `request_job` is not offered**: this seat's MCP server started before the approved-job door existed. The report stays text only, which R9 already makes the default; say in the closing notify that no podcast was asked for because the seat needs a restart to get `request_job`. The old blocking podcast tool is gone; do not look for it.
+
+**Result:** a card id and its state, or a recorded reason there is no podcast.
 
 ### 7. Deliver and close
 
 - `notify()`: the spoken message is the verdict in three sentences. The abstract carries the doc-viewer link to the report (`workflow/doc-viewer-links.md`).
-- Close the row with its receipts: the doc path, the job id and the read time. A manager seat closes with `manager_attestation`. A worker asks its manager to close it.
+- Close the row with its receipts: the doc path, the card id or job id when a podcast was asked for, and the read time. A manager seat closes with `manager_attestation`. A worker asks its manager to close it.
 
 **Result:** a closed row.
 
@@ -125,7 +133,7 @@ podcast_for_rick( path=<absolute path>, script_type="status_report" )
 - [ ] All five template sections are present, and each phase says why it is where it is
 - [ ] Every joke rests on a fact and changes none
 - [ ] The file is in a main checkout's `io/tmp/`, not a worktree and not `src/rnd/`
-- [ ] `podcast_for_rick` was called with `script_type="status_report"` and its result is recorded
+- [ ] A podcast was asked for with `request_job` only when the ask said so, and its card id and state are recorded
 - [ ] The row is closed, or blocked with a chase time
 
 ---
