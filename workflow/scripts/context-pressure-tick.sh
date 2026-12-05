@@ -655,7 +655,9 @@ else:
             }
             if is_retry: n_params[ "persist" ] = "false"
             n_status, n_detail = post_query( "/api/notify", n_params )
-            posted_key         = idem_key
+            # Only a 200 means Lupin stored the row. A transport failure (status 0) or an error status
+            # stored nothing, so its retry must be stored, not sent with persist=false (María, 0776327).
+            posted_key         = idem_key if n_status == 200 else None
             notify_ok          = notify_delivered( n_status, n_detail )
             if notify_ok:
                 print( f"    notify to {target}: delivered (HTTP 200, delivered: true)" )

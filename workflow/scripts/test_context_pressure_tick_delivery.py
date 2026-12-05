@@ -76,6 +76,7 @@ class FakeLupin( http.server.BaseHTTPRequestHandler ):
     calls        = []
     notify_reply = REPLY_QUEUED
     dm_code      = 201
+    notify_drop  = False      # True: close the connection unanswered, so the tick sees status 0
 
     def do_POST( self ):
         length = int( self.headers.get( "Content-Length" ) or 0 )
@@ -83,6 +84,9 @@ class FakeLupin( http.server.BaseHTTPRequestHandler ):
         FakeLupin.calls.append( ( self.path, body ) )
         if self.path.startswith( "/api/dm/send" ):
             code, reply = FakeLupin.dm_code, { "status": "sent", "message_id": "m1" }
+        elif self.path.startswith( "/api/notify" ) and FakeLupin.notify_drop:
+            self.close_connection = True
+            return
         elif self.path.startswith( "/api/notify" ):
             code, reply = 200, FakeLupin.notify_reply
         else:
@@ -128,8 +132,9 @@ def lupin( tmp_path ):
     thread = threading.Thread( target=server.serve_forever, daemon=True )
     thread.start()
 
-    def run( mode="found", reply=REPLY_QUEUED, pct=71.4, dm_code=201 ):
+    def run( mode="found", reply=REPLY_QUEUED, pct=71.4, dm_code=201, notify_drop=False ):
         FakeLupin.notify_reply = reply
+        FakeLupin.notify_drop  = notify_drop
         FakeLupin.dm_code      = dm_code
         payload = json.loads( json.dumps( OVER_BUDGET ) )
         payload[ "personas" ][ "alpha" ][ "consumption_pct_of_window" ] = pct
@@ -260,3 +265,15 @@ def test_a_failed_seat_dm_is_retried_as_a_new_episode_while_a_delivered_notify_i
     assert second.returncode == 0, second.stdout + second.stderr
     assert "seat DM: new episode" in second.stdout, second.stdout
     assert len( dms( lupin[ "calls" ] ) ) == 2 and len( notifies( lupin[ "calls" ] ) ) == 1
+
+
+def test_a_notify_that_never_reached_lupin_is_stored_when_retried( lupin ):
+    """Status 0 stored nothing in Lupin, so the retry must not ask Lupin to skip storing it."""
+    first = lupin[ "run" ]( notify_drop=True )
+    assert first.returncode == 3, first.stdout + first.stderr
+    assert "HTTP 0" in first.stderr
+    lupin[ "run" ]( reply=REPLY_USER_NOT_AVAILABLE )
+    lupin[ "run" ]( reply=REPLY_USER_NOT_AVAILABLE )
+    _dropped, stored, retried = [ notify_params( c ) for c in notifies( lupin[ "calls" ] ) ]
+    assert "persist" not in stored, "a retry of a notify Lupin never received was sent with persist=false"
+    assert retried[ "persist" ] == "false", "a retry after a stored, undelivered notify must not store again"
