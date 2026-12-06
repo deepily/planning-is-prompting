@@ -110,9 +110,24 @@ Settings worth setting by `--set`, learned on lupin-mobile:
 
 On the dev server the onboarder already added the mounts. The recreates are a person's commands, which the onboarder prints at the end. Recreate port 8000 only when `python -m cosa.rest.venue_idle --port 8000` exits 0.
 
-On another host the onboarder's compose edit does not apply: it edits only the dev host's `docker-compose.yml`. Add the target repo's `code-health` and `reuse-review` data folders and `LUPIN_REUSE_REVIEW_EXTRA_ROOTS` to that host's compose files by hand, and schedule the recreate with whoever tests against that host. If step 1 found the Jev key only in a shell profile, put it in the reuse tools' own server environment now; otherwise searches after step 6 can answer `KEY_UNREADABLE`. **(kernel run pending: plan step A3)**
+**Done when** (dev server): the recreated servers show the data folders and the variable.
 
-**Done when**: the recreated servers show the data folders and the variable.
+### On another host
+
+The onboarder's compose edit does not apply there: it edits only the dev host's `docker-compose.yml`. The settings reach the other host by a Lupin commit and a deploy, and the host's own part runs there afterwards. The kernel did it in this order (Lupin runbook `io/tmp/2026.12.05-uhw-reuse-a5-vm-host-runbook.md`, the "runbook" below).
+
+1. **Commit the settings from the dev host**, with every job switched off: `code_health_onboard [PROJECT] --part settings --switches off --checkout <path on the other host>`. The checkout need not exist on the dev host. Check three settings in the diff before committing:
+   - `model transport`: `agy` when the host's own `claude` bills per token (step 1, question 9), with `symindex purpose writer agy model` set to an exact id from `agy models` **on that host**. A model one host lists, another can refuse.
+   - `index module base`: set it when the code sits below a folder that is not the repo root. Without it, `index source dirs = src/uhw_kernel` is refused, because every module name would start with `src`. The kernel sets `src`.
+   - `index test dirs`: name the tests folder under that base. Detection looks only at the root's `tests` and `src/tests`.
+
+   **Done when**: the commit is merged to the branch the host deploys from, with its unit tests green. Kernel: Lupin `aaad61428` (settings, 4 switches off, 4 registry rows), `e99e23308` and `9eda63844` (index module base), `6ea5d44ad` (test dirs).
+2. **Deploy to the host**, timed with whoever tests against it, and only when `venue_idle --port 8000` on that host reports idle (runbook §2, lines 53–68). **Done when**: the deploy's `/health` checks pass, the host's checkout names the merged sha, its `job-registry.json` holds the repo's rows, and `crontab -l` is unchanged.
+3. **Run the host part on the host**, dry run first, from a shell that has what a non-login SSH shell lacks: the Jev key sourced, `DEEPILY_DATA_DIR`, `LUPIN_CC_VENV`, `PATH` with `~/.local/bin`, and a Python that imports `numpy` and `requests` (runbook §3, lines 70–89). Add `--no-hooks` when the repo's hooks belong to its own planning session; step 4 then happens there. **Done when**: the dry run names the ledger under the host's own data root, the real run exits 0, and the hooks and crontab are unchanged.
+4. **Check the index layout builds** before any model call: `spec.spec_for( <checkout>, config=storage_paths.build_config() )` raises nothing, and prints the expected module base, source roots and a skip list containing `tests` (runbook §3b, lines 91–106). **Done when**: those three lines read as expected. A `CodeHealthSettingError` naming `index source dirs` means the `index module base` setting has not reached the host: stop before step 6.
+5. **Add the data folders to the host's compose files** by hand (`code-health`, `reuse-review`, `LUPIN_REUSE_REVIEW_EXTRA_ROOTS`), then recreate. The reuse tools that run on the host do not need this, only the server's own reuse endpoints (runbook, "Not in A5", line 146). If step 1 found the Jev key only in a shell profile, put it in the reuse tools' own server environment too; otherwise searches after step 6 can answer `KEY_UNREADABLE`. **Done when**: the recreated servers show the data folders and the variable.
+
+Kernel status: item 1 landed on Lupin's working branch at `6ea5d44ad`. Items 2 to 4 are written in the runbook and not yet run on the VM; item 5 is not yet made.
 
 ## Step 4: Check the hooks
 
@@ -130,12 +145,22 @@ Only if the repo has pages that are records rather than references, such as `TOD
 
 Run the vector-refresh job for the repo once by hand, using the command its registry row names. It builds the symbol index, writes a purpose line per definition, then the vectors. Purpose lines cost one model call each; cap the rate with `purpose jobs per hour` (lupin-mobile: 10). Tests are not indexed.
 
-**Done when**: both controls hold.
+On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there, with `REUSE_VECTOR_REFRESH_ROOT` set to the checkout and `REUSE_VECTOR_REFRESH_PYTHON` to the Python from step 3 (runbook §4, lines 108–128). `--force` skips the once-a-day check. The repo's own `cron job … enabled` switches can stay off: the run reads only the Lupin-wide `reuse vector refresh enabled`.
 
-- `check_exists` on a need that a known definition meets returns that definition (positive control).
-- `check_exists` on a nonsense need does not (negative control).
+1. **Before the run**, read the host's INI (not a container's copy) for the repo's `model transport` and purpose-writer model. Purpose records do not store the model name, so this is the only check of it. Also check `reuse vector refresh enabled` is `true`.
+2. **The run**. Exit 0 means it ran. Exit 3: the Lupin-wide switch is off. Exit 4: another build holds the lock; wait and re-run. Exit 2: a missing credential or a worktree root.
+3. **After the run**, count the rows of the repo's `purpose/purpose.jsonl` against the number of indexed definitions, tally their `writer_version`, and read three at random. On the AGY route every row reads `agy-1`; a `bounded-cc-1` row means the Claude route ran, so stop and report it. `vector-status.json` shows a fresh time and no error.
 
-Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is an onboarding gap, not a code limit (Lupin `src/cosa/repo/symindex/paths.py`, `index_readable`). **(kernel run pending: plan step A5)**
+**Done when**: all four controls hold, run in the same environment (runbook §5, lines 130–142).
+
+- `paths.index_readable( <checkout> )` is `True`.
+- **Positive control**: `check_exists` on a need that a known definition meets returns that definition. Confirm with `grep` that the definition is in the checkout first. Call it through the server's wrapper, `reuse_mcp_server._reuse_call( "check_exists_impl", <checkout>, <need>, language="py" )`; the tool object itself cannot be called. Kernel: "admit a request against capacity and quota rows" should shortlist `uhw_kernel.admission.admit`.
+- **Negative control**: a nonsense need ("render a pie chart as an SVG") gets no shortlist entry with `p_overlap` 0.5 or more.
+- **No tests indexed**: `check_exists` hides tests by default, so read the index's `current/symbols.jsonl` instead. Count files under the tests folder (expect 0) and files under the source folder (expect close to the total). The second count proves the prefix match can find something.
+
+In each control the status is not `NOT_LUPIN_TREE`. Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is an onboarding gap, not a code limit (Lupin `src/cosa/repo/symindex/paths.py`, `index_readable`).
+
+Kernel status: written in the runbook, not yet run; it waits on step 3's deploy to the VM.
 
 ## Step 7: Burn down the docstring backlog (established repo only)
 
@@ -203,10 +228,10 @@ This answers the three questions in planning-is-prompting row `a38bc952`, from w
 | 0 | Store row naming owner, manager, host, model account, gates |
 | 1 | Dated probe report |
 | 2 | Onboarder exit 0 and its final check |
-| 3 | Recreated servers showing the data folders |
+| 3 | Recreated servers showing the data folders; on another host also the settings commit, the deploy's checks, the host part's exit 0 and the layout check |
 | 4 | A test commit whose output shows the chain ran |
 | 5 | A record-page commit the documentation check passes |
-| 6 | Positive and negative `check_exists` controls |
+| 6 | Purpose lines from the intended writer; positive and negative `check_exists` controls; no tests in the index |
 | 7 | Linter report at zero, with its commit |
 | 8 | A plan whose outcome lines the gate accepts |
 | 9 | One refused and one passed range per gate |
