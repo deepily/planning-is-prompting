@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-11-16 (**Session 237**, María 🌸 stable `6b0511b8`, spun down for the night). First job: close `2cc637ca` when the whole-repo duplicate pass reports left_to_judge 0 (976 left; the 10:00 and 11:00 runs on 17 Nov). Then archive this file once the PR merges.
+Last updated: 2026-12-05 (**Session 246**, María 🌸 stable `8f8815c7`). My board: four rows, all waiting on peers (three on Mr. Radio or his kernel row `b6f06600`, one on Cheech), each with a chase date. Next job: the kernel docstring burn-down on the VM through AGY, when Mr. Radio's brief reaches me.
 
 ## 📍 Resume Here
 
@@ -410,6 +410,14 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-05: María runs the kernel docstring burn-down on the test VM through AGY (Rick, relayed by Mr. Radio, DM 103e11ae)
+
+Model `gemini-4-neon`. Mr. Radio's brief passed review (Chloé, round 2) and is held for two things: Rachel's AGY version fix, and a control on the VM's AGY, which can run shell commands without asking. Both are tracked on lupin row `b6f06600`.
+
+### 2026-12-05: Fleet cap raised to 13 for María's second seat (Rick, card)
+
+Rick chose "Raise cap to 13" when the cap refused a second spawn at 12 of 12, so the two context-tick bugs and the onboarding workflow could run in parallel.
 
 ### 2026-11-29: Restarted seats reclaim their old persona names (Rick, ask at 21:19; row `940f219b`)
 
