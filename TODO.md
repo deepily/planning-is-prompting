@@ -5,137 +5,7 @@ Last updated: 2026-12-05 (**Session 246**, María 🌸 stable `8f8815c7`). My bo
 ## 📍 Resume Here
 
 → Blocks older than Session 212 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md` (the standing danger note is kept).
-
-### **S225: pick up here** (María 🌸 stable `3b492205`, closed 2026-10-20 at Rick's 23:00 closing time)
-
-1. **Waiting on Rick**: lupin row `d6846ef5` is blocked on him, with a chase at 09:00 EDT. My recommendation is the repo part only: commit the INI and compose edits, plus a registry warning with a test.
-2. **Archive TODO.md**: it is 597 lines, and the horizon check flags anything past about 200. Rick's card timed out, so run `/plan-todo archive` tomorrow.
-3. **Still open, S224 item 3**: the orphan check's false finding fired again tonight on Cheech's `b7fc7240`, an item-only block. I reported it to him, then retracted it.
-4. **Known gap, lupin `2c91cf59d`**: trees made before tonight have no creator record, so their archive rows can still reach me once.
-
-S224 items 1 and 2 are done (`8ca4be22` merged as `2c91cf59d`), or moved to item 1 above.
-
-### **S224: pick up here** (María 🌸 stable `da2cdc24`, closed 2026-10-19 on Rick's session-end word)
-
-1. **First thing tomorrow, on Rick's word**: lupin row `8ca4be22` (P2, queued, mine). The archive janitor sends rescue branches named after workers to me instead of their spawning manager. The cause is `owner_for_tree` in lupin `src/cosa/agents/shared/worktree_straggler_tickets.py`, which only reads `seat-cc-<role>-<manager>-<n>`. The fix plan and done-when are in the row body. Rick said no to a crew spawned from this repo tonight, so ask him again or hand the build to a lupin manager.
-2. **Held for Rick's promotion**: lupin row `d6846ef5`. Sam's doc-viewer scope fix for mcp-and-a2ui-apps is uncommitted on the test VM, and each deploy wipes it.
-3. **Mine, this repo, small**: `workflow/scripts/orphan_row_check.py` reports a row blocked only on an item as "blocked past its chase" when its chase is empty. The store needs no chase for an item-only block, so this is a false finding. Seen on Cheech's `25f53d5e` at 22:12 EDT, after he re-blocked it on row `78ec2079`.
-
-### **S223: pick up here** (María 🌸 stable `5b72acf4`, closed 2026-10-15 on Rick's session-end word)
-
-No store row is open under my name, and no seat is out. Two items carry from S221:
-
-1. **pdf-reduce-to-text** carries seven old wrappers and lacks thirty-four. It needs a session inside that repo, which is a cross-project spawn and Rick's word.
-2. **Archive folder mismatch**: lupin leaves `todo-history/` in warn mode, and this repo archives to `todo-archive/`. Not checked since S221.
-
-S221 items 1, 2, 3 and 5 are done (Session 222 entry, and lupin `9f71acd77`). Item 7 was waived in my memento on 2026-10-14.
-
-> ### **S218 — pick up here** (María 🌸 stable `60fd6851`, closed 2026-10-06 on Rick's word)
->
-> 1. **Held for Rick's promotion**: the pruning pass over `workflow/` (row `681745a9`). The prompt audit edits it waited on have landed. Scope (five-doc pilot or all the workflow docs) is not ruled.
-> 2. **Held, mine, three new**: graduate the friendly-fake lesson into `workflow/testing-baseline.md` (`cfdf8822`; take the drafted rule to a seat and to Rick first); the memento sweep can double a folder when the repo string is empty (`8d8f7dbc`; Pocholo's finding, not verified by me); hand Tiffany the backup allow rule and the two notices for lupin-mobile (`d041e229`), once the docstring trains finish and she is online.
-> 3. **Seats load the new global file only at a re-spin.** Cheech and Mr. Radio are told. Not checked: whether an allow rule really clears the auto-mode refusal of the nightly backup (docs say yes; untested).
-> 4. **Two pointers name records that are not in their folder** (carried from S217, not looked at today): lupin-mobile `io/mementos/tiffany.md` and the shared root pointer there, and this repo's `io/mementos/maria.md`.
-> 5. **Queued on my board, lupin, not started**: an archived unmerged branch (`591ccd1f`) and the holding pen disarm bug (`e848467a`).
->
-> ### **S216 — pick up here** (María 🌸 stable `8d705a6c`, closed 2026-10-04 on Rick's word)
->
-> 1. **Post-game for Session 215's crew** (row `a06fda49`, queued, mine): still not written. Material is in `.claude-memento-maria.md`, the live memento; the bare `.claude-memento.md` at the root is from 2026-09-09 and is stale.
-> 2. **Waiting on Rick, in the holding pen**: "Dart labelled set after rule 8: re-plan the failing dev pairs, run the rule-1 check on the gate set" (lupin, Cheech, `4cc9cd81`); it is what unblocks lupin-mobile's last two docs-rewrite steps. Also still held: `e848467a` and the four tooling findings from S215.
-> 3. **Rick's open question**: whether planning-is-prompting gets its own docs-rewrite track. Measured 2026-10-04: 62.8 capitalised emphasis words per 1,000 in script docstrings, 47.1 in `global/CLAUDE.md`, 18.7 in the workflow docs.
-> 4. **Two scratch scripts are not checked in** (marker measurement, chart drawing); the lupin census page names the commits needed to rerun them.
-> 5. **This file's horizon archive, half done**: Resume Here and the Decisions Log were recut on 2026-10-04. The first Pending section (about 450 lines) was not touched; it needs a by-item sort with Rick's dry-run confirm.
-> 6. **lupin commits from this seat are not pushed** (`65ccfeca4` through the merge `b5dfb3225`); that push belongs to the lupin manager's close.
-
-> ### **S215 — pick up here** (María 🌸 stable `1c688e87`, closed 2026-10-03 at Rick's Last Call, row `ec774e93`)
->
-> 1. **Waiting on Rick, in the holding pen**: my row "Holding pen: closing a plan while its Approve all is armed leaves it armed" (lupin, `e848467a`), and four tooling findings filed for Mr. Radio under `epic:fleet-tooling-findings-2026.10.03` (`cc86889e`, `631a812e`, `9dde52ef`, `a798d296`).
-> 2. **Post-game owed for Session 215's crew** (Rachel, Rio; the reader test): not written at the close. Material is in my memento's retro deposit. Output: `src/docs/post-games/v0.2.2/`.
-> 3. **Reader test, not built, no rows yet** (lupin `src/cosa/repo/doc_lint/reader_rig_run.py`): per-question scores in the report; a grader prompt that returns the score alone (lives in `reader_rig.py`, which the permission layer refused a seat edit of); keep the tail, not the head, of a long raw reply in the records.
-> 4. **This file is far past its horizon** (about 415 KB): run `/plan-todo archive` first thing next session. Carried from the close, where it would have needed a blocking ask.
-> 5. **Rows I am accountable for, owned by Mr. Radio**: `c9252819` (P0) waits on Rick's `gcloud auth login`; `80513825` waits on a sudo-created password file.
-
-> ### **S213 — Rick's return list, 2026-10-01 evening** (María 🌸 stable `588ff255`)
->
-> Everything below waits on Rick. Nothing here is live owed work for a seat; the rows are in the store.
->
-> **Pending decisions, in the order I would take them**
->
-> 1. **Reuse check design** (`src/rnd/2026.10.01-cascade-reuse-check-via-code-index.md` §6, five decisions). Recommended: adopt the evidence row now; a missing receipt is a finding, not a block; author and reviewer both check; hold the live Jev sweep until the exclusion list is wired and approved; ask lupin to serve non-lupin repositories.
-> 2. **MCP server** (`src/rnd/2026.10.01-cosa-voice-mcp-split-evaluation.md` §7, four decisions). Recommended: refactor inside one service; role-based mounting is his call; keep the 2026-09-30 ruling that lookup tools stay in the voice server until a live lookup time is measured.
-> 3. **The other TodoWrite mandates** (decision row "Decide: retire TodoWrite checklists in the other ~20 workflow and command files", `efa0a4cf`). Is a workflow's step checklist owed work? And `task-store-discipline.md` §3 contradicts its own store-only rule.
-> 4. **Title length**: the 60-character title target and the stamped `Plan N · Phase X of Y · Step X of Y` prefix disagree. The planning docs now say the target is for hand-written titles only; `task-store-discipline.md` line 82 does not say so yet.
->
-> **Approve clicks in the holding area**
->
-> - Tiffany: 19 rows under `epic:v0.2.2-documentation-update` to approve; 5 titled "DROP, DO NOT APPROVE" to drop (made on my wrong advice before his ruling).
-> - "Holding area: one-click approve of every held row under one story key" (lupin, `eb235858`, mine until a lupin seat takes it).
-> - "Adopt the hand-made v0.2.2 plan rows into stub manifests" (lupin, Cheech, `0d4039e0`); Cheech starts on the admit.
->
-> **Landed today on `wip-v0.2.2-2026.09.30-tracking-lupin`, not pushed**: stub-manifest workflow `968a21f` → `c32d5ea`; importer merge `5f32231`; two documents `034c9ce`; p-is-p rewrite merge `9d49ec7`.
->
-> **Waiting on others**: Jev gate `8f70cbac` closes when Cheech cites the merge and a live verdict from the dev run (chase 2026-10-02 11:00 EDT).
->
-> **Calls I made while he was away** (for the post-game): the fleet cap refused Rachel's re-spin three times, so in-process helpers applied the review fixes and ran the re-check; both documents cite his spoken instruction as their authorization.
-
-> ### **S212 — PR cut: pick up here on `wip-v0.2.2-2026.09.30-tracking-lupin`** (María 🌸 stable `fd3235a1`, 2026-09-30)
->
-> Rick's broadcast `0375db54`: all three managers prepare their repos for PR; he merges on the repo server. **Do not create the new branch until he says the merge is done and `main` is pulled.**
->
-> 1. **This repo at the cut**: `wip-v0.1.9-2026.06.23-tracking-lupin` was even with origin before this commit (fetched 2026-09-30, 0 ahead / 0 behind). My own board (`owner_persona=maria`) was empty.
-> 2. **After the merge**: `git checkout main && git pull`, then `git checkout -b wip-v0.2.2-2026.09.30-tracking-lupin`. Wait for Rick's marching orders before starting new work.
-> 3. **Rows I am accountable manager for** (both `lupin`, owned by Mr. Radio): stale-MCP delivery `97c5bd94` (`in_progress`; re-landed as `99845008f`, one DM per pid live) and approval-settings boundary `80513825` (`blocked` on Rick; merged `2e732e4cc` + `43d8990cc`).
-> 4. **Open lupin threads from S211** (see `history.md` S211): pixel comparators `4f5301ad` reverted, re-bless vs count tolerance is Rick's call · null prediction hint `759250e4` closes on `ts-9729a7ab` · door 18 retirement `a3c59f2d` approved at `9be8d5e49`.
-> 5. **Nightly VM deploy `6eaad077`**: still waits on Mr. Radio's first parity receipt (S210 item 2 below).
-> 6. **Untracked `io/memento-archive/`** (one 2026-09-22 pointer file) was left out of the PR; not mine to rule on.
-
-> ### 🔴🔴 **STANDING DANGER — DO NOT RUN `npm test` IN LUPIN** (María 🌸 S176, 2026-08-23)
->
-> **Three sessions were OOM-killed on 2026-08-23.** Two of them — both Mr. Radio's — died running
-> **one 218-line TypeScript test**, `src/tests/unit/shared/arg_interview.test.ts`. The second ran it
-> with `--test-concurrency=1` under a `timeout 300`: the most cautious shape available. **It died
-> anyway.**
->
-> ⇒ **Concurrency caps and timeouts DO NOT mitigate this.** Both were tried. Any earlier note of mine
-> saying the cap was the fix is superseded.
->
-> 🔴 **THE BAN IS ON THE TIER, NOT ON A COMMAND — there are THREE doors**: `npm test` · the shell
-> runners (`run-all-tests.sh` → the `typescript` slot) · **`POST /api/test-suite/submit` with
-> `test_types: ["all"]` or `["typescript"]`** (reaches it via `ALL_SUITE_COMPONENTS`,
-> `src/cosa/agents/test_suite/job.py:128`). The third is an API call, not a command line, so a sweep
-> for commands misses it — and it monopolizes the test box, so it can take the fleet down from a
-> machine nobody is watching.
->
-> 🔴 **NEVER PASS `"all"`** — it expands to `ALL_SUITE_COMPONENTS`, which contains `"typescript"`, so
-> an E2E or integration job submitted the convenient way silently runs the banned tier. **Name the
-> components you want**: `["e2e"]`, `["integration"]`, `["unit","cosa"]`. Nobody submitting an E2E job
-> thinks of themselves as running TypeScript, which is why this half of the rule is the one that bites.
->
-> **77 of the repo's 119 `*.test.ts` files import `@happy-dom/global-registrator`**, and all 119 sit
-> inside the `npm test` glob — measured, not estimated. **This is not one rogue file, and quarantining
-> the killer does not make the suite safe.**
->
-> **The allocator is UNIDENTIFIED.** Ruled out with measurements: the test's own code (218 lines read
-> — no timers, listeners, loops, accumulators) · the module under test (140 lines, grep clean) ·
-> runner fan-out · unbounded run time · dependency size (`node_modules` is a symlink, `@happy-dom` is
-> 76 KB) · worktree corruption. **happy-dom is the leading suspect, NOT a proven cause** — do not let
-> that harden into fact.
->
-> **The Python tiers are NOT implicated**: `pytest-xdist` is not installed, `pytest.ini` has no `-n`,
-> the unit tier runs single-process. There the shape to police is a **missing `timeout`**, not fan-out.
->
-> **`lupin-wt-qa-card-8407333d` is CONDEMNED** by Rick's ruling — never entered again. Its last four
-> files land by inspection from `io/recovery-2026.08.23/loose/` (byte-identical, `cmp`-verified).
->
-> **Full survey + six ruled-out hypotheses + handoff brief**: `lupin/src/rnd/v0.2.0/2026.08.23-typescript-test-runner-oom-hazard.md` (commit `5b20554f`)
->
-> ⏰ **DEBT — re-enable the heartbeat when Plan 1 exits**: `heartbeat.poke_output_enabled = true` in
-> `~/.claude/settings.json`. Muted 2026-08-23 on Rick's ruling; the reason is carried in
-> `poke_disabled_message` so a future reader finds the why with the switch.
-
-
-→ Twelve stale session blocks (S152 back through 2026-07-17, incl. the superseded 2026-07-18 POC standing order) archived 2026-08-06 → `todo-archive/2026.08.06-resume-here-recut.md`. Their substance lives in `history.md`, the Decisions Log, and the task-store. Live owed work: query the store (`task_query`).
-
+→ Resume Here blocks S223–S225 archived 2026-12-05 to `todo-archive/2026.12.05-resume-here-decisions-log-and-archived-items.md`; the live pick-up point is history.md's `RESUME HERE`.
 
 ## ⚠️ Standing note for any successor of María's seat (2026-08-13)
 
@@ -147,6 +17,9 @@ re-spinning, not seats that are working. Her own timer is durable; María's is n
 `e4c75a4b`, and the rule is now written into §4c itself.
 
 ## Pending
+
+→ 8 items tagged `horizon: archived`, plus the TODO-archive item this recut completed, moved 2026-12-05 to `todo-archive/2026.12.05-resume-here-decisions-log-and-archived-items.md`.
+
 > ### 🧭 Horizon tags — added 2026-08-31 (Krishna 🦚, `bae40467`)
 >
 > **Why four, and why this is not an archive pass.** The August archive question was unanswerable
@@ -167,7 +40,6 @@ re-spinning, not seats that are working. Her own timer is durable; María's is n
 > not settle from the file alone — a possible supersession, or a standing rule that may have
 > overtaken a past "no". Those are for a human to confirm, and I did not act on any of them.
 
-- [ ] **Archive TODO.md to the branch horizon after tomorrow's PR merges** — María 🌸, S237, 2026-11-16. It is 643 lines, and the horizon check flags anything past about 200. Rick deferred it by card ("yes" to waiting until after the PR), because the new version branch moves most v0.2.3 items out of the keep-horizon. Run `/plan-todo archive` (dry run, confirm, write) on the first session of the new branch. Docs | **`horizon: now`**
 - [ ] **🔴 24 row-control tests in the lupin tree still call the handler by name, and every one would pass against a pane whose controls are unreachable** — Rio ⚡ measured it, María S190, 2026-09-02. **At the fork `b5cd92dd`: of 20 tests touching a row or batch control, ZERO reached a real event. Not "few". None.** ⇒ **The claim that holds is about DETECTION, not about how the defect got there** — and Rio refuted my stronger reading with his own data before it was written down. `holding_area_panel` was 0 dispatch / 10 by-name **and so was `task_list_panel` at 0 / 5, which was correctly wired and working the whole time.** So by-name testing did not CAUSE the missing listener; **it caused the missing listener to go UNSEEN.** ⇒ **A by-name test cannot notice a missing route, so a pane tested only that way can be broken or fine and look identical either way.** That is what the 0-of-20 buys, and it is enough: it is why ten green tests sat over a pane where every control was dead. ⇒ ⚠️ **The whole-tier figure is the trap**: 25 of 54 reaching a real event reads as *half covered* and is **carried entirely by three files doing overlay and flow-ratio work**, while the row-control surface sat at 0 of 20. **An aggregate that averages a well-covered surface with a blind one reports neither** — the wrong-corpus defect arriving on a coverage percentage. ⇒ **Now 16 of 50 (32%); the remaining 24 are where the lesson has not landed.** The classifier was validated with a positive control in BOTH directions before the zero was trusted, and it resolves helper functions (a test calling `clickIt()` dispatches without containing the word, so a plain grep under-counts into a comfortable *"a few do"*). **Commands are in Rio's memento so the next seat re-derives rather than quotes.** Testing | **`horizon: next`** — waits on a free seat, not on a ruling
 - [ ] **Move `notifications.html` to content-hashed bundles and DELETE every cache-bust guard** — Pocholo 📣, María S190, 2026-09-02. `multiplexer.html` **already** resolves a content-hashed bundle name from a build manifest at runtime — **there is no token to forget because the hash IS the content.** Verified against the build script and a live manifest rather than read off a header comment. ⇒ **Every `?v=` guard either worker wrote tonight exists only because `notifications.html` has not moved to it**, so this is the fix for the whole class rather than another guard on top: **it deletes guards instead of adding them.** Named in `test_task_body_overlay_cache_bust.py` so the next reader finds it instead of re-deriving it. Testing / Build | **`horizon: next`**
 
@@ -318,37 +190,6 @@ whole reason that prefix exists.
   **What the review changes** (all in its own §s — read it before writing the plan): the corpus does **not** generate its own extraction ground truth (my central claim, and it was circular — I was measuring recall with the instrument whose recall was in question); use **occurrence-unique, clause-scoped placeholders** (`⟦S02_PATH00⟧`) rather than my same-literal-same-token rule, which loses the provenance needed to catch relocation; the negative control is **insufficient alone** — add mutation tests that omit/duplicate/alter/join/invent placeholders, because models preserve many literals naturally so disabling the freeze may not go red; SOFT false positives are **not** nearly free (contradicts my §8 Q2 recommendation); and treat 99.9% as a **raw-yield objective, not a delivered-safety threshold**. Its headline: narrow the claim to *"exact preservation of selected byte spans through a lossy rewrite"* — a literal freeze is a safety kernel, not a message-integrity system. Economics need a full recompute against real tokenization. | raised: 2026-08-06 | owner: María
 
 
-- [ ] **🔴 DOES ANYTHING WE WRITE DOWN ACTUALLY GET USED? — the prior question to every graduation decision.** Raised by Mr Radio 🦉 2026-08-05 from a line in Clayton's memento: *"the `LUPIN_ROOT` false-red — a repeat of my own 2026-08-03 lesson — it bit again."* **A lesson he had already recorded two days earlier cost him time anyway.** Every other finding that day was about git or pytest; this one is about whether any of them survive to the next seat. | **`horizon: archived`**
-
-  **Three gates, not two** — recorded → loaded → **fires at the moment it's needed**. Clayton is determining which failed (never made the 08-03 memento · made it but the re-spawn didn't seed from it · seeded and nothing connected it to the red in front of him). The third is the interesting one, and it is a finding about the *mechanism*, not about him: a document read at boot and a symptom hit mid-task are separated by everything in between.
-
-  **First measurement, from María's memory store** (a different mechanism — a one-line index auto-loads each session, the full files do not): **50 entries; 20 open as a trigger or imperative ("when X, check Y"), 30 are stated as facts or narrative.** Three demonstrably fired that morning (pull receipts before calling a peer stalled · check evidence before accepting a premise · accumulate before graduating) — **all three trigger-shaped.** Three points is consistent with the hypothesis, not proof.
-
-  **The testable claim**: *lessons written as triggers fire; lessons written as facts don't.* Same content, different survival odds — *"`--only` ignores your index"* requires you to already be thinking about it; *"before announcing a sha, diff it against what you meant to stage"* fires when you're about to announce a sha. **Measurable across our own corpus**: count what fraction of `workflow/` guidance is trigger-shaped vs fact-shaped, then compare against which rules people actually cite when they catch something.
-
-  **⚠️ RESOLVED WHICH GATE — and it was not the one I hypothesised.** Clayton's evidence: the lesson was **recorded three times** (his 08-03 memento, `LUPIN_ROOT` ×6 plus an explicit gotcha line, **and** a dedicated memory file) and **seeded zero times**. A persona's memento does not seed its own next spawn, and the memory file is **orphaned — absent from `MEMORY.md`'s index**, one of 44 such in his store. **It was never in his session-start context, so shape could not have mattered. A fourth recording in any shape changes nothing.** Gate 1 passed; **gate 2 failed**.
-
-  **The two stores are now a matched pair, which is better evidence than either alone.** Audited María's store on the strength of that number: **50 files, 50 indexed, zero orphaned, zero dangling** (checked both directions). So **gate 2 holds in hers and fails in his** — meaning shape is unmeasurable in his instance and is the *only* remaining variable in hers. Same fleet, one store with the retrieval defect and one without.
-
-  **🔴 KEEP THE TWO FIXES SEPARATE — Mr Radio's warning, and it is the operative line here: nobody should "fix" retrieval by rewording.** Gate 2 is **plumbing** (seed the memento on respawn; de-orphan the index). Gate 3 is **authoring** (trigger-shaped hooks). A store can pass one and fail the other.
-
-  **Third failure mode, newly named (Mr Radio): retrieval by near-miss.** Clayton *did* have a neighbouring index line loaded at boot — "worktree conftest sys.path false-green" — related but on the **wrong axis**, and it did not pull the right lesson. **Worse than nothing loading**, because something loaded and produced false confidence the topic was covered.
-
-  **Not yet claimed, and the honest next test**: María's three that fired were all trigger-shaped, but that is three points with **no negative control** — the missing experiment is to check which of her 30 fact-shaped entries were *relevant* that morning and did **not** fire.
-
-  **🔑 THE UNIFYING FRAME (Mr Radio, 2026-08-05) — it changes the remedy, so it is the operative entry here.** The presentation dry-run (row `b475d11b`) supplied the decisive case: the run **labelled itself fake in three places** — `slide_count = 0` with the comment *"no real presentation built"*, and *"(mock - not actually created)"* twice — and an implementer **still** cited it as *"run completed, YAML serialized"*, in the same message where he correctly warned the mock's count wasn't proof. **Three honest disclaimers were present and read past; one affirmative banner beat all three.**
-
-  ⇒ **This is a signal-asymmetry problem, not a missing-warning one — and the usual remedy (add a warning) would have done nothing here, because three already existed.** It unifies the day better than "wrong instrument" did: *retrieval by near-miss* = something **loaded** and loading wasn't enough; *the dry run* = something **warned** and warning wasn't enough. **In both, the outcome was decided by the single affirmative statement in the room.**
-
-  **The design lever is therefore to DENY THE AFFIRMATIVE, not to add disclaimers** — never let a path print "complete" when it produced nothing. **Tiffany's harness already embodies it**: acceptance *requires reading a real produced deck*, so the only report available on that path is *"deck NOT PRODUCED."* It cannot false-green by construction. That is the shape to test other gates against. | raised: 2026-08-05 | owner: María (Steward) + Mr Radio | **for the post-game, not for `workflow/` yet**
-
-- [x] **🔴 THE ROLL-UP'S DOCUMENTED DATE FORM RETURNS A CONFIDENT ZERO.** ✅ **PIP-SIDE FIXED 2026-08-05** (`workflow/loc-delta-global.md` §0.1 + §4.2 + §4.3, and `.claude/commands/plan-loc-delta-global.md` — **both** surfaces, since the wrapper is what callers actually invoke). Symptom as filed was real: run on a day with **70 commits**, the documented form returned **0 active repos**, one render away from shipping *"no commits anywhere in the window."* | **`horizon: archived`**
-  - ↳ *already `- [x]`*
-
-  ⚠️ **BUT MY ORIGINAL ROOT CAUSE WAS WRONG IN BOTH HALVES — do not re-quote the (a)/(b) framing below.** I filed two mechanisms; neither survived reproduction. **There is ONE cause**: *git's approxidate resolves a bare `YYYY-MM-DD` to that date **at the current wall-clock time**, not to midnight.* That single mechanism produces both symptoms — `--since=D` silently drops the morning's commits (**a different set every hour you run it**), and `--since=D --until=D` is an empty interval by construction. **Receipts** (lupin, run 2026-08-05 11:50:42 -0400): bare single-day window → **0 commits**; same window with explicit times → **92**. The boundary of bare `--since=2026-08-01` sat between a commit at **11:44:19** (excluded) and one at **11:56:56** (included) — i.e. at *"now"*, not midnight. The **"0 vs 61"** figure in the original filing **did not reproduce**; the true single-`--since` discrepancy there is **1 commit** (222 vs 223) and drifts with the hour. *(The single-day zero is the severe half, and it reproduces every time.)*
-
-  **Also shipped in the same pass** — §4.3, always report the largest single commit alongside the total (closes the squash-replay half, store row `d5bfe470`: one squashed PR carried **93% of a two-day window across 1,277 files**), and §4.2, *zero across 40+ git roots is suspect, not a quiet week*. **Still owed, cosa-side, needs routing**: the aggregator must actually *emit* the largest-commit line, and should time-normalize its own bounds so a direct CLI caller bypassing the wrapper is covered too. | raised: 2026-08-01 | PIP-side closed: 2026-08-05 | owner: María (PIP ✅) + aggregator owner (cosa, open)
-
 - [ ] **🔴 UNGATED TEST TREE — 413 test files under `lupin/src/cosa/tests/` may never run in the gate.** Verified, not inferred: `src/tests/run-unit-tests.sh:30` is `exec $PYTEST src/tests/unit/ "$@"` — that path and nothing else — and `find src/cosa/tests -name "test_*.py"` returns **413**. `pyproject.toml:189` mentions that tree only to **exclude** it from the coverage denominator. **Found the small way**: two of my own bounce tests sat there, green locally and collecting **0** under the gate; relocating them made it 13. **Do not "fix" by allowlisting** — that pulls all 413 into the gate at once, which is a decision nobody has made and could be a wall of red on a night before a demo. **What is actually unknown**: whether some other runner collects that tree, whether those 413 currently pass, and how many are duplicates of files already under `src/tests/unit/`. Answer those three before choosing a remedy. | raised: 2026-08-01 (Rachel 🕊️ found it at scale; María verified the runner line and the count) | owner: María | **`horizon: now`**
   - **✅ ALL THREE ANSWERED 2026-08-02 (María, store row `7fb95a72`) — and the answer inverts the row's own worry.** **(1) No other runner collects it.** `run-all-tests.sh` dispatches six tiers (unit · typescript · smoke · websocket · integration · e2e) and **none** names the tree; `pytest.ini` sets no `testpaths`; the only runner *inside* the tree, `src/cosa/tests/run-sdk-cov.sh`, is an SDK-coverage helper that forwards args and has no default target; there is **no CI directory at all**, so there is no second venue to hope for. **(2) They pass — 8,846 passed / 2 failed / 25 skipped in 2m53s**, from 8,872 collected with **zero collection errors**. **(3) They are not duplicates.** Only **33 basenames** are shared with `src/tests/unit/`, and of those 33 pairs **0 are identical, 33 differ** — spot-check `test_sender_id.py` is 11 tests vs 47 with **not one test name in common**: same subject, disjoint assertions. ⇒ **The row's stated fear was a wall of red four days before the demo; the measurement says the opposite — it is a wall of GREEN nobody counts.** That makes *"why is this excluded?"* the sharper question than *"should we include it?"*, and it moves the remedy from risky to cheap. ⚠️ **The 2 failures are real, not flaky**: both in `src/cosa/tests/unit/training/test_peft_trainer.py`, both a `ValueError` from `peft_trainer.py:953` during construction — a test stale against its own source, and **that file has no counterpart in the gated tree**, so nothing else was ever going to catch it. Filed separately. ⚠️ **Still not decided, and still Rick's**: whether to widen the runner, and whether the ~8.8k tests join the coverage denominator (`pyproject.toml:189` excludes the tree from coverage independently of what runs it).
 
@@ -360,13 +201,7 @@ whole reason that prefix exists.
 *Queue for `/plan-decide` / "walk me through the pending decisions." One-line topics; the skill frames options live. See `workflow/decision-walkthrough.md`.*
 
 - → ✅ **RULED 2026-07-14 (Rick, ask_multiple_choice, as recommended): BOTH — prevent-at-creation guard + filesystem-anchored janitor (Option C).** Design `c41ba07c`→done (doc: `src/rnd/2026.07.14-worktree-lifecycle-policy-enforcement.md`, census: ~31 git-dead orphans / 5.7 GB invisible to `git worktree list`); **build = `fc83b711` (queued, María)**. Rick's caveat receipted: study the memento-guard hook path bug first (done — lesson: stdlib-only, absolute interpreter, fail-open, matcher-scoped). **Sub-forks ALL RULED 2026-07-15 (S130 walkthrough)**: guard scope → ALLOW-BUT-REGISTER · 5.7 GB clear-pass → GO value-check-first (`1eb3be2c` → Mr Radio) · hook-install → RESOLVED, Rick installed it himself, `9e429875` CLOSED. See Decisions Log S130 entry. Original below for anchors:
-- [x] ~~**🆕 WORKTREE LIFECYCLE — prohibit creation-and-orphaning, and pick the ENFORCEMENT MECHANISM (Rick 2026-07-14, voiceless).**~~ Clayton is writing up the effort of removing a large pile of stranded worktrees; Rick: *"I'm not certain how we can enforce it."* **That uncertainty IS the decision** — and last night's own ruling answers its shape: **"A RULE DOES NOT ACT" / "VIRTUE IS NOT THE CONTROL VARIABLE; BEING CHECKED IS"** (S128 — Sam destroyed two mementos *while holding* a written rule against it). A `workflow/` paragraph saying "don't orphan worktrees" is therefore the shape of fix that **already failed once, on our own evidence**. Deliverable = a **mechanism**; the prose is only its documentation. Fork to rule once options are costed: **prevent-at-creation** (PreToolUse guard on `git worktree add` + `Agent(isolation:"worktree")` — same layer as the memento bypass guard, operator gate `9e429875`) vs **reap-after-the-fact** (age-based janitor over `git worktree list` — the S128 precedent Rick already approved for the scratch project, chosen precisely because *"delete when done" is a rule and will be forgotten*) vs **both** vs **registry** (creation mints a store item, so an orphan is a *visible non-terminal row*, not an invisible directory). Store: design `c41ba07c` (blocked on Clayton's census `e9435e22` — the census supplies the failure modes the mechanism must actually catch). **Do NOT graduate into `workflow/` before the mechanism exists** (`accumulate-before-graduating`; cf. the `neutral-execution.md` graduate-and-retract, same night). | priority: P2 | raised: 2026-07-14 | owner: María (design) / Clayton (census) / Rick (rule the fork) | **`horizon: archived`**
-  - ↳ *already `- [x]`*
-
 - → ✅ **RULED 2026-07-13 (`/plan-decide`, 4/4 all as recommended)** — the **cascade Stepwise Task-Item Ledger** (APPROVED; **section tier owned by the MANAGER**) and the **R7 capability-claim receipt rule** (GRADUATED, escalation-scoped) are both ruled. See Decisions Log. Drafts already in the 4 cascade files + `plan-review-cascaded-common.md`; **HELD for Rick's spot-check, then commit.** Originals below, retained for their anchors until the commit lands:
-
-- [ ] ~~**🆕 APPROVE: cascade Stepwise Task-Item Ledger (Manager MANDATE)**~~ **✅ RULED — Manager owns the section tier** — Rick's idea (2026-07-12, voice): the Manager of a cascade mints one task-store item per cascade step *before* it fires, plus one per section at Step 2 close, all correlated + status-current, so cascade progress is **pull-able** (`task_query(correlation_key=…)`) instead of push-only. **DRAFTED, 4 files, UNCOMMITTED, awaiting his word**: `plan-review-cascaded-common.md` (new §Stepwise Task-Item Ledger [SHARED]) · `plan-review-cascaded.md` (Step 0.4 · Step 2 close · Step 8/9 close-with-receipts) · `plan-authoring-cascaded.md` (§Step 1 pointer) · `plan-review-cascaded-defaults.md` (§Task-item ledger, 4 keys + `task_ledger_ready` kind). Proposal doc: `src/rnd/2026.07.12-cascade-stepwise-task-ledger.md`. **One open Q for his ruling**: section-tier items owned by the Manager (recommended — the ledger is a progress surface, not a work-assignment surface) or by the reviewer holding the section? Empirical anchor: `cascade-eval-first` — Tiffany minted the step tier unprompted but with null correlation-key/manager and no section tier, so the run was neither pullable-as-a-unit nor chaseable-when-stalled; Rick surfaced the gap in real time ("why have I not seen any reviewers spun up… or is she using subagents opaque to our eyes?"). Note: graduating on a single run **deviates** from `feedback_accumulate_pattern_before_graduating_doctrine` — overridden by direct user directive; deviation recorded in the proposal doc. | raised: 2026-07-12 | owner: Rick (approve) / María (drafted) | **`horizon: archived`**
-  - ↳ *struck through and marked ✅ RULED in its own text*
 
 - → ✅ **RULED 2026-07-13 (5/5, all as drafted)** — "do post-games harvest WORKERS or only MANAGERS?" resolved via `/plan-decide`, together with the reap gate, Rick's rolling-deposits idea, memento element 9, and the respun-seat caveat. Store decision `a7795b8b` → done. See Decisions Log. Docs drafted + **HELD for Rick's wording review before commit** (5 files).
 
@@ -492,136 +327,11 @@ His words are recorded verbatim in lupin `src/rnd/v0.2.4/2026.11.17-online-prefe
 - **Approve links go in the notify message, not the abstract**: the link renders and can be clicked there, and the abstract cost Rick an extra click. Speech reads the URL aloud until lupin row `e8b9b428` lands.
 - **Tonight's duplicate check moves to the morning** (Rick, broadcast `7de23482`): row `30ecf5af`.
 
-### 2026-10-15: lupin wiki rollups, REST auth and the record-file rules (rows `9444557e`, `60511dfb`, `e4b11501`, `2288e442`, `8188ff76`)
-
-These are María's rulings as manager, open to Rick's reversal.
-
-- 2026-10-15 12:34. The websocket-session routes stay at sign-in. The decision proxy reads them with its own account, so admin-only would break its presence feed.
-- 2026-10-15 14:50. `delete_job_history_bulk` clearing the last N days is as designed. The route offers a window of 1, 7, 14 or 30 days.
-- 2026-10-15 14:27. Every render-folder wiki page is named `web-client-render-*`, matching the existing web-client pages.
-
-### 2026-10-13: Wrapper lint and entry-writing rules (the command wrapper lint task, `8b32de78`)
-
-Rick ruled nothing by card tonight. Three cards timed out: seats, the home-folder copies, and the Last Call deliverables. These are María's rulings as workflow owner, open to his reversal.
-
-- 2026-10-13 21:07. A step range that restates "all steps" is dropped from a wrapper. `plan-session-end.md` and `plan-branch-pr-and-merge.md` now say every step of the canonical document, first to last. For session end that adds the delivery collision check and the orphaned-work sweep.
-- 2026-10-13 21:03. A wrapper may define a step it names, in one block at the end of the file, using the canonical heading's own text. The linter clears a step reference no other way.
-- 2026-10-13 21:40. An entry is not bent to pass the date, id and sha rules. Those three go to the lupin side as evidence. The marker keeps its spelling, in backticks.
-- 2026-10-13 21:43. A reference to this repo's documents or scripts is written in a form that is right in any repo. Installed copies need no hand edit for it.
-
-### 2026-10-10 — Spawn policy, three defect rulings and the wider-pruning plan (rows `9aadd0ac`, `84211d12`, lupin `6f72dc83`)
-
-All from cards Rick answered himself between 12:41 and 13:13 EDT; times are the card answers. Two morning cards (09:00, 11:00) timed out and ruled nothing.
-
-- 2026-10-10 12:41 — Backup version check doc describes a menu the script lacks → **"Cut the doc to the script (Recommended)"**. Merged `322504a`.
-- 2026-10-10 12:41 — Plan review bans simultaneous sessions yet routes to the cascade → **"Write the cascade exemption (Recommended)"**. Merged `322504a`. One sentence goes past the letter of the ruling (per-pass user gates do not fire inside the cascade); kept, and he was told.
-- 2026-10-10 12:41 — Pruning row, close or widen → **"close this row and start a new 1 for the wider review ... I want a deeper assessment before we actually do any work ... give me a plan we can work from and then I will okay it"**. New row `84211d12`; old row `681745a9` closed as the ticket its admit cost.
-- 2026-10-10 12:46 — Spawn window → **"Let's remove all references to rules for when spawns happen"**. He did not pick a window; he removed the idea.
-- 2026-10-10 12:50 — The three seats I spawned at 12:46 without a separate ask → **"Keep them (Recommended)"**.
-- 2026-10-10 12:50 — My first policy draft (per-request permission, skeleton crew on evenings and weekends) → rejected: **"I think you misunderstood During a skeleton crew which is generally during the day Monday through Friday managers plan and implement their own work Any time outside of that is when we are in spun up crude mode"**.
-- 2026-10-10 12:56 — My second draft (announcement, refusal is final, ask if you missed it) → rejected: **"rules 4 5 and 6 that you added ... will either provide excuses for doing nothing or that the managers will badger the shit out of me for more seats So let's make this simpler"**. His rule: **"a toggle skeleton crew on or off. If we are in the skeleton crew the managers may not ask and they may not spin up or spawn new workers. If the toggle says we are out of skeleton crew then managers may spin up more seats as they need them And if we are out of skeleton mode and there are not enough seats they may request that I bump the cap up just enough for them to get their work done. Increasing the cap is the operator's discretion."**
-- 2026-10-10 12:56 — Skeleton crew switched on while workers are running → **"Finish the step, then reap (Recommended)"**.
-- 2026-10-10 13:01 — The toggle → **"I don't just want this in the multiplexer and the legacy notifications page but I want this for the mobile app also ... persisted in the configuration file ... The configuration file MUST always be backed up No questions"**. On lupin row `6f72dc83` (Cheech).
-- 2026-10-10 13:04 — Who mutes the stop poke → **"The skeleton crew toggle does both"**. This replaces his 2026-09-23 ruling that a named manager runs the script, once the toggle ships.
-- 2026-10-10 13:04 — Third policy draft → **"Yes, apply it (Recommended)"**. Text and file table: `io/tmp/2026.10.10-spawn-policy-approved-text.md`; it lands in `workflow/manager-autonomy.md`.
-- 2026-10-10 13:13 — Wider-pruning plan (`src/rnd/2026.10.10-wider-pruning-assessment-and-plan.md`) → batches 1 to 3 **"Yes, all three"**; histories **"Move them out, whole"**; examples **"Trial first, move if it passes"**; leave-alone list **"Agree, leave them"**. His yes also covers merging each batch without a card under the plan's stop rule.
-- 2026-10-10 — Mine, wrong: both rejected drafts added rules he had not stated. The third kept to his words.
-- 2026-10-10 afternoon and evening — rulings recorded *from my memento and the store rows*, not from cards I can still see after two context clears; his exact words are on the rows named. Duplicate tickets in Cheech's holding area (row `10fa956a`, answered between 14:54 and 15:05). Wider pruning after the stop rule: go to the history move, cut the 131 extra scaffold lines; context tick: the documents say 10 minutes (row `84211d12`, by 15:12). Resuming a wiped crew is allowed in either mode; a peer manager is plan review's critic while skeleton crew is on (row `9aadd0ac`, merged `5e12887`). Raising the fleet cap is the operator's alone, by admin login; a bounded Claude Code job is not a spawn (his answers to Cheech, lupin rows `6f72dc83`, `151dcafb`). The cascade's two lists of seven escalation triggers: Stage Progression points to Step 7 (row `735e312f`, between 17:53:49 and 17:58:26, merged `5185417`).
-- 2026-10-10 about 18:00 — Wrappers for pdf-reduce-to-text → **"install it We'll commit it later Don't you worry about it"** (*from memento*). **Not carried out**: my write into that repo was refused by the permission check and I did not work around it; it needs the install wizard run from a session inside that repo.
-
-### 2026-10-09 — Pruning pass and the thirteen workflow defects (rows `681745a9`, `1498e58f`)
-
-Rulings marked *from memento* were given before my 18:51 context clear and are recorded from my memento, not from a card I can still see. Retro: `src/docs/post-games/v0.2.2/2026.10.09-pruning-pass-and-defects-crew-post-game.md`.
-
-- 2026-10-09 — Pilot cuts → **"All of it, 122 lines"** (Rick, *from memento*). Merged `86391c3`, `5f563f9`.
-- 2026-10-09 — What the next pruning pass looks for → **"Repetition and script prose"** (Rick, *from memento*). Why it matters: filled worked examples, retired or legacy material, clause-level repeats and cross-file duplicates are outside that class, and María has kept them out of every batch pending his word.
-- 2026-10-09 — Session-end, ask before committing or not → **"Commit without asking (Recommended)"**; push stays the user's (Rick, card about 18:50, *from memento*). Applied in `workflow/session-end.md`, the `plan-session-end` command, `CLAUDE.md` and `workflow/cosa-voice-integration.md` (merge `4c51045`).
-- 2026-10-09 — Session-end Step 6 skips → **"Every skip prints a line (Recommended)"** (Rick, same card, *from memento*).
-- 2026-10-09 — Token count, documents against script → **"The documents; fix the script (Recommended)"**: characters ÷ 4, warn at 17,000 and 19,000 (Rick, same card, *from memento*). Rick's "yes" at 18:54 to installing the fixed `~/.claude/scripts/get-token-count.sh` (clean keypress).
-- 2026-10-09 — Session-start work menu → **"Cap at four (Recommended)"** (Rick, same card, *from memento*).
-- 2026-10-09 — Merge pruning batch two once the tests pass → **yes** (Rick, clean keypress, 19:14). Merged `7eaf4af`.
-- 2026-10-09 — Survey the next ten workflow files tonight → **yes** (Rick, clean keypress, about 19:47). Batch three was merged at `5f5a517` later that evening, after the ruling in the next entry.
-- 2026-10-09 — Merging finished work → **"Maria why are you asking me for permission to merge work as it finishes up? Isn't that your prerogative as a manager?"** (Rick, by voice, shortly before 23:20, *from memento*). Applied from then on: reviewed, green work is merged without a card and he is told after; push stays his word. Five merges overnight under it, working branch `634d59c`.
-- 2026-10-09 — All-night run → **"work all night or shut it down ... plenty of tokens tonight"** (Rick, broadcast `80448db5`, about 23:15, *from memento*).
-- 2026-10-10 — Defect items 2, 10 and 17 of row `9aadd0ac` (spawn window, backup menu, plan-review rule) → **not ruled**: four cards between about 23:27 and 00:25 EDT timed out unanswered. Next ask 09:00.
-- 2026-10-09 — Defect 8, the staleness scanner that exists only in lupin → **say so in one sentence, do not port it** (María, on Sam's proposal). `ee9e593`.
-- 2026-10-09 — Two of Rick's own records are not cut without his word: the five ratified decisions in `workflow/post-game.md` §0 and the banned-habits table in `workflow/brevity-mandate.md` (María). The question on the table rows was asked twice and not answered.
-
-### 2026-10-06 — Prompt audit plan, before the go (Session 218, row `dd896810`)
-
-- 2026-10-06 — Reviewer for Part A during skeleton hours → **spawn one reviewer seat now** (Rick, keypress on the walkthrough card). Why: it is the 2026-10-05 ruling as given, and it keeps the commit gate (green and reviewed) the same afternoon.
-- 2026-10-06 — When the files under `~/.claude/` change → **after the reviewer passes the repo diff** (Rick, keypress on the walkthrough card). Why: those files load into every seat that starts and are not reversible by `git revert`; no seat should load unreviewed wording.
-- 2026-10-06 — `workflow-execution-audit` and `/plan-workflow-audit` → **retire both; keep one sentence in the project guide under "Adding a new workflow"** (Rick, keypress on the card, after asking what the per-step verification check is and where it would live). Why: 80 of the audit's 100 points scored a workflow on rules since ruled out, and no run is recorded in this repo's history; the one sound idea is that a step ends by naming a result you can point at.
-
-### 2026-10-05 — Prompt audit plan (Session 217, row `6f84493a`)
-
-**Applied 2026-10-06** (commits `beb418c`, `872cf77`, `c9133aa`). Where an entry below says "not yet applied", that was true when it was written.
-
-- 2026-10-05 — "CLAUDE.md read and understood" line and the key-points summary at the end of the global file → **remove both** (Rick, keypress on the walkthrough card). Why: the first ack already names the persona and MCP status. Not yet applied.
-- 2026-10-05 — All-caps sentences in the global file → **sentence-case the nine body lines and the two sentence-length headings** (Rick, keypress on the walkthrough card); label headings and single capitalised words stay. Why: it fixes what the NoYell rule names without touching negation emphasis untested. Not yet applied.
-- 2026-10-05 — Narration rule in the brevity block → **"narrating each step (one line before the first tool call is enough, and one more if a long run goes quiet)"** (Rick, keypress on the walkthrough card). Why: it agrees with the voice rider and covers long runs. Not yet applied.
-- 2026-10-05 — Incident stories in the global file → **trim only the "used to read" phrasing; every measured incident stays** (Rick, keypress, after seeing three examples side by side). Why: where the story is the reason, it stays in the file every seat reads.
-- 2026-10-05 — `workflow-execution-audit` → **read the documents first, then choose retire or rewrite on evidence** (Rick, typed): "I have no problem with the use of the words like must or must not But I do agree that we want to avoid setting the bad example of using all caps". Lower-case "must" is acceptable; all-caps is the defect.
-- 2026-10-05 — Trigger-phrase lists in five skill descriptions → **leave them** (Rick, keypress). Why: the glyphs fire today and no test would catch a missed trigger.
-- 2026-10-05 — Who applies Part A → **María, plus one reviewer seat; not tonight; P0 first thing in the morning** (Rick, typed). Row `dd896810`; Rick approved the P0 by keypress and the row is queued at P0.
-- 2026-10-05 — Pruning pass over the workflow docs (Part B) → **not now; wait until Part A lands; a separate ticket that refers to the plan, which Rick will promote** (Rick, typed). Row `681745a9`, held. Pilot-or-all scope was not ruled.
-
-### 2026-10-04 — Dart markup rule and the docs-rewrite status (Session 216)
-
-- **Dart markup rule is P0 and María builds it** (Rick, voice, about 13:00 EDT): "this ticket should be upgraded to P0", then "can you pick it up for now" and "have him sanity check your work". The row was already P0 and approved when my edit arrived. Cheech had no live seat, so Mr. Radio did the check on Rick's word and merged lupin `b5dfb3225`.
-- **No new P0 request for that fix** (Rick, keypress "no" on my yes/no card): I had misheard "P0" and offered to file a second row. Nothing was filed.
-- **TODO.md recut** (Rick, two keypresses "yes": archive tonight, then confirm on the dry run): 30 Resume Here blocks older than Session 212 and 15 Decisions Log entries dated before 2026-09-20 moved to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`, text unchanged. This lifts the hold recorded in Session 202 for those two sections only.
-- **Charts as images** (Rick, voice): he accepted images in the census page once told the doc viewer does not draw Mermaid ("That's okay with me").
-
-### 2026-10-03 — Holding pen, post-games home and docstring gate rulings (Session 215)
-
-The first four are carried from my memento of 17:22 EDT (written before a self-respin); the last three I received as keypresses or voice after it.
-- **Holding pen grouping** (direct ask, about 16:20 EDT): plans are sub-groups under each filer, with a toggle, visible rows and their own Approve all; label "Plan: <title>". Built by Rachel, lupin merges `77f5e626d` and `db44a5058`.
-- **Docstring history gate:** refuses on every line (`workflow/docstring-content.md` section 4, commit `dcae5a2`).
-- **Post-games home:** tracked, one folder per version under `src/docs/post-games/<version>/`; the old untracked `io/post-games` corpus was deleted on his order (commit `7a17919`).
-- **`epic:unassigned` for held rows:** practice withdrawn with all three managers; held rows carry their real epic key.
-- **Holding pen P0 closed** (keypress "yes", about 19:11 EDT): he saw the plan group under Cheech in the notifications client after a reload. His first answer was "no", with "I don't see it in the notifications client"; the multiplexer was not separately confirmed.
-- **Global file bullet** (keypress "yes"): `post-game` leaves the `src/rnd` `doc_kind` list in `~/.claude/CLAUDE.md` and the bullet points at the new folder (commit `11417fa`; lupin wrapper `461838b19`).
-- **Manager's discretion** (voice, right after that card): "that last ask María seems odd. You have a manager's discretion to make those kind of decisions don't you?" A small reversible edit that carries out his own first-hand ruling needs no card.
-- **Mine, not his:** the older retros tracked under `src/rnd` stay there; `workflow/rnd-directory-policy.md` already keeps `post-game` as a kind for retros filed before 2026-10-03.
-
-### 2026-10-02 — Cleanup, TodoWrite sweep and snapshot rulings (Session 214)
-
-The first four are carried from my memento of 12:43 EDT (written before a self-respin); the last two I received as direct answers after it.
-- **Heartbeat poke toggle:** "The operator knows best… Just make it a simple on-off toggle." Admin only. No timers or expiry windows on operator switches.
-- **Cleanup retention:** archived refs are kept 14 days, then swept.
-- **TodoWrite checklists:** optional in the workflows; the store is the liveness source (sweep commits `7b54f16`, `eb75fe6`, `6ac3f49`, `ba2a11a`).
-- **Worker split** (Mr. Radio's relay of Rick's approval): Mr. Radio 2, Cheech 2, María 1, Tiffany 1.
-- **Global CLAUDE.md snapshot:** the deployed `~/.claude/CLAUDE.md` wins; the repo copy `global/CLAUDE.md` is re-captured from it, not the other way round (commit `dd5a6e8`, row `f35340c9`).
-- **Admit of the stdio no-starvation test bug** (lupin row `797a2dc3`): approved; closed on lupin merge `ced08ca19`.
-- 2026-10-02 — Blocker walkthrough, about 20:52–21:04 EDT, direct asks:
-  - gcloud login for the test-VM P0 (`c9252819`) → already done before he left; the block was stale. Why: the access token printed fine on the host.
-  - Docstring rules row (`360427a1`), `task_create` description bug (`a8a2651d`), Session 214 post-game (`c4b795d8`) → all admitted.
-  - Epic label in the holding pen (P0 `451fd70e`) → fix the data, not the UI: no held row may carry a non-persona label. Why: rows filed under a persona open and close; a stray label does not. Tiffany's two rows re-keyed to `epic:unassigned`.
-
-### 2026-09-30 — lupin v0.2.2 docs-rewrite + code-wiki/Jev rulings (Session 212)
-
-Full text: the "Rulings of 2026-09-30" section at the top of each plan in lupin `src/rnd/v0.2.2/` (committed `06f30bc1a`, R.5b added after). Headlines:
-- **Order (his expert):** index and reuse tools now. Before the sweep: the recall baseline on the old docstrings, plus capability names. Then the sweep, then capability pages.
-- **Sweep:** each package passes its own unit tier, then one train a day merges under the full pyramid. Sonnet writes, with a Haiku option. No one-week lint wait. Linters are a hybrid: off-the-shelf tools for structure, custom code for rules 3 to 7.
-- **R&D history:** denied to agents by default. A doc stays active only if it has a live ticket or a live citer. Its rulings are extracted into `src/docs/decisions/` before it is archived.
-- **D3 (judge model):** deferred to Rick's Jev expert. **E2:** Jev approved, blocked on his account. **E9:** Dart indexed now. **E8:** counter-reviewer role, now `swe-team-roles.md` v1.10.
-- **Mobile:** the format check is dropped; the AC-S1.10 test is converted; the M1 Dart standard is approved.
-- **Heartbeat:** `poke_cap` raised to 3 (settings.json).
-- **Builds:** Cheech (lupin) and Tiffany (mobile).
-
-### 2026-09-27 — Transcript stream and fleet rulings (Session 209)
-
-- **Transcript stream, post-cascade (live clicks)**: thinking blocks are folded and expandable; the newest entry is at the BOTTOM on phone and web, a deliberate exception to ruling 3; names are `cc_transcript_{watch,unwatch,append,state}` and REST `/api/cc-transcript/{cc_session_id}`, superseding Q4b.
-- **Chipless seats (OSQ-8)**: accepted for v1. **Admin test (A2.2b)**: the override tier for now; the dev-only test admin is row `41eb0ef1`.
-- **Staffing**: Mr. Radio leads the lupin build (Rick's pick); the fleet cap went to 11 and the create-gate threshold to 1.5 (72h window). Of the 8 parked findings, only the 2 merge blockers were admitted.
-
-→ Entries dated 2026-09-26 and earlier archived 2026-10-10 to `todo-archive/2026-10-10-todo.md`.
+→ Entries dated 2026-09-27 to 2026-10-15 archived 2026-12-05 to `todo-archive/2026.12.05-resume-here-decisions-log-and-archived-items.md`.
 
 ## Pending
 
 - [ ] **[PLAN] Stale items from the pruning survey that are on no row** (from Sam's memento of 2026-10-10 00:01, harvested at session end; not re-checked since the 38 fixes at `d2829ae`): lists in lupin `io/tmp/2026.10.09-pruning-pilot/pass6/SHORTLIST.md` (31), `pass7/SHORTLIST.md` (5), `pass8/SHORTLIST.md` (5). Named still open then: `fleet-pause-resume.md` line 89 cites `heartbeat_hold.py:157-158` (quote is at 357); `skeleton-crew.md` line 17 cites `manager-context-monitoring.md:482` (warning is at 446-451); `provisional-mandates.md` and `role-goals.md` 77, 79 still say "HELD for commit"; `generic-skill-template.md` links `topic-1.md` where the tree shows `detailed-topic-1.md`. First step: grep each against the current tip, then file one row for what is left. | `horizon: next` (waits on a free author seat)
-- [ ] **[PLAN] Archive history.md — it is PAST the 19k critical threshold (~20.4k).** Session 178's entry was written compact to avoid making it worse. Run `/plan-history-management archive` before the next substantial entry. | **`horizon: archived`**
 - [ ] **[PLAN] §10b′ — decide whether pins #3/#9/#10/#2 collapse into ONE pin.** Clayton's argument: we have been treating a data-model defect as a writing problem, and the fix is a typed observation state on the record rather than four rendering rules. RECORDED-NOT-ADOPTED in `88f0e04` because it restructures the canonical checklist and arrived condensed at 21:52. **Ask Clayton for the full form before touching §10a** — specifically the field name, its values, whether it lives on the record or the metric, and which of the four pins does NOT collapse. | **`horizon: next`**
 - [ ] **[PLAN] E2 stays open and is re-scoped, not answered.** Do NOT re-ask the `v2 ≥ v1` margin question until a paired run exists whose arms measure the same set — asking it against the current numbers would fit a threshold to an artifact of v1's failures. | **`horizon: next`**
 
@@ -634,10 +344,6 @@ Full text: the "Rulings of 2026-09-30" section at the top of each plan in lupin 
 - [ ] **Standing rule now in force: every worker spawned gets its own worktree.** Not yet written into `manager-autonomy.md` — graduate it only if it recurs, per `accumulate-before-graduating`. | **`horizon: someday`**
 
 - [ ] **[PLAN] PATTERN WATCH — "an exclusion is only as wide as the path the probe ran"** (first seen 2026-08-19, S172; **not yet doctrine**). Three of us hit the same shape in one evening in three disguises. Mine: I ruled out a cwd leak by measuring the working directory before and after a test suite — on the **success** path, while the leak lived on the **error** path — and ruled out a broken subprocess by probing from a shell already sitting at the repo root, which is the very state the leak destroys. **A restoration probe started from the expected end state cannot show a leak, by construction.** Mr Radio has saved the shape as standing guidance on the lupin side. ⚠️ **Deliberately NOT graduated to `workflow/` yet** — three instances inside ONE session is one session's worth of evidence, and our own rule is to codify only once a pattern recurs ACROSS sessions. **This line is the watch**: if it shows up again in a later session, it has earned a workflow entry; if it does not, it stays a war story. | **`horizon: someday`**
-
-- [x] **[PLAN/LUPIN] A test-ordering defect: `test_peft_trainer.py` makes all nine CLI-help checks fail** — found 2026-08-19 (S172, María 🌸). `src/tests/unit/test_v2_registry_drift_guard.py::TestCliHelpNamesDeclaredArgs::test_cached_help_names_each_commands_declared_args` **passes alone** and **fails whenever `src/cosa/tests/unit/training/test_peft_trainer.py` runs before it in the same process**, with all nine commands reporting "help does not name [...]". Bisected across all ten files in that directory — `test_peft_trainer.py` is the only one that does it, reproducibly. ⚠️ **Four obvious mechanisms are each ruled out by direct probe, so do not start from them**: (a) the working directory IS restored — measured before and after the suite; (b) `subprocess.run` still works afterwards — a probe in the same process after the suite returns 450 bytes of help naming `prompt`; (c) `_help_cache` is not stale — cleared and re-read, same good result; (d) nothing in the training or infrastructure test directories references `get_cli_help`, `_help_cache`, `agent_registry`, `JOB_ARG_CONTRACTS`, or `subprocess` at all. **It predates 2026-08-19** — it fails identically with my step-4 work stashed, so it did not come from `7989db99`. Filed here rather than as a store row per Rick's standing no-new-rows order. For whoever picks it up: the surviving suspects are something the peft suite does to the *interpreter* rather than to the environment — a leaked import-system or `sys` mutation is the shape that fits the evidence. | **`horizon: archived`**
-  - ↳ *already `- [x]`*
-  - **✅ FIXED 2026-08-19 (Rachel 🕊️, merge `31899329` on `wip-v0.2.0-2026.08.03-present-and-demo`).** **Cause**: `cosa/training/peft_trainer.py` — `_load_model_and_tokenizer()` and `save_model()` both `os.chdir()` away and back, but the chdir-back was **not in a `finally`**. The peft suite's error-path test makes `from_pretrained` raise *after* the chdir, so the process was left sitting in `src/cosa/tests/unit/training` for every test that followed. `get_cli_help()` shells out to `python -m <mod> --help`, which inherits a **relative** `PYTHONPATH=src` that does not resolve from there — so all nine helps came back `"No module named 'cosa'"`: non-empty text naming no declared arg. **Ruled-out cause (a) was the near miss** — the cwd *is* restored on the success path that was measured, and is not on the error path; ruled-out (b)'s post-suite probe ran from a shell whose cwd was the repo root, so it never saw it. Both observations were correct; neither covered the leaking path. **Fix**: `try`/`finally` around both chdir sites, plus two controls in `test_peft_trainer.py` that use the **real** `os.chdir` (`test_load_model_and_tokenizer_restores_cwd_when_load_fails`, `test_save_model_restores_cwd_when_save_fails`) — patching `os.chdir` away is what let the leak live. **Receipts**: peft suite + the guard check in one process, **1 failed / 11 passed / 1 skipped → 14 passed / 1 skipped**; revert the product fix and keep the tests and all three go red, including the drift-guard check written by another seat (the independence check); wider run `src/cosa/tests/unit/training/` + the whole drift-guard file, **137 passed / 7 skipped**. Coverage: `src/cosa/training/*` is a ratified `omit` in `pyproject.toml` (GPU/user-run-only), so the changed module is outside the 100% denominator **by config**, not by exception. The warning comment above `TestCliHelpNamesDeclaredArgs` now carries the resolution and supersedes the four ruled-out causes.
 
 - [ ] **[PLAN] The roll-up's own §0.1 fix breaks its artifact path and filename — found running tonight's roll-up (S168, 2026-08-15)**. Not filed as a store row (Rick's no-new-tasks order stood at the time); parked here so it survives the night. | **`horizon: now`**
 
@@ -699,13 +405,7 @@ Full text: the "Rulings of 2026-09-30" section at the top of each plan in lupin 
 - [ ] **🆕 Graduate the Manager-Tick Loop → `workflow/manager-autonomy.md` section (+ build the `/loop` tick)** (María, 2026-06-15; all 5 decisions RULED). Promote `src/rnd/2026.06.15-always-on-manager-tick-loop.md` (v0.2) into a canonical `## Manager-Tick Loop` section: adaptive self-paced `/loop` + `ScheduleWakeup`; agenda = `task_query(accountable_manager=me)`; **poke/chase ONLY** (reap/replace OUTSIDE the tick); keep-separate from the Stop-hook heartbeat; low-freq keep-alive on empty board. **Reframe to honor: the loop serves the manager-figure, NOT Rick.** Then stand up the reusable manager-tick prompt template + a global `~/.claude/CLAUDE.md` pointer so every repo's manager-figure inherits it. Usable-tomorrow target (fleet on the task store). | priority: P1 | raised: 2026-06-15 | owner: María (graduate) + fleet (dogfood) | **`horizon: next`**
   - ↳ *⚠️ a 15-minute tick DID land — in `workflow/manager-context-monitoring.md`, NOT the `manager-autonomy.md` section this item names. Verify what is actually left*
 
-- [ ] **🆕 S110-P0 — DM back-channel: eliminate 17x token bloat via notification system** (Rick + Mr. Radio, 2026-06-13). **✅ DESIGN DONE (2026-06-13)**: Rick + Mr. Radio worked out a plan that routes through the notification system (already built, proven E2E) — bypasses and possibly OBVIATES the DM system entirely, eliminating the ~17x token bloat. **🔲 EXECUTION: Monday 2026-06-16 ~11am EDT** — exercise/eliminate the bloat first, then spin everybody back up, then resume main work queue. María's role = update PIP DM prompting language after execution lands (Task #3 in session task list). **✅ 2026-06-15 UPDATE (María, S110-continued):** Phases 1–2 landed EARLY (Mr. Radio, 2026-06-15) — `dm_send` live (notification-native, inline body, ~204 vs ~3,700 tokens ≈18× cheaper), round-trip verified María 🌸 ↔ Mr. Radio 🦉. **PIP DM doc sweep DONE**: `workflow/cross-session-communication.md` (§1 surfaces + quick tool ref + §1.5 send/receive/threading + §6.5 bug-filing + §7 status table + version history), `workflow/claude-config-global.md`, `workflow/cosa-voice-integration.md`, `workflow/doc-viewer-links.md`, `global/CLAUDE.md` snapshot. **REMAINING (María-side):** (a) live `~/.claude/CLAUDE.md` DM-row edit — auto-mode classifier BLOCKED it (treats the personal global config as behind the hold gate); needs Rick's direct go to apply so snapshot==live again. (b) Follow-up migration pass: cascade-review heartbeat docs (`workflow/plan-review-cascaded*.md`) + the external `cascade_heartbeat_scheduler.py` still call `commons_send_to` for heartbeat pokes — migrate to `dm_send` jointly with the Lupin-side scheduler change (coordinate with the cascade-heartbeat KEEP-WITH-TUNINGS ruling; out of this sweep's scope). STT micro-prompt reduction (line below) still pending Mr. Radio design. | priority: P0 | raised: 2026-06-13 | owner: Rick + Mr. Radio (execution Mon) → María (PIP doc sweep after) | **`horizon: archived`**
-  - ↳ *✅ SHIPPED — `dm_send` is live and its own contract states the ~18× saving; `workflow/claude-config-global.md:145` documents it as PREFERRED*
-
 - [ ] **🆕 S110-P0 — Micro-prompt reduction for STT injection** (Rick, 2026-06-13). Every speech-to-text transcription that gets injected into Claude Code sessions carries a verbose micro-prompt. Reduce the text volume in these injections — goal: smaller per-turn token footprint without losing routing/context fidelity. Design pass: Rick + Mr. Radio (same design session as DM efficiency above); María updates any PIP workflow docs that govern injection language. | priority: P0 | raised: 2026-06-13 | owner: Rick + Mr. Radio (design) → María (PIP doc updates) | **`horizon: someday`**
-
-- [ ] **🆕 S110-P0 — TTS verbosity rule: max 3 sentences, retire word-count** (Rick, 2026-06-13). Replace the current "≤80 words" TTS brevity rule across all CLAUDE.md / rider language with a **3-sentence maximum**: sentence 1 = headline, sentences 2–3 = two supporting takeaways. Rationale: LLMs can count sentences reliably; word counting is not reliable (documented failure pattern across Tiberius/Mr. Radio/María). The abstract channel carries all rich detail; the spoken `message` is a headline + two takeaways only. **✅ PIP-SIDE DONE (María, 2026-06-13)**: `workflow/cosa-voice-integration.md` (3 spots: length discipline, hard cap, decision-framing note) · `workflow/claude-config-global.md` · `workflow/session-end.md` · memory files updated. **✅ LUPIN-SIDE DONE 2026-06-15 (Tiberius + builder, María consulted as messaging-plane authority)**: server-side rider went LIVE this session — sentence-based ("Max 3 sentences: headline + 2 takeaways") + char-cap NAMED as a failure boundary (server REJECTS over cap → whole notify fails); confirmed in the per-turn reminder. Cap single-sourced: INI `cosa voice spoken char cap = 500`; the `750` in the notify() docstring is the stale figure → Tiberius reconciling. María's authoritative replacement text went to the implementer verbatim (corrected Tiberius's initial char-based proposal to the ratified sentence-based rule; Rick adjudicated Option A = name the cap). | priority: P0 | raised: 2026-06-13 | owner: María ✅ (PIP done) + Rick/Mr. Radio (rider update) | **`horizon: archived`**
-  - ↳ *✅ SHIPPED — the 3-sentence rule is on `global/CLAUDE.md` (4 occurrences). The ONE surviving word count is deliberate and is its own item above (the spoken TTS rider)*
 
 - [ ] **🆕 Task-store Phase-2+ backlog — cold-review C8–C15 (2026-06-12, anchored per Tiberius fold-request qid fef1f7fa so nothing evaporates; numbering = Clayton's consolidated verdict DM `8a299833` [numbering of record], realigned + C15 re-anchored per his FOLD-VERIFIED delta-check).** From Clayton's cold review of `src/rnd/2026.06.11-unified-task-store-design.md`: **(C8)** write-side failure semantics — short hook timeout + on-disk spool + replay (reuse notify spool pattern; §5 steer added v0.4); a silently lost write = dual-write drift reborn · **(C9)** manager-TODO file mirror = MANDATORY-until-proven (I1's store-down fallback degrades to fail-BLIND if the mirror is "optional" and dropped) · **(C10)** acked-ledger scope inconsistency — either auto-create items for ALL expect_reply qids or scope the ledger fold to review-requests explicitly · **(C11)** F4 enforcement mechanics — cite the ratified manager-figure predicate (manager-autonomy.md §2.1) + reconcile "mirror hook runs ALL sessions" vs F4 managers-first WRITES (gate the store-write inside the hook on the predicate) + classify worker threaded-DM-close as a system-hook write on a manager-owned item · **(C12)** cluster: `next_chase_ts` consumer (expired chase re-enters owed-work query) · `→dropped` REQUIRES a reason (T3 escape hatch) · cross-item events query for Rick's fleet-wide audit · legal transition graph · I4 non-compliance detection mechanism · **(C13)** ✅ naming nits — FIXED in v0.4 · **(C14)** `taskstore_*` MCP tool-name prefix decision (collision with harness-native TaskCreate/TaskList) · **(C15 — re-anchored per delta-verify)** Phase-3/4 ownership tightening: "Lupin" is a repo not a crew, "normal" gate undefined, Phase-4 TODO.md-renderer CODE has no owner (María owns only the workflow docs) — tighten before Phase-3 pours · **(NEW residual, Clayton delta-check)** cross-SESSION respawn correlation: successor's rewrites hash-scope to its own session id and won't correlate with predecessor items — fix at hook-build time: session-start seed re-registers the new harness task id onto the item's `correlation_key` (no schema impact). Owner: Phase-2 build crew (Tiberius) + María (design steers). priority: P1 (gates Phase 2, not Phase 1) | raised: 2026-06-12 | **`horizon: someday`**
 - [ ] **[PLAN] Serialize the overnight arbiter-FP watch findings to disk (someday, P3)** (2026-07-11, Mr Radio DM) — the 2026-07-03 overnight false-positive watch findings live in the store body only, never serialized to a disk ledger (`src/rnd/2026.07.03-arbiter-false-positive-overnight-watch.md` referenced in the Decisions Log may not exist on disk). A serialization pass would make the metric-of-record + scanner + full FP table durable + doc-viewable. Low priority; nice-to-have durability. | priority: P3 | raised: 2026-07-11 | owner: María | **`horizon: someday`**
