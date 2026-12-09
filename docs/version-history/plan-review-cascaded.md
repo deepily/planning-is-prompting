@@ -6,6 +6,7 @@ Moved out of `workflow/plan-review-cascaded.md` (lines 800-834 at `d73f36b`) wit
 
 ## Version History
 
+- **2026.12.08 (Pocholo, row `8df28f77`, Rick's ruling the same day)** — New §9.3: the cascade has no post-build stage; the SWE Reviewer runs the as-built review, and the revision-handoff document says so.
 - **2026.12.08 (Pocholo, row `13eaa733`, Rick by voice 5 Dec)** — New §6.6: when a reuse lookup cannot run, the cascade Manager tells the manager who requested the review, names the tool's status and points to `code-health-onboarding.md`. The role DM asks seats to report it, and the Step 8 summary lists it.
 - **2026.11.29 (Arnold, row `cb1aff01`; Rick's ruling, decision row `de10c3d9`)** — Severity classification: the manager posts a classification for every finding before forwarding it to the author.
 - **2026.11.23 (María, Rick's graduation card "All four", decision row `8f21011e`)** — Three additions from the answer-signal cascade post-game. Step 5: re-checks diff the plan between commits and read the whole paragraph around every fix; the viability reviewer reads every plan in the engagement whole. Step 0.3: the user rules each data type's scope before the gate passes (`plan-review-cascaded-input-spec.md` §4.1).

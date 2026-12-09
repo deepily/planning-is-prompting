@@ -66,3 +66,10 @@ def test_the_owner_is_stated_on_one_line():
     assert len( owners ) == 1
     assert "the SWE Reviewer owns this check" in owners[ 0 ]
     assert "Interim" not in owners[ 0 ]
+
+
+def test_the_cascade_hands_the_check_to_the_swe_reviewer():
+    text = ( ROOT / "workflow" / "plan-review-cascaded.md" ).read_text( encoding="utf-8" )
+    part = text[ text.index( "### 9.3 After the build" ) : text.index( "## Manager Behavior (detailed)" ) ]
+    for needed in ( "no post-build stage", "SWE Reviewer", "swe-team-roles.md", "revision-handoff document" ):
+        assert needed in part, needed
