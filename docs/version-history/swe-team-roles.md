@@ -6,6 +6,8 @@ Moved out of `workflow/swe-team-roles.md` (lines 141-156 at `d73f36b`) without c
 
 ## Version history
 
+**v+** (2026.12.08, Pocholo, row `8df28f77`, Rick by voice 8 Dec: nobody compared built code with the plan) - Reviewer charter gains the as-built review (per plan requirement and per convention, with the check behind each line). The Manager's gate requires the record.
+
 **v+** (2026.11.27, Cheech from a lupin seat on Rick's yes by card, lupin row `b307a0bc`; John's patch from the 24 Nov principle-learner crew post-game §4) - Manager, Implementer and Reviewer charters carry Rick's four 24 Nov rulings: base on the tip with one owning seat per shared file; one merge path, in which the manager merges in the main tree from the seat's index tree and records the tree id; one mutant per new guard before a merge verdict, named in the ready file; and seats deposit every self-correction and surprise, with provenance. Lupin's spin-up skill step 4b already carries them (`e6ef5c23f`).
 
 **v+** (2026.11.23, María, Rick's methodology session on dropped answer data, row `69821dc6`) - Reviewer charter: when a change adds an enum, parser or reply format for human answers, check its values against the plan's answer types and the answer tool's contract, not only the task row. Source: the omission trace §5.

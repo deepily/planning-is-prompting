@@ -6,6 +6,8 @@ Moved out of `workflow/swe-team-spin-up.md` (lines 160-165 at `d73f36b`) without
 
 ## Version history
 
+**v+** (2026.12.08, Pocholo, row `8df28f77`) - The commit gate's review includes the Reviewer's as-built record; the spin-up skill says the same.
+
 **v+** (2026.11.15, María, Rick approved 15 Nov 00:11 via Cheech; Maya's merge-gate wording audit, lupin `be31e7db1`, row 14) - "Green" in the commit gate is defined: green means the unit tier and census guards for the files changed.
 
 - **1.3 (2026-10-10, store row `9aadd0ac`, item 2, Rick's rulings)** — Spin-up is a spawn and follows the skeleton-crew switch (`manager-autonomy.md` §2): the autonomy pointer in the relationships list and the activation diagram say "when skeleton crew is off".
