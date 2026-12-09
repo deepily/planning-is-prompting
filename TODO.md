@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-05 (**Session 246**, María 🌸 stable `8f8815c7`). My board: four rows, all waiting on peers (three on Mr. Radio or his kernel row `b6f06600`, one on Cheech), each with a chase date. Next job: the kernel docstring burn-down on the VM through AGY, when Mr. Radio's brief reaches me.
+Last updated: 2026-12-08 (**Session 247**, María 🌸 stable `f5e4a442`). My board: the branch rollover P0 `bff9ae82` (PR this branch, then a new branch tracking Lupin's v0.2.6), plus three blocked rows (onboarding module on Mr. Radio's kernel row `b6f06600`, the census test on Mr. Radio, stewarding on Cheech). The kernel docstring burn-down still waits for Mr. Radio's brief.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,18 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-08: The SWE Reviewer owns the as-built review (Rick, card; row `8df28f77`)
+
+Rick chose "SWE Reviewer" over a new cascade stage or both. The cascade hands its approved plan to the reviewer, and a build outside the SWE crew gets a reviewer named by the accepting manager, someone who did not write the code.
+
+### 2026-12-08: Design conventions are written down and the global code style points to them (Rick, voice and card; row `8df28f77`)
+
+Rick asked whether reviewers check verb-noun method names and state-named fields; none did, and the conventions were nowhere. He approved the pointer in `~/.claude/CLAUDE.md` and ran the merge and sync himself.
+
+### 2026-12-08: Branch rollover tonight, at P0, and the merged branch is kept (Rick, voice; row `bff9ae82`)
+
+PR this branch into main, tag, then open a branch tracking Lupin's `wip-v0.2.6-2026.12.06-dev-to-test-integrations`. He asked me to confirm the PR workflow keeps the old local branch; it does, and three stale "deleted" lines were fixed (`524c3ae`).
 
 ### 2026-12-05: María runs the kernel docstring burn-down on the test VM through AGY (Rick, relayed by Mr. Radio, DM 103e11ae)
 
