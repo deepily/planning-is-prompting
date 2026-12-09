@@ -55,7 +55,7 @@ Decide, and write into the onboarding's store row:
 
 - **Triage owner** and **accountable manager**: the personas who own and chase the rows the duplicate check files.
 - **The host** that runs the tooling: the Lupin dev server, or another Lupin host. The kernel runs on a test VM, because its builder lives there (Rick's ruling 1, row `b6f06600`).
-- **Who pays for model calls**: the purpose lines and the duplicate-check judge call a model. The kernel uses AGY first (ruling 2).
+- **Who pays for model calls**: the purpose lines and the duplicate-check judge call a model. The kernel uses AGY first (ruling 2). **Confirm whose account a transport bills before choosing it**: the same transport can bill different people on different hosts. Worked example: on the Lupin dev host, do not pick `model transport = agy`, because AGY there bills Rick's personal account (his ruling of 5 Dec 2026).
 - **Which gates**: `doclint`, `reuse`, or both. The kernel and lupin-mobile both use both.
 
 **Done when**: the row names the owner, the manager, the host, the model account and the gates.
@@ -83,14 +83,24 @@ Read key files by name and list variable names only; never print a secret.
 
 ## Step 2: Register the repo and write its settings
 
-Run the onboarder from the Lupin checkout, dry run first:
+Run the onboarder from Lupin's **main checkout**, never a worktree or a fresh clone: the key files are not there, so the voice check fails.
+
+**Decide `reuse merge gate since` before you list the `reuse` gate.** With `reuse` listed and no start commit, the first gate run reports existing code as new (644 lines in the rehearsal, 7 Dec 2026).
+
+| Case | `<gates>` below |
+|---|---|
+| New repo | `doclint,reuse`, start commit blank |
+| Established repo, start commit already decided | `doclint,reuse`, and add `--set "reuse merge gate since=<sha>"` |
+| Established repo, not yet decided | `doclint`. Add `reuse` in step 9, with the start commit |
+
+Dry run first:
 
 ```bash
 python -m lupin_mcp.code_health_onboard [PROJECT] --owner <persona> --manager <persona> \
-    --jev-token-limit <tokens> --ceiling <calls> --set "merge gates=doclint,reuse" --dry-run
+    --jev-token-limit <tokens> --ceiling <calls> --set "merge gates=<gates>" --dry-run
 ```
 
-Read the dry run's plan, then run it without `--dry-run`. In order, it writes the INI and splainer keys, copies lupin-mobile's three job-registry rows, adds the compose mounts, makes the host data folders, seeds the Jev ledger and installs the git hooks (the onboarder's module docstring lists all seven). It installs no cron lines.
+Read the dry run's plan and **every `note:` line it prints**, then run it without `--dry-run`. The notes say what the index will read, and warn about module names that start with `src.`, a wiki with no capability page and a reuse gate with no start commit. In order, it writes the INI and splainer keys, copies lupin-mobile's three job-registry rows, adds the compose mounts, makes the host data folders, seeds the Jev ledger and installs the git hooks (the onboarder's module docstring lists all seven). It installs no cron lines.
 
 Settings worth setting by `--set`, learned on lupin-mobile:
 
@@ -102,7 +112,7 @@ Settings worth setting by `--set`, learned on lupin-mobile:
 | `index exclude files` | Files to skip by path pattern. Test modules beside scripts otherwise make the wiki lint ask for pages on them (commit `7488550ac`) | `tool/test_*.py` |
 | `markdown scope file` | The repo keeps record pages (TODO, history) whose dates and row ids the documentation gate would refuse (commit `a1349a811`) | `tool/data/markdown_scope.txt` |
 | `duplicate check languages` / `same language only` | More than one language | `py,dart` / `true` |
-| `reuse merge gate since` | Leave blank here; step 9 sets it | set in step 9 |
+| `reuse merge gate since` | The start commit is already decided (table above); otherwise leave it for step 9 | set in step 9 |
 
 **Done when**: the onboarder exits 0 and its final check passes. On exit 1 nothing was written; on exit 2 its output names the step that failed.
 
@@ -117,13 +127,13 @@ On the dev server the onboarder already added the mounts. The recreates are a pe
 The onboarder's compose edit does not apply there: it edits only the dev host's `docker-compose.yml`. The settings reach the other host by a Lupin commit and a deploy, and the host's own part runs there afterwards. The kernel did it in this order (Lupin runbook `io/tmp/2026.12.05-uhw-reuse-a5-vm-host-runbook.md`, the "runbook" below).
 
 1. **Commit the settings from the dev host**, with every job switched off: `code_health_onboard [PROJECT] --part settings --switches off --checkout <path on the other host>`. The checkout need not exist on the dev host. Check three settings in the diff before committing:
-   - `model transport`: `agy` when the host's own `claude` bills per token (step 1, question 9), with `symindex purpose writer agy model` set to an exact id from `agy models` **on that host**. A model one host lists, another can refuse.
+   - `model transport`: confirm whose account it bills first (step 0). The kernel's host took `agy` because its own `claude` bills per token (step 1, question 9), with `symindex purpose writer agy model` set to an exact id from `agy models` **on that host**. A model one host lists, another can refuse.
    - `index module base`: set it when the code sits below a folder that is not the repo root. Without it, `index source dirs = src/uhw_kernel` is refused, because every module name would start with `src`. The kernel sets `src`.
    - `index test dirs`: name the tests folder under that base. Detection looks only at the root's `tests` and `src/tests`.
 
    **Done when**: the commit is merged to the branch the host deploys from, with its unit tests green. Kernel: Lupin `aaad61428` (settings, 4 switches off, 4 registry rows), `e99e23308` and `9eda63844` (index module base), `6ea5d44ad` (test dirs).
 2. **Deploy to the host**, timed with whoever tests against it, and only when `venue_idle --port 8000` on that host reports idle (runbook §2, lines 53–68). **Done when**: the deploy's `/health` checks pass, the host's checkout names the merged sha, its `job-registry.json` holds the repo's rows, and `crontab -l` is unchanged.
-3. **Run the host part on the host**, dry run first, from a shell that has what a non-login SSH shell lacks: the Jev key sourced, `DEEPILY_DATA_DIR`, `LUPIN_CC_VENV`, `PATH` with `~/.local/bin`, and a Python that imports `numpy` and `requests` (runbook §3, lines 70–89). Add `--no-hooks` when the repo's hooks belong to its own planning session; step 4 then happens there. **Done when**: the dry run names the ledger under the host's own data root, the real run exits 0, and the hooks and crontab are unchanged.
+3. **Run the host part on the host**, dry run first, from a shell that has what a non-login SSH shell lacks: the Jev key sourced, `DEEPILY_DATA_DIR`, `LUPIN_CC_VENV`, `PATH` with `~/.local/bin`, and a Python that imports `numpy` and `requests` (runbook §3, lines 70–89). Add `--no-hooks` when the repo's hooks belong to its own planning session; step 4 then happens there. Read every `note:` line of this dry run: the settings part in item 1 prints none. **Done when**: the dry run names the ledger under the host's own data root, the real run exits 0, and the hooks and crontab are unchanged.
 4. **Check the index layout builds** before any model call: `spec.spec_for( <checkout>, config=storage_paths.build_config() )` raises nothing, and prints the expected module base, source roots and a skip list containing `tests` (runbook §3b, lines 91–106). **Done when**: those three lines read as expected. A `CodeHealthSettingError` naming `index source dirs` means the `index module base` setting has not reached the host: stop before step 6.
 5. **Add the data folders to the host's compose files** by hand (`code-health`, `reuse-review`, `LUPIN_REUSE_REVIEW_EXTRA_ROOTS`), then recreate. The reuse tools that run on the host do not need this, only the server's own reuse endpoints (runbook, "Not in A5", line 146). If step 1 found the Jev key only in a shell profile, put it in the reuse tools' own server environment too; otherwise searches after step 6 can answer `KEY_UNREADABLE`. **Done when**: the recreated servers show the data folders and the variable.
 
@@ -194,6 +204,8 @@ Set the start commit:
 |---|---|
 | New repo | Blank: checks everything since the merge base |
 | Established repo | The first commit after which every new definition was searched: the commit where step 8 landed, or step 7's zero-findings commit, whichever is later. lupin-mobile used the tip where the app joined the standard hook set (`464287f`, commit `c4b38a1c8`) |
+
+If step 2 listed only `doclint`, add `reuse` to `external repo [PROJECT] merge gates` in the same change that sets the start commit.
 
 `reuse shortlist since` is optional. When set, a searched line added after that commit must name a candidate from its receipt's shortlist (commit `34c4c0ade`).
 
