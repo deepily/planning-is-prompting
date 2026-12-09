@@ -451,8 +451,9 @@ def should_send( row, pct, now ):
       3. QUIET INTERVAL — CONTEXT_TICK_RESEND_MINUTES have passed since the last send (default 60).
          Sitting over budget for an hour with nobody acting is itself the news.
 
-    An episode ENDS when the persona drops off the over-budget list; the ledger row is pruned, so
-    the next crossing is a fresh episode and sends again under rule 1.
+    An episode ENDS when a tick reads the seat as not over budget, or no longer lists it;
+    prune_recovered drops the ledger row, so the next crossing is a fresh episode and sends again
+    under rule 1. A null reading ends nothing.
     """
     if row is None or not row.get( "last_sent_ts" ):
         return True, "new episode"
@@ -467,6 +468,31 @@ def should_send( row, pct, now ):
     if elapsed_min >= RESEND_MIN:
         return True, f"still over budget {elapsed_min:.0f} minutes after the last send"
     return False, f"already sent {elapsed_min:.0f} minutes ago, same band — not re-sending"
+
+def prune_recovered( ledger ):
+    """
+    End the warning episode of every seat that has recovered (row f0f8d3de).
+
+    Runs on every delivering tick, including one with nobody over budget: that is the tick on which
+    the last seat usually recovers.
+
+    Requires:
+        - ledger is the send ledger's dict, keyed by seat key (a persona name, or session:<id8>)
+        - seats holds every seat the sensor reported this tick
+
+    Ensures:
+        - keeps the row of a seat that is over budget, or whose reading is null this tick ("I could
+          not look" is not a recovery)
+        - drops every other row, including a seat the sensor no longer lists
+        - returns the dropped keys
+    """
+    keep = { s[ "key" ] for s in seats
+             if s[ "row" ].get( "status" ) == "over_budget"
+             or s[ "row" ].get( "consumption_pct_of_window" ) is None }
+    gone = [ k for k in ledger if k not in keep ]
+    for k in gone:
+        ledger.pop( k )
+    return gone
 
 def notify_target():
     """
@@ -497,6 +523,11 @@ over_labels = [ s[ "label" ] for s in over ]
 
 if not over:
     print( "all within budget" + ( f" (of the {len(seats) - unjudgeable} seat(s) this tick could judge)" if unjudgeable else "" ) )
+    # DELIVER=0 stays read-only. The ledger is written only when a row was dropped.
+    if DELIVER:
+        state = load_state()
+        if prune_recovered( state.setdefault( "personas", {} ) ):
+            save_state( state )
 elif not DELIVER:
     print( f"OVER BUDGET: {', '.join( over_labels )} — delivery disabled (CONTEXT_TICK_DELIVER=0), printed only." )
 else:
@@ -505,12 +536,9 @@ else:
     ledger = state.setdefault( "personas", {} )
     now    = datetime.datetime.now().astimezone()
 
-    # Prune seats no longer over budget: their episode is over, and the next crossing must send
-    # fresh rather than being suppressed by a stale row. Keyed by the seat key (a persona name, or
-    # session:<id8> for a nameless seat), so the two kinds cannot collide in the ledger.
-    live_keys = { s[ "key" ] for s in over }
-    for gone in [ k for k in ledger if k not in live_keys ]:
-        ledger.pop( gone )
+    # A recovered seat's episode is over, and the next crossing must send fresh rather than being
+    # suppressed by a stale row.
+    prune_recovered( ledger )
 
     # Looked up ONCE, before any send. An expected "not configured" is None and fails each notify; an
     # unexpected failure (a missing module) is kept, the DMs still go out, and the tick exits 4 naming it.

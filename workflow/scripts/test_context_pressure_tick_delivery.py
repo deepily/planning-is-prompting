@@ -11,6 +11,7 @@ What is pinned:
        re-DMing the seat, which already has its warning
     2. notify_target(): a found target is used; an expected lookup failure (no config) is a failed
        delivery, exit 3; an import failure exits 4 and names the missing module
+    3. a seat that recovers ends its warning episode on any delivering tick; a null reading does not
 """
 import http.server
 import json
@@ -132,12 +133,15 @@ def lupin( tmp_path ):
     thread = threading.Thread( target=server.serve_forever, daemon=True )
     thread.start()
 
-    def run( mode="found", reply=REPLY_QUEUED, pct=71.4, dm_code=201, notify_drop=False ):
+    def run( mode="found", reply=REPLY_QUEUED, pct=71.4, dm_code=201, notify_drop=False,
+             status="over_budget", others=None, deliver="1" ):
         FakeLupin.notify_reply = reply
         FakeLupin.notify_drop  = notify_drop
         FakeLupin.dm_code      = dm_code
         payload = json.loads( json.dumps( OVER_BUDGET ) )
         payload[ "personas" ][ "alpha" ][ "consumption_pct_of_window" ] = pct
+        payload[ "personas" ][ "alpha" ][ "status" ] = status
+        payload[ "personas" ].update( others or {} )
         sensor.write_text( json.dumps( payload ) )
         # No PYTHONPATH, as under cron: a developer's PYTHONPATH carries the real Lupin src/, whose
         # sitecustomize preloads the real `cosa` package and would shadow the stub config_loader.
@@ -148,7 +152,7 @@ def lupin( tmp_path ):
             "CONTEXT_TICK_API_BASE" : f"http://127.0.0.1:{server.server_address[ 1 ]}",
             "CONTEXT_PRESSURE_URL"  : f"file://{sensor}",
             "CONTEXT_TICK_STATE"    : str( state ),
-            "CONTEXT_TICK_DELIVER"  : "1",
+            "CONTEXT_TICK_DELIVER"  : deliver,
             "FAKE_CONFIG_MODE"      : mode,
         } )
         return subprocess.run( [ "bash", str( TICK ) ], capture_output=True, text=True, env=env, timeout=120 )
@@ -277,3 +281,42 @@ def test_a_notify_that_never_reached_lupin_is_stored_when_retried( lupin ):
     _dropped, stored, retried = [ notify_params( c ) for c in notifies( lupin[ "calls" ] ) ]
     assert "persist" not in stored, "a retry of a notify Lupin never received was sent with persist=false"
     assert retried[ "persist" ] == "false", "a retry after a stored, undelivered notify must not store again"
+
+
+# ── an episode ends when the seat recovers, even on a tick with nobody over budget (row f0f8d3de) ──
+
+RECOVERED    = { "pct": 5.5,  "status": "within_budget" }
+NULL_READING = { "pct": None, "status": "unknown" }
+BRAVO_OVER   = { "bravo": { "consumption_pct_of_window": 66.0, "status": "over_budget",
+                            "liveness": "ACTIVE", "tmux_session": None } }
+
+
+def test_a_seat_that_recovers_on_an_all_clear_tick_is_warned_again_when_it_crosses_again( lupin ):
+    lupin[ "run" ]()
+    clear = lupin[ "run" ]( **RECOVERED )
+    assert clear.returncode == 0 and "all within budget" in clear.stdout, clear.stdout + clear.stderr
+    assert ledger_row( lupin[ "state" ] ) is None, "the recovered seat's episode did not end"
+
+    again = lupin[ "run" ]()          # same band, well inside the 60-minute quiet interval
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert len( dms( lupin[ "calls" ] ) ) == 2, "no second seat warning: " + again.stdout
+    assert len( notifies( lupin[ "calls" ] ) ) == 2, "no second operator notify: " + again.stdout
+
+
+@pytest.mark.parametrize( "others", [ None, BRAVO_OVER ], ids=[ "nobody-over", "another-seat-over" ] )
+def test_a_null_reading_does_not_end_the_episode( lupin, others ):
+    lupin[ "run" ]()
+    before = ledger_row( lupin[ "state" ] )
+    lupin[ "run" ]( others=others, **NULL_READING )
+    assert ledger_row( lupin[ "state" ] ) == before, "a null reading was treated as a recovery"
+
+    sent = len( dms( lupin[ "calls" ] ) )
+    lupin[ "run" ]()
+    assert len( dms( lupin[ "calls" ] ) ) == sent, "the seat was warned again inside the same episode"
+
+
+def test_a_print_only_tick_leaves_the_ledger_alone( lupin ):
+    lupin[ "run" ]()
+    before = lupin[ "state" ].read_text()
+    lupin[ "run" ]( deliver="0", **RECOVERED )
+    assert lupin[ "state" ].read_text() == before
