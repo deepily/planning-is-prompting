@@ -6,6 +6,7 @@ Moved out of `workflow/plan-review-cascaded.md` (lines 800-834 at `d73f36b`) wit
 
 ## Version History
 
+- **2026.12.08 (Pocholo, row `13eaa733`, Rick by voice 5 Dec)** — New §6.6: when a reuse lookup cannot run, the cascade Manager tells the manager who requested the review, names the tool's status and points to `code-health-onboarding.md`. The role DM asks seats to report it, and the Step 8 summary lists it.
 - **2026.11.29 (Arnold, row `cb1aff01`; Rick's ruling, decision row `de10c3d9`)** — Severity classification: the manager posts a classification for every finding before forwarding it to the author.
 - **2026.11.23 (María, Rick's graduation card "All four", decision row `8f21011e`)** — Three additions from the answer-signal cascade post-game. Step 5: re-checks diff the plan between commits and read the whole paragraph around every fix; the viability reviewer reads every plan in the engagement whole. Step 0.3: the user rules each data type's scope before the gate passes (`plan-review-cascaded-input-spec.md` §4.1).
 - **2026.11.18 (Rachel, row `f12d7aa2`)** — Manager's role-assignment DM step: the author and the usability/reuse reviewer are told the reuse tools by name, pointed to `plan-review.md` §4, and given the `root` path when not resident in the target repo.
