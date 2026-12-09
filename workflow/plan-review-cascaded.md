@@ -192,7 +192,7 @@ Per `persona_casting_strategy = user_assigns_at_launch`, the user has already ch
 3. Each role DM includes:
    - The persona's role name and stage number
    - A pointer to the persona's brief in `plan-review-cascaded-personas.md`
-   - **For the author and the usability/reuse reviewer: the reuse tools and the target tree.** Name the reuse tools (in Lupin: `check_exists`, `record_search`, `fetch_similar`), point to `plan-review.md` §4 for the order, and give the path to pass as `root` whenever the seat is not resident in the target repo. A seat is not left to find the tools on its own
+   - **For the author and the usability/reuse reviewer: the reuse tools and the target tree.** Name the reuse tools (in Lupin: `check_exists`, `record_search`, `fetch_similar`), point to `plan-review.md` §4 for the order, and give the path to pass as `root` whenever the seat is not resident in the target repo. A seat is not left to find the tools on its own. Tell the seat that if the lookup cannot check reuse, it DMs you the `REUSE NOT CHECKED` line from `plan-review.md` §4 at once
    - **Explicit ack instruction** (post-Run-1 workflow tightening): "Acknowledge **this DM** specifically (not any prior briefing from the Workflow Steward) by replying with `ready, [role name]`. Wait for this DM as the formal launch signal before posting anything else."
 4. Each persona acknowledges by replying to the role-assignment DM; manager waits for all 4 acks before proceeding
 
@@ -377,6 +377,16 @@ Per `manager_push_frequency = per_section_complete`, manager `notify()`s the use
 
 **Proactive decision-delivery (added 2026-07-01, Rick post-game — mux cascade)**: when a section closes with one or more *user-destined* decisions/OQs, the per-section status push is NOT sufficient — the Manager MUST additionally drive those decisions to the user via a proactive `/plan-decide` walkthrough (per-batch, no permission-ask). The status push reports progress; the walkthrough delivers the decisions. Do not let a user-destined decision live only as a line in a status push or as buried plan prose. (The attention-filter is unchanged — only decisions that genuinely need the user's judgment are walked through; see Manager System Prompt meta-rule 6.)
 
+### 6.6 Reuse could not be checked
+
+When a seat DMs a `REUSE NOT CHECKED` line, or you hit the same failure yourself (statuses and wording: `plan-review.md` §4, "When the lookup could not check reuse"), tell the manager who requested the review. Do it at the first occurrence, once per repository and status, not at the end of the run. If you requested the review yourself, or the user did, tell the user with `notify()`.
+
+Send it in plain words, for example:
+
+> I could not check this plan for reuse: the reuse tools do not cover `<repo>` (`NOT_LUPIN_TREE`). This does not mean there are no duplicates; the seats are searching by hand. To set the repository up, follow planning-is-prompting → `workflow/code-health-onboarding.md`.
+
+The pipeline carries on: this is a notice, not one of the Step 7 triggers. A repository the tools cover gets no notice.
+
 ---
 
 ## Step 7: Escalation to User
@@ -407,6 +417,7 @@ When all sections have cleared all 4 stages, the manager produces a final summar
 - Per-section message counts (vs. budget)
 - All findings, classified by severity
 - Any escalations that occurred and their resolution
+- Reuse lookups that could not run: each `REUSE NOT CHECKED` line (§6.6), with the setup pointer. Omit when there were none
 - Recommendations for v2 enhancements (if any patterns observed)
 
 This summary is `notify()`-ed to the user and also posted to a `pipeline-summary-2026MMDD` commons topic for archival.

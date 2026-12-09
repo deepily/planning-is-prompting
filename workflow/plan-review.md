@@ -178,6 +178,13 @@ If no reuse tool is installed, or the tool refuses this repository,
 grep {{CODEBASE_ROOTS}}, read what grep finds, and write `unindexed` in
 both id positions of the outcome line.
 
+If the lookup could not check reuse at all (it answers
+`NOT_LUPIN_TREE`, `KEY_UNREADABLE` or `INDEX_STALE`, or this session
+has no reuse tools), put this line above the table, once per repository
+and status, and in a cascade DM it to the Manager as soon as you see it:
+
+REUSE NOT CHECKED :: <repo path> :: <status, or TOOLS_ABSENT> :: <cause in plain words> :: this is not "no duplicates found" :: setup: planning-is-prompting → workflow/code-health-onboarding.md
+
 DO NOT fix anything yet. Deliver the table. Wait for my confirmation.
 After I review, I'll tell you which findings to apply.
 ```
@@ -190,6 +197,27 @@ After I review, I'll tell you which findings to apply.
 4. Write the `REUSE-OUTCOME` line below, citing the receipt and the search id. For a definition already written, `fetch_similar( entry, language, root )` is the lookup, and it also returns a receipt.
 
 A seat that skips the tools has not run the check, whatever its grep found: in the cascade-opl-remediation review the Stage 1 seat used them only after the manager told it to, and then cited three receipts and three search ids. Where the tools are not installed, or refuse the repository, the fallback below applies.
+
+**When the lookup could not check reuse**: some failures mean the repository or the seat is not set up for the lookup, so no comparison against existing code was made. Whoever asked for the review has to hear that, because an empty shortlist from such a call otherwise reads as a clean result. Take the status from the tool's own answer: `causes` on `check_exists` and `fetch_similar`, `error` on `record_search`.
+
+| Status | Say it in these words |
+| --- | --- |
+| `NOT_LUPIN_TREE` | the reuse tools do not cover this repository: it is not registered or has no built index. Check `root` first, because a wrong path gives the same answer |
+| `KEY_UNREADABLE` | the reuse tools cannot read the model key, so no candidate was judged |
+| `INDEX_STALE` | the index could not be built or brought up to date, so nothing was compared |
+| `TOOLS_ABSENT` (our word; no tool says it) | this session has no reuse tools |
+
+1. **Write the notice**, once per repository and status. It starts the pre-pass table or the section's review, and never replaces the outcome lines:
+
+   ```text
+   REUSE NOT CHECKED :: <repo path> :: <status> :: <cause in plain words> :: this is not "no duplicates found" :: setup: planning-is-prompting → workflow/code-health-onboarding.md
+   ```
+
+2. **Get it to whoever requested the review.** In a cascade the seat DMs it to the Manager, who passes it on (`plan-review-cascaded.md` §6.6). In a single-session review it goes at the top of the report.
+3. **Still check by hand.** Grep, read what grep finds, and write the outcome line. A position the tool gave no id for holds `unindexed`; with `NOT_LUPIN_TREE` or `TOOLS_ABSENT` both do. With `KEY_UNREADABLE`, `record_search` still runs: cite both ids.
+4. **Never write that no duplicates were found.** Write what was searched by hand and that the reuse lookup did not run.
+
+A repository the tools do cover gets none of this: no notice, and the order above as written. The other causes (`CALL_FAILED`, `BUDGET_SPENT`, `NO_MATCH` and the rest) are ordinary uncertain answers, handled by "Reading the answer" in the prompt. `LANGUAGE_REQUIRED` and `BAD_SEARCH_KEY` are mistakes in the call: fix it and call again.
 
 **The outcome line**: every check ends in one line that ties the lookup to what the plan decided. A script can read it, so outcomes can be counted later.
 
