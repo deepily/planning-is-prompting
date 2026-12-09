@@ -477,6 +477,8 @@ The single-artifact flavor's cold-context test cost is lighter (~5-10 min vs ~15
 
 The cascade reviews the plan and has no post-build stage. Comparing the built code with that plan belongs to the SWE Reviewer (Rick's ruling, 2026-12-08): the as-built review in `swe-team-roles.md` § Reviewer. The Manager names that review in the revision-handoff document, with the plan's path, so whoever builds from it knows the check is owed.
 
+The option Rick picked also says: "a build done outside the SWE crew needs a reviewer named for it, someone who didn't write the code." The manager who accepts the build names that reviewer.
+
 ---
 
 ## Manager Behavior (detailed)

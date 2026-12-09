@@ -73,3 +73,12 @@ def test_the_cascade_hands_the_check_to_the_swe_reviewer():
     part = text[ text.index( "### 9.3 After the build" ) : text.index( "## Manager Behavior (detailed)" ) ]
     for needed in ( "no post-build stage", "SWE Reviewer", "swe-team-roles.md", "revision-handoff document" ):
         assert needed in part, needed
+
+
+def test_a_build_outside_the_swe_crew_still_gets_a_reviewer():
+    quote   = "a build done outside the SWE crew needs a reviewer named for it, someone who didn't write the code."
+    cascade = ( ROOT / "workflow" / "plan-review-cascaded.md" ).read_text( encoding="utf-8" )
+    for part in ( _cut_section( "Reviewer" ), cascade ):
+        assert quote in part
+        assert "The manager who accepts the build names that reviewer." in part
+    assert "you name the reviewer who runs it" in _cut_section( "Manager" )

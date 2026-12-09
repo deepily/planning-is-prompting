@@ -6,6 +6,8 @@ Moved out of `workflow/swe-team-roles.md` (lines 141-156 at `d73f36b`) without c
 
 ## Version history
 
+**v+** (2026.12.08, Pocholo, row `8df28f77`, the option Rick picked) - A build done outside the SWE crew gets a named reviewer who didn't write the code; the manager who accepts the build names them.
+
 **v+** (2026.12.08, Pocholo, row `8df28f77`) - Rick ruled that the SWE Reviewer owns the as-built check; the "Run by" line drops its interim wording.
 
 **v+** (2026.12.08, Pocholo, row `8df28f77`, Rick by voice 8 Dec: nobody compared built code with the plan) - Reviewer charter gains the as-built review (per plan requirement and per convention, with the check behind each line). The Manager's gate requires the record.
