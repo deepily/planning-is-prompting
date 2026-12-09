@@ -979,7 +979,7 @@ Forked branches: [N] found
 ```
 
 **Verification**:
-- [ ] Step 1 printed "same tree" before `[old]` was deleted
+- [ ] Step 1 printed "same tree" before any forked branch was retired, and `[old]` is kept
 - [ ] Every deleted branch showed no `+` line
 - [ ] Every archived ref's sha matches the branch it replaced
 - [ ] One store row exists per archived branch
@@ -1179,7 +1179,7 @@ notify(
     message="Branch wrap-up complete! Ready for next development cycle.",
     notification_type="task",
     priority="medium",
-    abstract="**PR**: #[N] merged to main\n**Tag**: [version] created\n**Old branch**: Deleted\n**New branch**: [new-branch-name]\n\nReady to continue development!"
+    abstract="**PR**: #[N] merged to main\n**Tag**: [version] created\n**Old branch**: Kept\n**New branch**: [new-branch-name]\n\nReady to continue development!"
 )
 ```
 
@@ -1193,7 +1193,7 @@ Branch Wrap-Up Complete
 Summary:
 ✓ PR #[N] created and merged
 ✓ Tag [version] pushed
-✓ Old branch deleted (local + remote)
+✓ Old branch kept (local + remote)
 ✓ New branch created: [new-branch-name]
 
 Current state: branch, tracking and readiness as shown in Step 10.
