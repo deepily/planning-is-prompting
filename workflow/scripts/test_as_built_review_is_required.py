@@ -55,7 +55,7 @@ def test_the_conventions_name_both_naming_rules():
 
 
 def test_the_global_code_style_points_to_the_conventions():
-    for path in ( "workflow/claude-config-global.md", ):
+    for path in ( "global/CLAUDE.md", "workflow/claude-config-global.md" ):
         text  = ( ROOT / path ).read_text( encoding="utf-8" )
         start = text.index( "## Code Style" )
         assert POINTER in text[ start : start + 600 ], path

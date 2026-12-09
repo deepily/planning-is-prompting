@@ -348,6 +348,7 @@ Any manager-role session holds **standing** authority to harvest workers and, wh
 **Canonical**: planning-is-prompting → workflow/manager-context-monitoring.md (§4 the full ladder).
 
 ## Code Style
+- **Design conventions** (verb-noun method names, state fields named for their state, and the checklist a reviewer rules on): planning-is-prompting → workflow/code-conventions.md
 - **Imports**: Group by stdlib, third-party, local packages
 - **Indentation**: 4 spaces (not tabs)
 - **Naming for Python**: snake_case for functions/methods, PascalCase for classes, UPPER_SNAKE_CASE for constants
