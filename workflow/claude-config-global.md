@@ -188,6 +188,7 @@ Whenever entering attention-demanding mode, ALSO fire `notify(message=..., notif
 **Full canonical guidance**: planning-is-prompting → workflow/cross-session-communication.md
 
 ## Code Style
+- **Design conventions** (verb-noun method names, state fields named for their state, and the checklist a reviewer rules on): planning-is-prompting → workflow/code-conventions.md
 - **Imports**: Group by stdlib, third-party, local packages
 - **Indentation**: 4 spaces (not tabs)
 - **Naming for Python**: snake_case for functions/methods, PascalCase for classes, UPPER_SNAKE_CASE for constants
