@@ -7,6 +7,34 @@ Read the blog post: [Faster, Better, Morer: How to 5–10x Your Code Generation 
   <img src="images/benders.png" alt="Image of Bender, before and after using a planning-first agentic code generation strategy">
 </p>
 
+## What's New in v0.2.3
+
+127 commits between 2026-11-04 and 2026-12-08. The through-line: **the loop closes after the build, not only before it**. Finished code is now checked against its plan and its conventions, and a reuse lookup that could not run says so.
+
+### 🔁 Built code is checked against the plan
+
+- **[code-conventions.md](workflow/code-conventions.md)**: the conventions built code is checked against, one checkable line each. Verb-noun method names, fields named for the state they record, and the existing style rules. The global code style points to it
+- **[swe-team-roles.md](workflow/swe-team-roles.md) § Reviewer**: an as-built review on every finished build, run by the SWE Reviewer. Each plan requirement is marked met, deviated or missing with file:line, and each convention passes or lists its violations. No record, no pass. A build outside the crew gets a reviewer named by the accepting manager. First run: `src/rnd/2026.12.08-as-built-review-plan-stub-importer.md`
+- **[plan-review-cascaded.md](workflow/plan-review-cascaded.md) §6.6 and §9.3**: when the reuse tools cannot check a repo, the requesting manager is told why and pointed to setup; it never reads as "no duplicates found". After the build, the cascade hands the check to the SWE Reviewer
+
+### 🧰 Code-health onboarding
+
+- **[code-health-onboarding.md](workflow/code-health-onboarding.md)**: ten steps to bring a new or long-established repo under the reuse and documentation gates, filled from the kernel and lupin-mobile runs. Includes reading every `note:` line of the dry run, running from Lupin's main checkout, confirming whose account a model transport bills, and setting the start commit before listing the reuse gate
+- **Census**: the 14-day green gates were cut to 7 (Rick ruled all four), `src/rnd/2026.12.04-fourteen-day-green-gates-census.md`
+
+### ⏱️ Context tick and fleet visibility
+
+- **`workflow/scripts/context-pressure-tick.sh`**: an empty fleet confirmed by tmux exits 0 (including a missing tmux socket after a reboot); a warning counts as sent only when Lupin says delivered; a recovered seat ends its warning episode on an all-clear run; logs go to `~/.lupin/logs`. The installer runs it through Lupin's job runner
+- **[seat-self-report.md](workflow/seat-self-report.md)**: every seat publishes what it is doing for the fleet map, on every task change and when asked
+- **[status-report.md](workflow/status-report.md)**: "status report on X" writes a manager-level report; a podcast only when the ask says podcast
+
+### 🧭 Rules now in the text
+
+- **Merged branches are never deleted**, and nobody asks; the tag and release come right after the merge ([branch-pr-and-merge.md](workflow/branch-pr-and-merge.md) v1.7 and v1.8)
+- **No test or job touches a GPU** ([testing-baseline.md](workflow/testing-baseline.md)); green for the working branch means the unit tier and census guards for the files changed
+- **Answer data is not dropped between plans**: five methodology rules and four answer-signal post-game lessons; the brevity mandate names the thing, never its code; workers ask Rick directly only on speakerphone
+- **Explainers**: `docs/explainer/2026.11.30-cascaded-plan-review-primer-for-new-projects.md`, `2026.12.01-which-parts-work-with-any-harness.md`, `2026.11.07-live-repo-dynamic-equilibrium.md`, `2026.11.04-operator-attention-timeline.md`
+
 ## What's New in v0.2.2
 
 510 commits between 2026-09-30 and 2026-11-03. The through-line: the workflows now **check the work before it is built and the record after it is written**, and the documents got shorter to make room.
