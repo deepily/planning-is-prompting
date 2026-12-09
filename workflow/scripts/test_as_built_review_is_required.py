@@ -64,3 +64,5 @@ def test_the_global_code_style_points_to_the_conventions():
 def test_the_owner_is_stated_on_one_line():
     owners = [ line for line in _cut_section( "Reviewer" ).splitlines() if "**Run by:" in line ]
     assert len( owners ) == 1
+    assert "the SWE Reviewer owns this check" in owners[ 0 ]
+    assert "Interim" not in owners[ 0 ]

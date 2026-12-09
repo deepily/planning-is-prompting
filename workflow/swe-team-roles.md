@@ -108,7 +108,7 @@
 
    **As-built review, on every finished build (Rick, 2026-12-08; row `8df28f77`).** Passing tests do not show that the code is what was asked for.
 
-   **Run by: the Reviewer.** (Interim: who owns this is the user's open decision, and this line is the one that changes.)
+   **Run by: the Reviewer.** (Rick's ruling, 2026-12-08: the SWE Reviewer owns this check.)
 
    After the build, the owner reads the plan and the finished code side by side (the task row where there is no plan) and records, under the header `AS-BUILT :: <plan path or task row> :: <what code, at which commit>`:
    - **One line per plan requirement:** `met`, `deviated` or `missing`, with `file:line`. List the requirements from the plan before opening the code. Behavior the code has and the plan does not describe is `deviated`.
