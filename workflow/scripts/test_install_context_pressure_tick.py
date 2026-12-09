@@ -26,8 +26,15 @@ COSA_VOICE_MANAGERS__PLAN="María"
 
 
 @pytest.fixture
-def bed( tmp_path ):
-    """A roster, an empty crontab file, and the paths the installer needs."""
+def bed( tmp_path, monkeypatch ):
+    """
+    A roster, an empty crontab file, and the paths the installer needs.
+
+    pytest's tmp_path is itself under /tmp, so every bed log folder would read as one a reboot clears.
+    The bed stands a folder of its own in for the volatile roots; the tests that check the real roots
+    do not use the bed's value (test_volatile_log_path_names_only_folders_a_reboot_clears).
+    """
+    monkeypatch.setattr( inst, "VOLATILE_ROOTS", ( tmp_path / "volatile", ) )
     roster = tmp_path / "fleet-roster.env"
     roster.write_text( ROSTER, encoding="utf-8" )
     announced = []
@@ -86,10 +93,11 @@ def test_missing_roster_is_tolerated_not_fatal( bed, tmp_path ):
 
 # ── the installer's actual job ──────────────────────────────────────────────────────────────────
 
-def test_first_run_installs_one_line_per_manager( bed ):
+def test_first_run_installs_one_shared_line_however_many_managers( bed ):
     code, _ = run( bed )
     assert code == 0
-    assert len( tick_lines( bed ) ) == 3
+    assert len( tick_lines( bed ) ) == 1
+    assert "slot-fleet-" in tick_lines( bed )[ 0 ]
 
 
 def test_second_run_adds_nothing( bed ):
@@ -101,9 +109,9 @@ def test_second_run_adds_nothing( bed ):
     assert all( "already installed" in l or "no managers" in l for l in report )
 
 
-def test_a_hundred_runs_still_leave_one_line_each( bed ):
+def test_a_hundred_runs_still_leave_one_line( bed ):
     for _ in range( 100 ): run( bed )
-    assert len( tick_lines( bed ) ) == 3
+    assert len( tick_lines( bed ) ) == 1
 
 
 def test_an_existing_line_with_a_different_suffix_still_counts_as_installed( bed ):
@@ -113,11 +121,11 @@ def test_an_existing_line_with_a_different_suffix_still_counts_as_installed( bed
     the script exists to prevent. Match on the prefix and her hand-written line is left alone.
     """
     bed[ "crontab" ].write_text(
-        "3,13,23,33,43,53 * * * * /somewhere/context-pressure-tick.sh # slot-maria-76647e20\n",
+        "3,13,23,33,43,53 * * * * /somewhere/context-pressure-tick.sh # slot-fleet-76647e20\n",
         encoding="utf-8" )
 
     run( bed )
-    maria = [ l for l in tick_lines( bed ) if "slot-maria-" in l ]
+    maria = [ l for l in tick_lines( bed ) if "slot-fleet-" in l ]
     assert len( maria ) == 1
     assert "76647e20" in maria[ 0 ], "the hand-written line was replaced instead of respected"
 
@@ -133,22 +141,22 @@ def test_a_crontab_with_no_trailing_newline_does_not_glue_lines_together( bed ):
     run( bed )
     lines = bed[ "crontab" ].read_text( encoding="utf-8" ).splitlines()
     assert lines[ 0 ] == "0 4 * * * /usr/local/bin/backup.sh"
-    assert len( tick_lines( bed ) ) == 3
+    assert len( tick_lines( bed ) ) == 1
 
 
 def test_a_commented_out_line_does_not_count_as_installed( bed ):
     """A commented line is not a monitor — cron never runs it, so the seat is uncovered."""
-    bed[ "crontab" ].write_text( "# 3,13 * * * * /somewhere/tick.sh # slot-maria-76647e20\n",
+    bed[ "crontab" ].write_text( "# 3,13 * * * * /somewhere/tick.sh # slot-fleet-76647e20\n",
                                  encoding="utf-8" )
     run( bed )
-    assert len( [ l for l in tick_lines( bed ) if "slot-maria-" in l ] ) == 1
+    assert len( [ l for l in tick_lines( bed ) if "slot-fleet-" in l ] ) == 1
 
 
 def test_dry_run_writes_nothing( bed ):
     code, report = run( bed, dry_run=True )
     assert code == 0
     assert not bed[ "crontab" ].exists() or tick_lines( bed ) == []
-    assert sum( "WOULD add" in l for l in report ) == 3
+    assert sum( "WOULD add" in l for l in report ) == 1
 
 
 # ── the line itself ─────────────────────────────────────────────────────────────────────────────
@@ -190,20 +198,9 @@ def test_a_persona_keeps_its_slot_when_nothing_contests_it( bed ):
 
 
 def test_offsets_already_in_the_crontab_are_respected( bed ):
-    """
-    An existing tick line at minute 7 must not be collided with by a new install.
-
-    The persona here is ROSTERED on purpose. Since the script started reconciling, a tagged line for
-    someone off the roster is an orphan and gets swept — so "an unrelated tick line that survives"
-    is no longer a thing that exists, and testing offset-avoidance with one would test the sweep.
-    """
-    bed[ "crontab" ].write_text(
-        "7,17,27,37,47,57 * * * * /somewhere/tick.sh # slot-tiberius-11112222\n", encoding="utf-8" )
-    run( bed )
-    minutes = [ first_minute( l ) for l in tick_lines( bed ) ]
-    assert len( set( minutes ) ) == len( minutes )
-    assert 7 in minutes  # the pre-existing one is still there, unmoved
-
+    """The shared line must not land on a minute another tick line already holds."""
+    own = inst.slot_for_key( "fleet" )[ 0 ]
+    assert inst.pick_offset( "fleet", { own } ) != own
 
 def test_all_ten_slots_taken_still_installs( bed ):
     """Doubling up beats going unwatched — the eleventh manager gets a monitor, not silence."""
@@ -217,10 +214,68 @@ def test_the_line_fires_six_times_an_hour( bed ):
     assert all( 0 <= int( m ) < 60 for m in minutes )
 
 
-def test_each_manager_gets_their_own_log_file( bed ):
+def test_the_shared_tick_has_one_log_file( bed ):
     run( bed )
     logs = { l.split( ">>" )[ 1 ].split()[ 0 ] for l in tick_lines( bed ) }
-    assert len( logs ) == 3
+    assert len( logs ) == 1 and "context-pressure-tick-fleet.log" in next( iter( logs ) )
+
+
+# ── the log folder must survive a reboot (row be2b506d) ───────────────────────────────────────────
+
+def test_the_default_log_folder_is_outside_tmp():
+    """A reboot clears /tmp and `>>` cannot recreate a folder, so cron never starts the tick."""
+    assert inst.DEFAULT_LOG_DIR == Path.home() / ".lupin" / "logs"
+    for root in ( Path( "/tmp" ), Path( "/run" ), Path( "/dev/shm" ) ):
+        assert root not in inst.DEFAULT_LOG_DIR.parents
+
+
+def test_main_installs_a_line_that_logs_outside_tmp_by_default( bed, monkeypatch, tmp_path ):
+    """Drive the real CLI with no --log-dir: the INSTALLED line's log folder is not under /tmp."""
+    home = tmp_path / "home"
+    monkeypatch.setattr( inst, "DEFAULT_LOG_DIR", home / ".lupin" / "logs" )
+    monkeypatch.setenv( "TMPDIR", "/tmp" )
+    args = [ "--roster", str( bed[ "roster" ] ), "--tick", str( bed[ "tick" ] ),
+             "--crontab-file", str( bed[ "crontab" ] ), "--no-announce", "--strict", "--no-runner" ]
+    assert inst.main( args ) == 0
+    line = tick_lines( bed )[ 0 ]
+    log  = Path( line.split( ">>" )[ 1 ].split()[ 0 ] )
+    assert log.parent == home / ".lupin" / "logs"
+    assert inst.volatile_log_path( line ) is None
+    assert log.parent.is_dir()
+
+
+@pytest.mark.parametrize( "line, want", [
+    ( "9,19 * * * * /x/tick.sh >> /tmp/claude-1001/context-pressure-tick-fleet.log 2>&1 # slot-fleet-5eb2ce29",
+      "/tmp/claude-1001/context-pressure-tick-fleet.log" ),
+    ( "9,19 * * * * /x/tick.sh >> /run/user/1001/t.log 2>&1 # slot-fleet-5eb2ce29", "/run/user/1001/t.log" ),
+    ( "9,19 * * * * /x/tick.sh >> /home/u/.lupin/logs/t.log 2>&1 # slot-fleet-5eb2ce29", None ),
+    ( "9,19 * * * * /x/tick.sh >> /tmpfoo/t.log 2>&1 # slot-fleet-5eb2ce29",              None ),
+    ( "9,19 * * * * /x/tick.sh # slot-fleet-5eb2ce29",                                     None ),
+    ( None,                                                                                None ),
+] )
+def test_volatile_log_path_names_only_folders_a_reboot_clears( line, want ):
+    got = inst.volatile_log_path( line )
+    assert ( None if got is None else str( got ) ) == want
+
+
+def test_an_installed_tmp_line_is_reported_with_the_fix_and_not_rewritten( bed, monkeypatch ):
+    """The line is never edited in place; an old /tmp line is named, with how to replace it."""
+    monkeypatch.setattr( inst, "VOLATILE_ROOTS", ( Path( "/tmp" ), ) )
+    old = ( "9,19,29,39,49,59 * * * * /x/context-pressure-tick.sh >> /tmp/claude-1001/context-pressure-tick-fleet.log "
+            "2>&1 # slot-fleet-" + inst.slot_for_key( "fleet" )[ 1 ] + "\n" )
+    bed[ "crontab" ].write_text( old, encoding="utf-8" )
+    code, report = run( bed )
+    assert code == 0
+    assert bed[ "crontab" ].read_text( encoding="utf-8" ) == old
+    hits = [ r for r in report if "which a reboot deletes" in r ]
+    assert len( hits ) == 1
+    assert "/tmp/claude-1001/context-pressure-tick-fleet.log" in hits[ 0 ] and str( bed[ "log_dir" ] ) in hits[ 0 ]
+
+
+def test_a_persistent_installed_line_is_not_reported_as_volatile( bed ):
+    bed[ "crontab" ].write_text( inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ] ) + "\n", encoding="utf-8" )
+    _code, report = run( bed )
+    assert not any( "which a reboot deletes" in r for r in report )
 
 
 # ── failure modes stay distinguishable ──────────────────────────────────────────────────────────
@@ -339,18 +394,16 @@ def test_the_second_orphan_goes_on_the_next_run( bed ):
     assert bed[ "announced" ] == [ "tiberius", "rachel" ]
 
 
-def test_a_newly_rostered_manager_gets_a_line_added( bed ):
-    """The add half still works, and works in the same run as a removal."""
+def test_a_newly_rostered_manager_adds_no_line( bed ):
+    """One shared tick: the roster says whether the fleet needs it, not how many lines exist."""
     bed[ "crontab" ].write_text( ORPHAN_RACHEL + "\n", encoding="utf-8" )
     run( bed )
 
     bed[ "roster" ].write_text( ROSTER + 'COSA_VOICE_MANAGERS__LOOKML="Sam"\n', encoding="utf-8" )
     _code, report = run( bed )
 
-    assert any( "INSTALLED for Sam" in l for l in report )
-    assert len( [ l for l in tick_lines( bed ) if "slot-sam-" in l ] ) == 1
-    assert len( tick_lines( bed ) ) == 4
-
+    assert not any( "INSTALLED" in l for l in report )
+    assert len( tick_lines( bed ) ) == 1
 
 def test_a_commented_out_orphan_is_left_alone( bed ):
     """cron never runs it, so it is not a monitor — deleting it would be churn, not reconciliation."""
@@ -793,3 +846,164 @@ def test_the_installer_and_last_call_share_one_lock_function():
     import last_call as lc
     assert inst.crontab_lock is cl.crontab_lock
     assert lc.crontab_lock   is cl.crontab_lock
+
+
+# ── the job runner (Rick, 2026-11-14, decision row 317d5101: "Host via job runner") ───────────────
+
+def make_runner( tmp_path, executable=True ):
+    """A fake Lupin checkout whose src/scripts/cron-job.sh exists, executable or not."""
+    root   = tmp_path / "lupin"
+    script = root / "src" / "scripts" / "cron-job.sh"
+    script.parent.mkdir( parents=True )
+    script.write_text( "#!/bin/sh\n", encoding="utf-8" )
+    script.chmod( 0o755 if executable else 0o644 )
+    return root, script
+
+
+def test_default_runner_is_lupins_cron_job_script_when_it_is_executable( tmp_path ):
+    root, script = make_runner( tmp_path )
+    assert inst.default_runner( { "LUPIN_ROOT": str( root ) } ) == script
+
+
+def test_default_runner_is_none_when_the_script_is_not_executable( tmp_path ):
+    root, _script = make_runner( tmp_path, executable=False )
+    assert inst.default_runner( { "LUPIN_ROOT": str( root ) } ) is None
+
+
+def test_default_runner_is_none_without_lupin_root():
+    assert inst.default_runner( {} ) is None
+
+
+def test_the_runner_variable_wins_over_lupin_root( tmp_path ):
+    root, _script = make_runner( tmp_path )
+    other         = tmp_path / "other-runner.sh"
+    assert inst.default_runner( { "LUPIN_ROOT": str( root ), inst.RUNNER_ENV: str( other ) } ) == other
+
+
+def test_an_empty_runner_variable_opts_out( tmp_path ):
+    root, _script = make_runner( tmp_path )
+    assert inst.default_runner( { "LUPIN_ROOT": str( root ), inst.RUNNER_ENV: "" } ) is None
+
+
+def test_a_line_with_a_runner_runs_the_tick_through_it( bed, tmp_path ):
+    runner = tmp_path / "cron-job.sh"
+    line   = inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ], runner=runner )
+    assert f" * * * * {runner} context-tick cron -- {bed[ 'tick' ]} >> " in line
+    assert line.endswith( "# slot-fleet-" + inst.slot_for_key( "fleet" )[ 1 ] )
+
+
+def test_a_line_without_a_runner_runs_the_tick_directly( bed ):
+    line = inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ] )
+    assert f" * * * * {bed[ 'tick' ]} >> " in line
+    assert "context-tick cron" not in line
+
+
+def test_a_first_install_with_a_runner_writes_the_runner_line( bed, tmp_path ):
+    runner = tmp_path / "cron-job.sh"
+    code, _report = run( bed, runner=runner )
+    lines = tick_lines( bed )
+    assert code == 0 and len( lines ) == 1
+    assert f"{runner} context-tick cron -- {bed[ 'tick' ]}" in lines[ 0 ]
+
+
+def test_an_old_direct_line_is_kept_and_reported_not_rewritten( bed, tmp_path ):
+    old = inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ] ) + "\n"
+    bed[ "crontab" ].write_text( old, encoding="utf-8" )
+    code, report = run( bed, runner=tmp_path / "cron-job.sh" )
+    assert code == 0
+    assert bed[ "crontab" ].read_text( encoding="utf-8" ) == old
+    assert any( "does not run through the job runner" in r and "# slot-fleet-" in r for r in report )
+
+
+def test_a_line_already_on_the_runner_is_not_reported( bed, tmp_path ):
+    runner = tmp_path / "cron-job.sh"
+    bed[ "crontab" ].write_text( inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ], runner=runner ) + "\n",
+                                 encoding="utf-8" )
+    _code, report = run( bed, runner=runner )
+    assert not any( "does not run through the job runner" in r for r in report )
+
+
+def test_no_runner_means_no_report_about_an_old_line( bed ):
+    bed[ "crontab" ].write_text( inst.build_line( "fleet", bed[ "tick" ], bed[ "log_dir" ] ) + "\n", encoding="utf-8" )
+    _code, report = run( bed )
+    assert not any( "does not run through the job runner" in r for r in report )
+
+
+def main_args( bed, *extra ):
+    return [ "--roster", str( bed[ "roster" ] ), "--tick", str( bed[ "tick" ] ), "--log-dir", str( bed[ "log_dir" ] ),
+             "--crontab-file", str( bed[ "crontab" ] ), "--no-announce", "--strict", *extra ]
+
+
+def test_main_uses_lupins_runner_by_default( bed, tmp_path, monkeypatch ):
+    root, script = make_runner( tmp_path )
+    monkeypatch.delenv( inst.RUNNER_ENV, raising=False )
+    monkeypatch.setenv( "LUPIN_ROOT", str( root ) )
+    assert inst.main( main_args( bed ) ) == 0
+    assert f"{script} context-tick cron -- " in tick_lines( bed )[ 0 ]
+
+
+def test_main_no_runner_flag_runs_the_tick_directly( bed, tmp_path, monkeypatch ):
+    root, _script = make_runner( tmp_path )
+    monkeypatch.setenv( "LUPIN_ROOT", str( root ) )
+    assert inst.main( main_args( bed, "--no-runner" ) ) == 0
+    assert "context-tick cron" not in tick_lines( bed )[ 0 ]
+
+
+def test_main_runner_flag_names_the_runner( bed, tmp_path, monkeypatch ):
+    monkeypatch.delenv( "LUPIN_ROOT", raising=False )
+    runner = tmp_path / "my-runner.sh"
+    assert inst.main( main_args( bed, "--runner", str( runner ) ) ) == 0
+    assert f"{runner} context-tick cron -- " in tick_lines( bed )[ 0 ]
+
+
+def test_a_runner_line_for_another_tick_path_is_not_reported( bed, tmp_path ):
+    """A line already on the runner counts, even when its tick lives at another path (a worktree copy, say)."""
+    runner = tmp_path / "cron-job.sh"
+    other  = tmp_path / "elsewhere" / "context-pressure-tick.sh"
+    bed[ "crontab" ].write_text( inst.build_line( "fleet", other, bed[ "log_dir" ], runner=runner ) + "\n", encoding="utf-8" )
+    _code, report = run( bed, runner=runner )
+    assert not any( "does not run through the job runner" in r for r in report )
+
+
+# ── a session pinned to a seat worktree (Cheech's review of row acb17a2a) ──────────────────────────
+
+def test_a_worktree_lupin_root_resolves_the_runner_in_the_main_checkout( tmp_path ):
+    main, script = make_runner( tmp_path )
+    seat         = main / ".claude" / "worktrees" / "seat-1"
+    seat.mkdir( parents=True )
+    got = inst.default_runner( { "LUPIN_ROOT": str( seat ) }, common_dir=lambda p: main / ".git" )
+    assert got == script
+
+
+def test_a_worktree_lupin_root_that_git_cannot_place_gives_no_runner( tmp_path ):
+    seat   = tmp_path / "lupin" / ".claude" / "worktrees" / "seat-1"
+    script = seat / "src" / "scripts" / "cron-job.sh"
+    script.parent.mkdir( parents=True )
+    script.write_text( "#!/bin/sh\n", encoding="utf-8" )
+    script.chmod( 0o755 )
+    assert inst.default_runner( { "LUPIN_ROOT": str( seat ) }, common_dir=lambda p: None ) is None
+
+
+def test_under_worktree_needs_the_two_components_together( tmp_path ):
+    assert inst.under_worktree( tmp_path / "lupin" / ".claude" / "worktrees" / "x" / "cron-job.sh" )
+    assert not inst.under_worktree( tmp_path / "worktrees" / "cron-job.sh" )
+    assert not inst.under_worktree( tmp_path / ".claude" / "cron-job.sh" )
+
+
+def test_main_refuses_a_runner_inside_a_worktree_and_runs_the_tick_directly( bed, tmp_path, capsys ):
+    runner = tmp_path / "lupin" / ".claude" / "worktrees" / "seat-1" / "src" / "scripts" / "cron-job.sh"
+    assert inst.main( main_args( bed, "--runner", str( runner ) ) ) == 0
+    assert "context-tick cron" not in tick_lines( bed )[ 0 ]
+    assert "refusing the runner" in capsys.readouterr().err
+
+
+def test_git_common_dir_names_the_main_checkouts_git_directory():
+    """Run from this repo, main checkout or worktree alike: the shared .git sits in the main checkout."""
+    common = inst.git_common_dir( Path( __file__ ).resolve().parent )
+    assert common is not None and common.name == ".git"
+    assert ( common.parent / "workflow" / "scripts" / "install_context_pressure_tick.py" ).is_file()
+    assert not inst.under_worktree( common )
+
+
+def test_git_common_dir_outside_a_checkout_is_none( tmp_path ):
+    assert inst.git_common_dir( tmp_path ) is None

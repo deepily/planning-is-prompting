@@ -67,6 +67,8 @@ Manager produces (or verifies inheritance from a prior cascade) the pre-cascade 
 
 Manager runs the **Step 0 light-review gate** with the review-cascade rubric (6-criterion focused pass per common.md §Step 0 light-review gate, narrowed to the input-plan-as-reviewable shape).
 
+Before the gate passes, the user rules the scope of every answer or data type the plan's code produces (`plan-review-cascaded-input-spec.md` §4.1).
+
 On thumbs-up + Recon-checklist-verified: Manager posts `kind: "cascade_input_ready"`; state flips. Cascade Step 1 can fire.
 
 **Step 0.4 — Mint the stepwise task-item ledger (MANDATE; added 2026-07-12)**
@@ -190,6 +192,7 @@ Per `persona_casting_strategy = user_assigns_at_launch`, the user has already ch
 3. Each role DM includes:
    - The persona's role name and stage number
    - A pointer to the persona's brief in `plan-review-cascaded-personas.md`
+   - **For the author and the usability/reuse reviewer: the reuse tools and the target tree.** Name the reuse tools (in Lupin: `check_exists`, `record_search`, `fetch_similar`), point to `plan-review.md` §4 for the order, and give the path to pass as `root` whenever the seat is not resident in the target repo. A seat is not left to find the tools on its own. Tell the seat that if the lookup cannot check reuse, it DMs you the `REUSE NOT CHECKED` line from `plan-review.md` §4 at once
    - **Explicit ack instruction** (post-Run-1 workflow tightening): "Acknowledge **this DM** specifically (not any prior briefing from the Workflow Steward) by replying with `ready, [role name]`. Wait for this DM as the formal launch signal before posting anything else."
 4. Each persona acknowledges by replying to the role-assignment DM; manager waits for all 4 acks before proceeding
 
@@ -300,6 +303,14 @@ If per-section message count crosses `budget_enforcement_threshold = 25` under `
 - Manager `notify()`s the user with the overrun explanation
 - Continues the workflow but flags the section as over-budget in the end-of-pipeline summary
 
+### Re-checks read around every fix (Rick, 2026-11-23)
+
+When a reviewer re-checks a section after the author's fixes, they diff the plan between the commit they reviewed and the new one. They read the whole paragraph around every changed line, not only the line. A fix often contradicts the sentence next to it or leaves a gap in its own new text. In the 23 Nov answer-signal cascade this happened three times, including fixes the Steward made at Step 0.
+
+### The viability reviewer reads every plan whole (Rick, 2026-11-23)
+
+When the engagement reviews more than one plan, the Stage 2 (viability) reviewer reads every plan start to finish, not only its assigned sections. Gaps between plans are invisible section by section. On 23 Nov this read found a data arm that both plans named and neither built, and baselines measured before the judge that validates them.
+
 ---
 
 ## Step 6: Manager Facilitation Duties (concurrent with §5)
@@ -310,7 +321,7 @@ The manager performs these duties throughout pipeline execution:
 
 Every finding posted to a stage-handoff topic gets classified by the manager as cosmetic, inconsistency or foundational; the tier definitions, examples and one-line tests are in Severity Classification Heuristics below.
 
-**Manager-classification post requirement** (added 2026-05-18 post-Run-1 workflow update): at every stage-close (when the manager has classified all findings from a single reviewer's review), the manager MUST post a `kind: "manager_classification"` entry to the affected section topic with the following fields stamped via `metadata`:
+**Manager-classification post requirement** (added 2026-05-18 post-Run-1 workflow update): as each finding is classified, and before forwarding it to the author, the manager MUST post a `kind: "manager_classification"` entry to the affected section topic with the following fields stamped via `metadata`:
 
 - `severity`: one of `cosmetic` / `inconsistency` / `foundational`
 - `cross_section`: bool (orthogonal to severity — does this finding's resolution touch another section?)
@@ -318,6 +329,8 @@ Every finding posted to a stage-handoff topic gets classified by the manager as 
 - `parent_finding`: optional finding-id when this classification sharpens an upstream finding
 - `rounds_used`: int (re-litigation rounds consumed; 0 if none)
 - `votes_called`: int (votes invoked for this finding; 0 if none)
+
+**Classify before forwarding** (Rick, 2026-11-29): the manager posts the classification for every finding before forwarding that finding to the author. A finding with no classification post is not yet forwarded.
 
 This gives every worker visibility into how their findings were classified WITHOUT the manager having to DM each one. Works as an audit trail; drives the telemetry severity-distribution + cross-section-finding-rate metrics for post-run analysis.
 
@@ -364,6 +377,16 @@ Per `manager_push_frequency = per_section_complete`, manager `notify()`s the use
 
 **Proactive decision-delivery (added 2026-07-01, Rick post-game — mux cascade)**: when a section closes with one or more *user-destined* decisions/OQs, the per-section status push is NOT sufficient — the Manager MUST additionally drive those decisions to the user via a proactive `/plan-decide` walkthrough (per-batch, no permission-ask). The status push reports progress; the walkthrough delivers the decisions. Do not let a user-destined decision live only as a line in a status push or as buried plan prose. (The attention-filter is unchanged — only decisions that genuinely need the user's judgment are walked through; see Manager System Prompt meta-rule 6.)
 
+### 6.6 Reuse could not be checked
+
+When a seat DMs a `REUSE NOT CHECKED` line, or you hit the same failure yourself (statuses and wording: `plan-review.md` §4, "When the lookup could not check reuse"), tell the manager who requested the review. Do it at the first occurrence, once per repository and status, not at the end of the run. If you requested the review yourself, or the user did, tell the user with `notify()`.
+
+Send it in plain words, for example:
+
+> I could not check this plan for reuse: the reuse tools do not cover `<repo>` (`NOT_LUPIN_TREE`). This does not mean there are no duplicates; the seats are searching by hand. To set the repository up, follow planning-is-prompting → `workflow/code-health-onboarding.md`.
+
+The pipeline carries on: this is a notice, not one of the Step 7 triggers. A repository the tools cover gets no notice.
+
 ---
 
 ## Step 7: Escalation to User
@@ -394,6 +417,7 @@ When all sections have cleared all 4 stages, the manager produces a final summar
 - Per-section message counts (vs. budget)
 - All findings, classified by severity
 - Any escalations that occurred and their resolution
+- Reuse lookups that could not run: each `REUSE NOT CHECKED` line (§6.6), with the setup pointer. Omit when there were none
 - Recommendations for v2 enhancements (if any patterns observed)
 
 This summary is `notify()`-ed to the user and also posted to a `pipeline-summary-2026MMDD` commons topic for archival.
@@ -449,6 +473,12 @@ Same as authoring-cascade (see `plan-authoring-cascaded.md` §9.2 + §9.3): Mana
 
 The single-artifact flavor's cold-context test cost is lighter (~5-10 min vs ~15 min for the 3-artifact flavor); light-review cost is similar (the focused rubric is the same 5 pass criteria).
 
+### 9.3 After the build: hand off to the SWE Reviewer
+
+The cascade reviews the plan and has no post-build stage. Comparing the built code with that plan belongs to the SWE Reviewer (Rick's ruling, 2026-12-08): the as-built review in `swe-team-roles.md` § Reviewer. The Manager names that review in the revision-handoff document, with the plan's path, so whoever builds from it knows the check is owed.
+
+The option Rick picked also says: "a build done outside the SWE crew needs a reviewer named for it, someone who didn't write the code." The manager who accepts the build names that reviewer.
+
 ---
 
 ## Manager Behavior (detailed)
@@ -488,7 +518,7 @@ The manager session loads this preamble at workflow launch (before reading the r
 > 1. Did I disk-read all active topics this turn? If no, do it before responding.
 > 2. Did I check each worker's last activity against `stall_threshold_minutes`? Any worker past threshold gets a probe DM.
 > 3. Is there a new worker post since my last wake? If yes, advance the pipeline per Step 5.
-> 4. Is there a stage-close I haven't classified yet? If yes, classify + post `kind: "manager_classification"` to the section topic.
+> 4. Is there a finding I haven't classified yet? If yes, classify + post `kind: "manager_classification"` to the section topic.
 > 5. Is the cascade complete (all sections done + escalations resolved)? If yes, post `kind: "cascade_complete"` to the input-plan topic so the arbiter stops poking.
 >
 > Items 6 (blocked waiting on the user for more than 5 minutes) and 7 (post-cascade close-out), the spoken-headline contract and the manager-funnel lines are in `plan-review-cascaded-common.md`, the authoritative copy.

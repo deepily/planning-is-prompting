@@ -30,7 +30,7 @@ This workflow handles the full lifecycle of completing a feature branch:
 
 1. **Pre-PR Verification**: Documentation surface check, branch state audit, test verification
 2. **PR Creation**: Generate description, create PR via GitHub CLI
-3. **Post-Merge Transition**: Sync local, cleanup old branch, tag release, create next branch
+3. **Post-Merge Transition**: Sync local, keep the merged branch (never deleted), tag release, create next branch
 
 ---
 
@@ -619,6 +619,8 @@ ask_multiple_choice(
 
 ### PR Template
 
+**The PR description becomes the squash commit message** (once the repo's squash setting reads `PR_BODY`, Step 5.5), so keep it short and readable: a summary and a few bullets, not a full changelog.
+
 ```markdown
 ## Summary
 [Auto-generated from branch name and history.md status]
@@ -776,6 +778,31 @@ Action: [Pushed now / Already tracked]
 
 ---
 
+## Step 5.5: Check the Squash Commit Setting
+
+**Purpose**: Make a squash merge use the PR title and description as its commit message. GitHub's default pastes in every commit message from the branch, which can produce a commit message of a thousand lines.
+
+### Check (read-only)
+
+```bash
+gh api repos/[OWNER]/[REPO] --jq '.squash_merge_commit_title, .squash_merge_commit_message'
+```
+
+- **Reads `PR_TITLE` then `PR_BODY`**: nothing to do; continue to Step 6.
+- **Anything else** (for example `COMMIT_OR_PR_TITLE` / `COMMIT_MESSAGES`): the session does **not** change it. It is a shared GitHub setting, so print this one line for the operator to run, then continue:
+
+```bash
+gh api -X PATCH repos/[OWNER]/[REPO] -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
+```
+
+If the operator has not run it before the merge, a squash merge from the GitHub page will still paste the branch commit messages; mention that in the Step 6 display.
+
+**Verification**:
+- [ ] Both settings read
+- [ ] Operator given the PATCH line if either was wrong (never run by the session)
+
+---
+
 ## Step 6: Wait for PR Merge
 
 **Purpose**: Wait for user to merge the PR in GitHub (review, approve, merge).
@@ -809,7 +836,7 @@ ask_yes_no(
 )
 ```
 
-- **If YES** (`response.startswith("yes")`, may include `[comment: ...]`): Continue to Step 7
+- **If YES** (`response.startswith("yes")`, may include `[comment: ...]`): Continue to Step 7, then run Step 9 in the same sitting (see Step 9's timing rule)
 - **If NO** (`response.startswith("no")`): Re-prompt or offer to cancel
 - **If NEITHER** (`response.startswith("neither")`): **CRITICAL — do NOT proceed to Step 7.** Merge-confirmation is a load-bearing gate. Typical re-frames: "merged with squash vs merge commit?", "merged into main vs another branch?", "still waiting on CI". Read the `[comment: ...]` qualifier, re-prompt with the narrower question, and only continue once a definite yes is received. See `workflow/cosa-voice-integration.md` → "Handling Neither".
 
@@ -861,73 +888,41 @@ Latest: [hash] [message]
 
 ---
 
-## Step 8: Branch Cleanup
+## Step 8: Keep the Merged Branch
 
-**Purpose**: Clean up the merged feature branch.
+**Purpose**: Leave the merged branch in place, locally and on the remote, as the historical record of the change.
 
-### Confirmation
+**The rule (Rick, 2026-11-29)**: "I don't delete branches because I want a historical snapshot. I want to be able to go back and review changes. So no, I do not delete them. Do not ask ever."
 
-```python
-ask_yes_no(
-    question="Delete the merged branch?",
-    default="no",
-    timeout_seconds=60,
-    priority="high",  # MANDATORY for blocking tools
-    abstract="**Branch**: [branch-name]\n\nBranch has been merged. Safe to delete, but keeping it preserves history reference."
-)
-```
+- Never delete the merged branch, local or remote, and never ask whether to.
+- A merged branch is not cleanup work. Leaving it is the correct end state of this step.
 
-### If Yes (`response.startswith("yes")`, may include `[comment: ...]`)
+### If the remote copy is already gone
 
-1. **Delete local branch**:
-   ```bash
-   git branch -d [branch-name]
-   ```
-
-2. **Delete remote branch**:
-   ```bash
-   git push origin --delete [branch-name]
-   ```
-
-### If Neither (`response.startswith("neither")`)
-
-**CRITICAL — do NOT delete.** Branch deletion is destructive (remote deletion especially). Typical re-frames: "delete local but keep remote", "delete remote but keep local for reference", "wait until I confirm CI ran on the merged main". Read the `[comment: ...]` qualifier, then re-prompt — usually `ask_multiple_choice()` over "delete both", "delete local only", "delete remote only", "keep both". Default ("no") is meaningless here: Neither requires an explicit user click. See `workflow/cosa-voice-integration.md` → "Handling Neither".
-
-### Error Handling
-
-**If branch has unmerged commits**:
-```
-⚠️ Warning: Branch has unmerged commits. Using -D to force delete.
-```
-Warn and abort deletion unless user confirms force.
-
-**If the PR was squash-merged**: `git branch -d` refuses the merged branch every time, because a squash merge breaks ancestry. That refusal is not unmerged work. Leave the local branch and go to Step 8.5, which checks it by content and removes it.
-
-**If remote branch already deleted** (GitHub auto-delete):
-Skip remote deletion, log as already deleted.
+GitHub's "automatically delete head branches" setting removes the remote branch at merge. If `git ls-remote --heads origin [branch-name]` prints nothing, push the local branch back with `git push origin [branch-name]`, and report that the repo has auto-delete switched on, so the user can turn it off.
 
 ### Display
 
 ```
 ══════════════════════════════════════════════════════════
-Branch Cleanup
+Merged Branch Kept
 ══════════════════════════════════════════════════════════
-Local branch: [Deleted ✓ / Kept]
-Remote branch: [Deleted ✓ / Already deleted / Kept]
+Local branch: [branch-name] kept
+Remote branch: [kept / restored after auto-delete]
 ══════════════════════════════════════════════════════════
 ```
 
 
 **Verification**:
-- [ ] User confirmation obtained
-- [ ] Local branch deleted (if confirmed)
-- [ ] Remote branch deleted (if exists and confirmed)
+- [ ] Local merged branch still exists
+- [ ] Remote merged branch still exists (restored if GitHub auto-deleted it)
+- [ ] No deletion question was asked
 
 ---
 
 ## Step 8.5: Retire the Old Line (after a squash merge)
 
-**Purpose**: After a squash merge, remove every local branch that forked from the merged branch, including the merged `wip` branch itself. Skip this step when the PR was merged with a merge commit; Step 8 covers that case.
+**Purpose**: After a squash merge, remove the local branches that forked from the merged branch. The merged branch itself is never removed (Step 8, Rick 2026-11-29). Skip this step when the PR was merged with a merge commit.
 
 **Why this step exists**: a squash merge puts the work on `main` as one new commit. The merged branch and everything forked from it are then no longer ancestors of `main`, so `git branch -d` refuses them and every ancestry check reads them as unmerged, forever. Measured 2026-10-02: after one squash merge in lupin, four leftover branches read 2,540 to 2,600 commits ahead while carrying 0 to 3 commits of their own. planning-is-prompting held five merged `wip` branches going back a year, because nothing in this workflow removed them.
 
@@ -960,16 +955,14 @@ Remote branch: [Deleted ✓ / Already deleted / Kept]
    | No lines, or only `-` lines | Delete: `git branch -D [branch]` |
    | Any `+` line | Archive, never delete: `git update-ref refs/archive/$(date -u +%F)/[branch] [branch]`, confirm the two shas match, then `git branch -D [branch]`. Open one task-store row for the branch's accountable manager naming the archived ref |
 
-   `[old]` itself, once step 1 printed "same tree": `git branch -D [old]`.
-
-5. **Remote**: delete the remote copy of `[old]` only under the Step 8 confirmation. This step asks no second question for it.
+   `[old]` itself is never in this table: it is kept, locally and on the remote (Step 8).
 
 ### Rules
 
 - **`-D` is correct here and only here.** `-d` checks ancestry, which a squash merge breaks by design. The content checks in steps 1 and 3 are what make the delete safe; never run `-D` without the check on the line above it.
 - **Archived refs live 14 days** (Rick, 2026-10-02). They are outside `refs/heads`, so `git branch` does not show them and the branch guard does not judge them. `workflow/scripts/worktree_hygiene_report.py` counts them and reports any past retention.
 - **Restore an archived branch** with `git update-ref refs/heads/[branch] [sha]`.
-- **A `wip` name protects nothing in this step.** The old `wip` branch is the first thing it removes.
+- **The merged branch is never removed.** Only the branches forked from it are; the merged `wip` branch stays as the record of the change, even though ancestry checks will read it as unmerged after a squash merge.
 
 ### Display
 
@@ -977,7 +970,7 @@ Remote branch: [Deleted ✓ / Already deleted / Kept]
 ══════════════════════════════════════════════════════════
 Old Line Retired
 ══════════════════════════════════════════════════════════
-Merged branch: [old] — [Deleted ✓ / Kept: commits after merge]
+Merged branch: [old] — kept (never deleted)
 Forked branches: [N] found
   Deleted (no work of their own): [list]
   Archived (work not on [base]): [list] → refs/archive/[day]/
@@ -986,7 +979,7 @@ Forked branches: [N] found
 ```
 
 **Verification**:
-- [ ] Step 1 printed "same tree" before `[old]` was deleted
+- [ ] Step 1 printed "same tree" before any forked branch was retired, and `[old]` is kept
 - [ ] Every deleted branch showed no `+` line
 - [ ] Every archived ref's sha matches the branch it replaced
 - [ ] One store row exists per archived branch
@@ -994,9 +987,18 @@ Forked branches: [N] found
 
 ---
 
-## Step 9: Release Tagging (Optional)
+## Step 9: Version Tag and Release Package
 
-**Purpose**: Tag the release if this branch represents a version.
+**Purpose**: Offer a version tag **and** a GitHub release (a release page whose notes come from the README; GitHub attaches source `.zip` and `.tar.gz` downloads automatically). This step runs on **every** run and is offered, never silently skipped.
+
+### Timing: Right After the Merge, in Order
+
+**Tag and release a version right after its PR to main merges, in merge order, never the next day.** Rick's ruling, 30 Nov 2026, 11:20 EST, relayed by Mr. Radio: v0.2.4 merged on 29 Nov and still had no tag the next morning.
+
+- Run this step straight after Step 7, before Steps 8 to 11. The session does not end, re-spin or move to other work while a merged version has no tag.
+- Run the **Missing Releases Check** below **first**. If an earlier version merge has no tag, tag that one before this one, so tags appear in the order their merges landed.
+- The confirmation ask below is still the gate. Fire it as soon as the merge is confirmed; do not save it for later or put it in a status message. If the user is offline, block the row on them with a chase time instead of moving on (see `workflow/task-store-discipline.md`).
+- A PR merged outside this workflow (in the GitHub UI, or by another session) is caught by the same check the next time any session runs this workflow on that repo.
 
 ### Extract Version from Branch Name
 
@@ -1004,46 +1006,99 @@ Parse branch name for version pattern:
 - `wip-v0.1.1-2025.10.28-description` → `v0.1.1`
 - `feature/v2.0.0-new-feature` → `v2.0.0`
 
+If the branch name carries no version, ask for the tag with `converse()` rather than skipping.
+
+### Build the Notes
+
+```bash
+MERGE_SHA=$(git rev-parse HEAD)          # the merge commit on main, after Step 7
+python3 [PIP_ROOT]/workflow/scripts/release_notes.py \
+    --readme README.md --version [version] \
+    --repo-url https://github.com/[OWNER]/[REPO] > [scratchpad]/release-notes.md
+```
+
+The script prints the README section headed `## What's New in [version]` (a suffix such as `(released 2026-09-30)` is fine), rewrites relative links to `blob/[version]/` URLs, and exits non-zero when the section is missing. If it fails, say so in the ask and offer tag only; do not invent notes.
+
 ### Confirmation
 
 ```python
 ask_yes_no(
-    question="Create release tag?",
+    question="Create tag and release for [version]?",
     default="no",
-    timeout_seconds=60,
+    timeout_seconds=600,
     priority="high",  # MANDATORY for blocking tools
-    abstract="**Suggested tag**: [version]\n(extracted from branch name: [branch-name])"
+    abstract="**Tag + release**: [version] on [merge sha]\n(from branch [branch-name])\n\n**Notes preview**:\n[first 20 lines of release-notes.md]"
 )
 ```
 
 ### If Yes (`response.startswith("yes")`, may include `[comment: ...]`)
 
 ```bash
-git tag [version]
+gh release create [version] --target "$MERGE_SHA" --title "[version]" --notes-file [scratchpad]/release-notes.md
+```
+
+This creates the tag on the remote too, so no separate `git tag` or push is needed.
+
+### If the Command Is Refused
+
+A Claude Code session in auto mode can have `gh release create` refused (classifier reason "Create Public Surface"). Do not retry it or look for a way around. Write the exact commands into a script in the session scratchpad, ask the user by direct `ask_yes_no()` to run it in their own terminal, then confirm with `gh release list` that the release exists.
+
+### If No (`response.startswith("no")`)
+
+Offer tag only with a second `ask_yes_no()`; on yes:
+
+```bash
+git tag [version] "$MERGE_SHA"
 git push origin [version]
 ```
 
 ### If Neither (`response.startswith("neither")`)
 
-**CRITICAL — do NOT tag.** Tagging is irreversible on remote (`git push origin --delete tag <name>` works but git tag hygiene is fragile). Typical re-frames: "the extracted version is wrong", "this is a pre-release/RC", "tag locally but don't push", "use a different versioning scheme". Read the `[comment: ...]` qualifier, then re-prompt — usually `converse()` asking the user to type the exact tag string, or `ask_multiple_choice()` over the variant types. See `workflow/cosa-voice-integration.md` → "Handling Neither".
+**CRITICAL — do NOT tag or release.** Tagging is irreversible on remote (`git push origin --delete tag <name>` works but git tag hygiene is fragile). Typical re-frames: "the extracted version is wrong", "this is a pre-release/RC", "tag locally but don't push", "use a different versioning scheme". Read the `[comment: ...]` qualifier, then re-prompt — usually `converse()` asking the user to type the exact tag string, or `ask_multiple_choice()` over the variant types. See `workflow/cosa-voice-integration.md` → "Handling Neither".
+
+### Missing Releases Check
+
+List version merges on main against published releases, and offer to backfill any version that has none:
+
+```bash
+git log main --grep '→ main' --format='%h %s'
+gh release list --limit 100
+```
+
+For each version merge with no release, offer the same tag + release ask above, with `--target` set to that merge commit and notes built for that version.
+
+### Older `gh` Builds
+
+`gh` 2.4 and similar fail `gh pr edit` and `gh pr merge` on a retired GraphQL field. The REST API works instead:
+
+```bash
+gh api -X PATCH repos/[OWNER]/[REPO]/pulls/[N] -F body=@[file]       # edit a PR body
+gh api -X PUT   repos/[OWNER]/[REPO]/pulls/[N]/merge -f merge_method=merge   # merge commit
+gh api -X PUT   repos/[OWNER]/[REPO]/pulls/[N]/merge -f merge_method=squash \
+  -f commit_title="[PR title] (#[N])" -F commit_message=@[PR-body-file]       # squash
+```
+
+A scripted squash passes `commit_title` and `commit_message` explicitly, so it cannot fall back to the repo's default of pasting every branch commit message (see Step 5.5).
 
 ### Display
 
 ```
 ══════════════════════════════════════════════════════════
-Release Tagged
+Version Tag and Release Package
 ══════════════════════════════════════════════════════════
 Tag: [version]
 Commit: [hash] (on main)
-Pushed: Yes
+Release: [release URL, or "tag only" / "declined"]
 ══════════════════════════════════════════════════════════
 ```
 
 
 **Verification**:
+- [ ] Run right after Step 7, in the same sitting as the merge
+- [ ] Missing releases check run first; older untagged merges tagged before this one
 - [ ] Version extracted from branch name
-- [ ] User confirmation obtained
-- [ ] Tag created and pushed (if confirmed)
+- [ ] Offer shown with notes preview (never skipped)
+- [ ] Tag and release created (if confirmed), or tag only (if offered and confirmed)
 
 ---
 
@@ -1093,6 +1148,8 @@ git checkout -b [new-branch-name]
 git push -u origin [new-branch-name]
 ```
 
+**If the command is refused**: the branch lock (`branch_guard.py`) or auto mode can refuse branch creation in a Claude Code session. Do not work around it. Write the exact commands into a script in the session scratchpad, ask the user by direct `ask_yes_no()` to run it in their own terminal, then confirm with `git branch --list [new-branch-name]`.
+
 ### Display
 
 ```
@@ -1122,7 +1179,7 @@ notify(
     message="Branch wrap-up complete! Ready for next development cycle.",
     notification_type="task",
     priority="medium",
-    abstract="**PR**: #[N] merged to main\n**Tag**: [version] created\n**Old branch**: Deleted\n**New branch**: [new-branch-name]\n\nReady to continue development!"
+    abstract="**PR**: #[N] merged to main\n**Tag**: [version] created\n**Old branch**: Kept\n**New branch**: [new-branch-name]\n\nReady to continue development!"
 )
 ```
 
@@ -1136,7 +1193,7 @@ Branch Wrap-Up Complete
 Summary:
 ✓ PR #[N] created and merged
 ✓ Tag [version] pushed
-✓ Old branch deleted (local + remote)
+✓ Old branch kept (local + remote)
 ✓ New branch created: [new-branch-name]
 
 Current state: branch, tracking and readiness as shown in Step 10.

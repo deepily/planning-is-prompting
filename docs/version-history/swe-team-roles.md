@@ -6,6 +6,20 @@ Moved out of `workflow/swe-team-roles.md` (lines 141-156 at `d73f36b`) without c
 
 ## Version history
 
+**v+** (2026.12.08, Pocholo, row `8df28f77`, the option Rick picked) - A build done outside the SWE crew gets a named reviewer who didn't write the code; the manager who accepts the build names them.
+
+**v+** (2026.12.08, Pocholo, row `8df28f77`) - Rick ruled that the SWE Reviewer owns the as-built check; the "Run by" line drops its interim wording.
+
+**v+** (2026.12.08, Pocholo, row `8df28f77`, Rick by voice 8 Dec: nobody compared built code with the plan) - Reviewer charter gains the as-built review (per plan requirement and per convention, with the check behind each line). The Manager's gate requires the record.
+
+**v+** (2026.11.27, Cheech from a lupin seat on Rick's yes by card, lupin row `b307a0bc`; John's patch from the 24 Nov principle-learner crew post-game §4) - Manager, Implementer and Reviewer charters carry Rick's four 24 Nov rulings: base on the tip with one owning seat per shared file; one merge path, in which the manager merges in the main tree from the seat's index tree and records the tree id; one mutant per new guard before a merge verdict, named in the ready file; and seats deposit every self-correction and surprise, with provenance. Lupin's spin-up skill step 4b already carries them (`e6ef5c23f`).
+
+**v+** (2026.11.23, María, Rick's methodology session on dropped answer data, row `69821dc6`) - Reviewer charter: when a change adds an enum, parser or reply format for human answers, check its values against the plan's answer types and the answer tool's contract, not only the task row. Source: the omission trace §5.
+
+**v+** (2026.11.18, Rachel, row `f12d7aa2`, Rick by voice 18 Nov: the workflow did not tell reviewers to use the reuse tools) - Implementer charter names the reuse tools and order, with `root`. Reviewer charter gains a reuse-check duty: run the tools yourself, read every candidate, check the author's `REUSE-OUTCOME` lines, write `RULING` lines citing receipt and search ids. Order is in `plan-review.md` §4.
+
+**v+** (2026.11.15, María, Rick approved 15 Nov 00:11 via Cheech; Maya's merge-gate wording audit, lupin `be31e7db1`, row 12-13) - The tester's integration/e2e green moves out of the commit gate and under "before a PR to main". Green for the working branch means the unit tier and census guards for the files changed.
+
 - **1.13 (2026-11-02, María 🌸, Rick's rulings of 2 Nov via Cheech, design `src/rnd/2026.10.01-cascade-reuse-check-via-code-index.md` §8, row `3d11c8b3`)**: The Implementer runs the reuse check in `plan-review.md` §4 before writing a definition the plan does not list, and confirms or amends the plan's `REUSE-OUTCOME` line for those it does.
 - **1.12 (2026-10-14, Sam, lupin decision row `1f56717c`, Rick's ruling the same day)**: The Counter-reviewer charter matches lupin's reuse-reviewer skill at commit `1432aba5f`. It is spawned for every review that cites receipts, `EXTEND` rulings included, not only `REUSE` or `DISTINCT`. It writes `COUNTER` lines (`HOLDS`, `CHALLENGED`, `UNVERIFIED`, `NOTHING_TO_REPLAY`) instead of ruling with its own receipt, and an `excluded` ruling is nothing to replay. A miss is a manager-bound task-store row, not a ledger entry.
 - **1.11 (2026-10-10, María 🌸, store row `9aadd0ac`, item 2, Rick's rulings)**: The Manager's MANAGE-not-BUILD cardinal rule and the standing spawn/harvest authority line carry "when skeleton crew is off" (`manager-autonomy.md` §2; while it is on, managers build per `skeleton-crew.md`). No other rule changed.

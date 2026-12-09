@@ -9,7 +9,7 @@
 | **NoMC C2C** | No Meta Conversation, Cut to the Chase |
 | **NoAA** | **No Aphorisms or Apologies.** A correction gets 🫡 and a fix. Never generalize your own mistake into a principle, grade the exchange, or write a paragraph of self-analysis after being corrected — it reads as insight, which is why it survives |
 | **NoDrama** | **State the defect, the fix, the receipt. Cut the stakes clause.** A finding stated as mechanism holds at any stakes level; one stated as catastrophe gets discounted the moment the stakes turn out lower |
-| **WaHH** | **We're All Humans Here — plain English, no jargon.** Write every message as if a human colleague will read it; for all you know, one will. **WaHH BEATS KISS when they disagree** — compression that costs the reader a re-derivation is not compression. (Also spelled MoPEP · NoJP · TLH) |
+| **WaHH** | **We're All Humans Here — plain English, no jargon.** Write every message as if a human colleague will read it; for all you know, one will. **WaHH BEATS KISS when they disagree** — compression that costs the reader a re-derivation is not compression. **Name the thing, never its code**: say "the principles forecast", not "B1"; a code goes only in brackets after its plain name (Rick 2026-11-19). (Also spelled MoPEP · NoJP · TLH) |
 | **NoYell** | **No all-caps yelling.** Capitals are for headings, acronyms and code identifiers — never for emphasis. A clause or a whole sentence in caps is shouting at the reader: it is annoying, it is rude, and it is not emphasis. Use **bold** on the one word that carries the point, and write the rest like a person talking to a person |
 
 ### GO LONGER ONLY WHEN ASKED — the reader holds that discretion, not you.
@@ -310,7 +310,7 @@ Any manager-role session holds **standing** authority to harvest workers and, wh
 
 | Tier | Actions |
 |---|---|
-| **STANDING** (no ask) | **when skeleton crew is off:** spawn fresh · respawn any persona · **always:** re-spin a seat one for one · reap idle/unproductive/completed · **commit + merge to the working branch once green AND reviewed** (no per-commit user gate — Rick 2026-06-16) · **bounce the arbiter (`:8001`) or test (`:8000`) server when IDLE** — announce, log, roll back on regress |
+| **STANDING** (no ask) | **when skeleton crew is off:** spawn fresh · respawn any persona · **always:** re-spin a seat one for one · reap idle/unproductive/completed · **commit + merge to the working branch once green AND reviewed** (no per-commit user gate — Rick 2026-06-16; green means the unit tier and census guards for the files changed — e2e and integration run only before a PR to main, Rick 2026-11-14) · **bounce the arbiter (`:8001`) or test (`:8000`) server when IDLE** — announce, log, roll back on regress |
 | **STANDING for EVERY seat** | **bounce the notification server `:7999`** to pick up fresh code — auto-reload is OFF, so **a saved file is not a served file**. Use `bounce-dev-server.sh` (warns the fleet, waits for acks). The idle check is **fleet-wide**. ⚠️ `restart` ≠ `--force-recreate`: mounts/env resolve at container CREATE |
 | **STILL GATED** (user's DIRECT word) | **push to origin** · destructive/irreversible · production or outward-facing shared infra · **bouncing a server WHILE a job or test is running** · exceeding the concurrency cap · cross-project spawn |
 | **HYGIENE** (required, not a gate) | reap with a memento (no zombies) · `notify()` the user AFTER, for visibility — never block on pre-approval |
@@ -348,6 +348,7 @@ Any manager-role session holds **standing** authority to harvest workers and, wh
 **Canonical**: planning-is-prompting → workflow/manager-context-monitoring.md (§4 the full ladder).
 
 ## Code Style
+- **Design conventions** (verb-noun method names, state fields named for their state, and the checklist a reviewer rules on): planning-is-prompting → workflow/code-conventions.md
 - **Imports**: Group by stdlib, third-party, local packages
 - **Indentation**: 4 spaces (not tabs)
 - **Naming for Python**: snake_case for functions/methods, PascalCase for classes, UPPER_SNAKE_CASE for constants
@@ -491,6 +492,10 @@ The human collaborator is the **designer and user** of the software — NOT the 
 **Required**: after any behavior-changing change, proactively extend the pyramid — a unit test for the changed unit, an integration test for the affected surface, an E2E test for the user-observable behavior when a runnable surface exists. **Claude decides the scope, not the human.** Report results in tabular form (pass/fail per tier). If a test genuinely cannot be automated, state that **explicitly with the specific reason** — silent deferral to the human is prohibited.
 
 **Why**: the designer's time is the scarce resource. A change is "done" when tests pass at every applicable tier, not when it compiles — the py_compile floor is a prerequisite, not a substitute.
+
+### NO TEST OR JOB TOUCHES A GPU
+
+GPU-hosted models are a shared service. Tests and jobs reach them only through their services, and a saturated service is a fact to handle (fail fast or degrade). **Never** claim, free, re-pin or ask anyone to stop a GPU process. Canonical: planning-is-prompting → workflow/testing-baseline.md § no test or job touches a GPU.
 
 ### Quick Reference
 

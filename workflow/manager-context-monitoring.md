@@ -149,7 +149,7 @@ never the installation.
 ⇒ **The durable half raises the alarm AND puts it in front of somebody; a live session does the
 work.** Install both.
 
-**Ready to install** — `workflow/scripts/context-pressure-tick.sh` in this repo; its header says what it prints, who it DMs and when it exits non-zero. One line per manager, on your own slot:
+**Ready to install** — `workflow/scripts/context-pressure-tick.sh` in this repo; its header says what it prints, who it DMs and when it exits non-zero. **One shared line for the whole fleet** (`slot-fleet-<hex>`); the installer writes it, so a manager no longer adds a line of their own. The tick reads the fleet-wide sensor once and DMs each over-budget seat and its inferred manager. A seat with no inferable manager is listed every tick as `manager unresolved` and gets the seat DM and the operator notify only; a null reading is listed as not judgeable:
 
 ```cron
 5,15,25,35,45,55 * * * * /path/to/planning-is-prompting/workflow/scripts/context-pressure-tick.sh
@@ -172,15 +172,14 @@ run the install by hand on some previous day — which is a rule, and rules get 
 
 **THE OBLIGATION — every manager-role session, at session-start, as a reflex:**
 
-1. **Check for your own entry**: `crontab -l | grep context-pressure-tick`.
-2. **If yours is absent, add it** — one line, your own stagger slot, tagged with a comment naming
-   your persona so the entries stay attributable:
+1. **Check for the shared entry**: `crontab -l | grep context-pressure-tick` should show exactly one `slot-fleet-` line.
+2. **If it is absent, run the installer** (`install_context_pressure_tick.py`), or add the one line by hand:
    ```cron
-   3,13,23,33,43,53 * * * * /path/to/planning-is-prompting/workflow/scripts/context-pressure-tick.sh >> /tmp/context-pressure-tick-<persona>.log 2>&1 # slot-<persona>-<session8>
+   3,13,23,33,43,53 * * * * /path/to/planning-is-prompting/workflow/scripts/context-pressure-tick.sh >> ~/.lupin/logs/context-pressure-tick-fleet.log 2>&1 # slot-fleet-<hex>
    ```
 3. **Verify it fires** — read the log after the next slot time. An entry that exists and never runs
    is worse than none, because it reads as covered.
-4. **Stagger by persona** so ticks do not collide. A minute apart is enough.
+4. **Per-persona lines are retired**: the installer sweeps a leftover `slot-<persona>-` line, one per run.
 
 **This is not a gate and needs nobody's permission** — it sits inside the standing spawn/harvest
 envelope. It is a *reflex*, like pushing a provisional session topic at boot.
@@ -213,6 +212,8 @@ command in `~/.claude/settings.json`. It checks the crontab and adds what is mis
 including after `/clear`. Nobody has to remember anything.
 
 **It is driven by the ROSTER, not by whoever booted** — `~/.claude/fleet-roster.env`, the file the launcher and the arbiter's systemd drop-in already read — and it never edits or reorders a line it did not issue; the installer's docstring gives the reasons.
+
+**Through a job runner, when the host has one.** A tick run straight from cron leaves no record a jobs page can read. When Lupin's `src/scripts/cron-job.sh` is executable in its main checkout (found from `$LUPIN_ROOT` through git, so a session pinned to a seat worktree still points the line at the main checkout), a new line runs `cron-job.sh context-tick cron -- <tick>`, so every run writes the `context-tick` job summary. A runner inside `.claude/worktrees/` is refused, because the janitor deletes those trees. `CONTEXT_TICK_RUNNER` names another runner, or turns it off when set to an empty string; `--runner` and `--no-runner` do the same per run. An existing line is never rewritten. The installer reports that the line does not use the runner and says to delete it, so the next session start re-adds it.
 
 ### 🔁 THE ROSTER IS AUTHORITATIVE — reversal ruled by Rick, 2026-08-18
 
@@ -306,11 +307,13 @@ Re-sending every fire trains readers to ignore it, so the tick sends once per ov
 
 ### Fail loud, never silent
 
-Every POST prints its HTTP status; the exit codes (0 read fine, 1 sensor unreadable, 2 empty roster, 3 detected but failed to deliver) are in the script header.
+Every POST prints its HTTP status; the exit codes (0 read fine, 1 sensor unreadable, 2 empty roster, 3 detected but failed to deliver, 4 the operator lookup broke, for example a missing module) are in the script header. An operator notify that Lupin answers with `"delivered": false` counts as failed to deliver.
 
-🔴 **A failed send is not a send.** The ledger row advances only on a *delivered* persona DM, and an
-episode with no successful delivery leaves **no row at all**, so the next tick retries instead of
-counting down a suppression window on a message nobody received. This was a real bug in the first
+🔴 **A failed send is not a send.** The seat DM and the operator notify each have their own sent-state,
+and each advances only on a *delivered* send (for the notify, `"delivered": true`). A row with no
+delivered send reads as a new episode, so the next tick retries instead of counting down a
+suppression window on a message nobody received. A retried notify reuses its idempotency key and
+goes with `persist=false`, so Lupin does not store a second row for it. This was a real bug in the first
 version of the delivery code, caught by pointing the delivery POSTs at a dead port — not by a unit
 test.
 

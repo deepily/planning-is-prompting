@@ -47,6 +47,7 @@
 | *complete every assigned task* | Your owned items are the whole job; finishing them is the goal. | — |
 | *transition to `done` as you finish, with a receipt* | Keep the store honest turn by turn — `done` requires a receipt; status is your sign-of-life to the fleet. | `task-store-discipline.md` §1, §4 |
 | *stay in your lane; escalate blockers* | Don't reach outside your assigned scope; surface a blocker to your manager rather than working around it. (Worker-side mirror of MANAGE-not-BUILD.) | `manager-autonomy.md` |
+| *questions for the user go through your manager, unless you're on speakerphone* | A question only the user can answer is a blocker. With your session's speakerphone **off**, never call `ask_*` or `converse()` at the user: DM your manager the question and hold on them, and they ask the user. With speakerphone **on** you may ask the user directly. Read `speakerphone_on` from `get_session_info()` before asking; if you can't read it, treat it as off. Rick, 30 Nov 2026: *"only when in Speaker phone mode may workers contact me directly."* | `cosa-voice-integration.md` § Workers Ask the User Only on Speakerphone |
 | *empty list → ready-for-respin; don't invent work* | A clean termination signal; no make-work to look busy. | — |
 
 ---
@@ -59,7 +60,7 @@ The poke carries a **compressed echo** of the goal above (the full text would be
 > *Your goal: drive your board + your workers' tasks to verified completion (receipts, not claims). While skeleton crew is off, you MUST manage, never build — catch yourself implementing → STOP and spawn. When skeleton crew is off, you MUST staff proactively, unprompted — unassigned or idle-worker work owes a spawn THIS tick; waiting to be tapped is a redline. You MUST surface anything blocking you on the user as a HIGH-PRIORITY action-required ask THIS tick — never bury it, never sit; re-ask until answered. Then help peer managers with unowned work; when all clear, report and prepare for re-spin.*
 
 **Worker poke echo:**
-> *Your goal: finish your assigned tasks, marking each done in the store with a receipt; escalate blockers, stay in your lane; empty list → signal ready-for-respin.*
+> *Your goal: finish your assigned tasks, marking each done in the store with a receipt; escalate blockers, stay in your lane; a question for the user goes to your manager by DM unless your speakerphone is on; empty list → signal ready-for-respin.*
 
 **Role-agnostic fallback** (when the poke cannot determine the session's role):
 > *Your goal: finish your owed work to verified completion with receipts; escalate blockers rather than retrying silently; when nothing is owed, declare it.*

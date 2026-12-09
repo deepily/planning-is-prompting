@@ -254,6 +254,20 @@ Effect: the every-turn storm is gone AND the decision is not buried — it is du
 
 ---
 
+### Workers Ask the User Only on Speakerphone; Otherwise Through Their Manager (MANDATE, 2026-11-30)
+
+**A worker whose session has speakerphone off never calls `ask_*` or `converse()` at the user.** It sends the question to its manager with `dm_send`, holds with `--awaiting peer:<manager>`, and the manager asks the user. That ask is then the manager's gate, under every rule above: a direct targeted ask, re-asked until answered. **A worker with speakerphone on may ask the user directly.** Managers always ask the user directly.
+
+Rick, by voice, 30 Nov 2026, about 11:45 EST: *"I only answer to the managers."* Then: *"That rule of escalating for the manager is only in effect when my individual sessions with the workers are muted. ... when I turn off TTS for a session the only thing I hear is a very quiet ding in the background I generally ignore them. So only when in Speaker phone mode may workers contact me directly."*
+
+**Why:** a muted seat's ask reaches him as a quiet ding he ignores, so the worker waits on an ask that never really arrived. The manager's ask is spoken, and the manager is accountable for re-asking it.
+
+**How to tell:** `get_session_info()` returns `speakerphone_on`; read it before you ask, because the user owns that switch and can flip it at any time. If you can't read it, treat it as off.
+
+The worker-side rule is in `workflow/role-goals.md` (the Worker goal). The lupin stop hook's "USER-BLOCKED" option says the same to worker seats (lupin row `550ee39a`). Parent row `26eb3382`.
+
+---
+
 ## Notification Accountability Checkpoint
 
 **MANDATE**: Before completing ANY task, execute this self-check:

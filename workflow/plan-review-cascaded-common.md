@@ -70,7 +70,7 @@ Same Manager-blind-spot rationale as Step 9: the Manager-as-preparer is in "cons
 1. **Slice independence check**: each slice's "independence" claim holds; cross-slice dependencies are explicit in both directions (provider AND consumer documented)
 2. **Q-decision completeness check**: every Q has a PROPOSED stance + alternatives + recommendation; no hidden conditionals
 3. **Recon item resolvability check**: every Recon item names where the verification happens (code-write, integration test, manual recon)
-4. **Source citation check**: every requirement traces back to either the raw design doc or a pre-existing R&D doc (no "magic" requirements with no provenance)
+4. **Source and test check**: every requirement traces back to either the raw design doc or a pre-existing R&D doc (no "magic" requirements with no provenance), and has an acceptance test; a requirement that names a set of values has a test producing each one (widened 2026-11-23, Rick)
 5. **Sequencing soundness check**: recommended order respects all stated cross-slice dependencies (no cycles; no out-of-order dependencies)
 6. **Author-onboarding completeness check**: standing memory guidance applicable to the slice are listed in the §6 pre-cascade Recon checklist
 
@@ -207,7 +207,7 @@ Both tiers are REQUIRED. Step items alone are a **checklist**; section items are
 
 | Field | Value | Why it's load-bearing |
 |---|---|---|
-| `correlation_key` | `cascade-<slug>` (e.g. `cascade-eval-first`) — **identical across every item in the run** | Without it, nobody can pull the run **as a unit**. This is the single query that answers "how is the cascade going": `task_query(correlation_key="cascade-<slug>", terse=True)`. An item without it is invisible as cascade progress. |
+| `correlation_key` | `epic:cascade-<slug>` (e.g. `epic:cascade-code-health-second-repo`) — **identical across every item in the run** | Without it, nobody can pull the run **as a unit**. This is the single query that answers "how is the cascade going": `task_query(correlation_key="epic:cascade-<slug>", terse=True)` (add `status="not_approved"` while the rows still wait for approval). An item without it is invisible as cascade progress. **The `epic:` prefix is required**: the store refuses any other key at create with a 422, "is not an epic key" (measured 2026-11-29; this row said `cascade-<slug>` until then). |
 | `accountable_manager` | the Manager's persona key | A null manager is an **unchaseable item** — the arbiter has nobody to poke when it stalls. |
 | `owner_persona` | the Manager (step items); the Manager (section items — she owns pipeline motion, not the reviewers) | Keeps the cascade's owed work on one board. Reviewer/author work is tracked by the cascade's own DM/topic mechanics, not by fragmenting the ledger across five personas. |
 | `project` | the consuming project's key | Scopes the board. |
@@ -242,6 +242,10 @@ Per `decomposition_review_policy = manager_proposes_user_approves`, the manager 
 **Critical**: gates of this shape are the only user-attention costs of the cascade (other than escalations). Once approved, manager runs the pipeline autonomously and only interrupts the user via the escalation taxonomy below.
 
 If the user rejects, ask via `converse()` for redirection, revise, and re-ask.
+
+**Writing the user's ruling into the plan (Rick, 2026-11-23).** The seat that edits the plan copies the ruling from the option text the user picked, as the ask tool returned it. It never works from the manager's relay. The manager passes the ruling on as that option text, quoted, plus the ask's question. Findings travel between seats as a path plus the commit they were read at, and a verdict DM opens with its bare verdict word. Full rule: `cross-session-communication.md` §1.5.1d.
+
+**A card that rules on reusing a component names what comes with it (Rick, 2026-11-23).** When the user is asked to approve reusing a component, the card says "reusing it means inheriting its limits", and lists them, for example "it can only predict yes or no". The reviewer's check is in `plan-review-cascaded-personas.md` Persona 3.
 
 ---
 
@@ -458,6 +462,10 @@ When an inconsistency-severity finding requires re-opening upstream (per `backfl
 - **Run 4 Tiberius Tiffany-rename-pass**: Tiberius's own grep-sweep after a user-initiated linter pass caught 3 non-adjacent AC reverts the linter had silently produced — empirical anchor for the non-adjacent surface refinement (see §Multi-surface Footer-ratification Close Protocol below).
 
 **Cross-link**: Persona 2.A rubric point 14 in `plan-review-cascaded-personas.md` governs the REVISION-MECHANISM case (pattern surfaced by reviewer during cascade); this checklist governs the PRE-HANDOFF case (Author's routine self-check at Stage 0). Both are part of the same author-side discipline surface; this section is the bilateral codification.
+
+### A tool error is no answer (Rick, 2026-11-29)
+
+A seat may be about to write, or to accept, a claim that something does not exist. A tool error such as "No such file" is then no answer. It is not evidence of absence. The seat gets an answer from a call that ran, or leaves the claim out.
 
 ### Forward-sweep + downstream-confirm-the-sweep (added 2026-05-28 post-`cascade-notif-sync`)
 

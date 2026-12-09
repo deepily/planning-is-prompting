@@ -148,11 +148,14 @@ Verdicts (pick exactly one):
 
 The reuse check, per new-thing:
 1. Write the need: what the code would do, not what it would be called.
-2. If a reuse tool is installed, call it with the need and keep the
-   receipt id, the verdict and any cause.
-3. Run the tool's plain-text search on that receipt every time, adding
-   three to six identifier words you would expect existing code to use.
-   Keep its search id.
+2. If the reuse tools are installed (in Lupin: `check_exists`,
+   `record_search`, `fetch_similar`), call the lookup (`check_exists`)
+   with the need, the language, and `root` set to the target repo's
+   tree whenever you are not resident in that repo. Keep the receipt
+   id, the verdict and any cause.
+3. Run the tool's plain-text search (`record_search`) on that receipt
+   every time, adding three to six identifier words you would expect
+   existing code to use. Pass the same `root`. Keep its search id.
 4. Read the source: the top-rated candidate first, then the rest of the
    shortlist, then what the search found.
 5. Rule, and write the outcome line in the last column.
@@ -175,9 +178,46 @@ If no reuse tool is installed, or the tool refuses this repository,
 grep {{CODEBASE_ROOTS}}, read what grep finds, and write `unindexed` in
 both id positions of the outcome line.
 
+If the lookup could not check reuse at all (it answers
+`NOT_LUPIN_TREE`, `KEY_UNREADABLE` or `INDEX_STALE`, or this session
+has no reuse tools), put this line above the table, once per repository
+and status, and in a cascade DM it to the Manager as soon as you see it:
+
+REUSE NOT CHECKED :: <repo path> :: <status, or TOOLS_ABSENT> :: <cause in plain words> :: this is not "no duplicates found" :: setup: planning-is-prompting → workflow/code-health-onboarding.md
+
 DO NOT fix anything yet. Deliver the table. Wait for my confirmation.
 After I review, I'll tell you which findings to apply.
 ```
+
+**The reuse tools and their order**: the tools are Lupin's reuse search, exposed as MCP tools: `check_exists` (the lookup; sends the need, returns a receipt id, a verdict and a shortlist), `record_search` (the plain-text search on that receipt; returns a search id) and `fetch_similar` (what an existing or newly written symbol resembles; use it on each new definition in a diff). Every seat that runs a reuse check follows the same order, and a document that tells a seat to check for reuse names these tools and points here:
+
+1. `check_exists( need, language, root )`: the need in your own words, `language` (`py`, `ts`, `dart` or `all`; there is no default), and `root` set to the target repo's tree **whenever the seat is not resident in that repo**. Without `root` the tool searches the repo your session runs in and answers about the wrong code. Keep the `receipt_id`.
+2. `record_search( receipt_id, extra_terms, root )`: every time, with three to six identifier words you would expect existing code to use. Keep the `search_id`.
+3. Read the source of every shortlisted and nearest candidate. A score is not a reading.
+4. Write the `REUSE-OUTCOME` line below, citing the receipt and the search id. For a definition already written, `fetch_similar( entry, language, root )` is the lookup, and it also returns a receipt.
+
+A seat that skips the tools has not run the check, whatever its grep found: in the cascade-opl-remediation review the Stage 1 seat used them only after the manager told it to, and then cited three receipts and three search ids. Where the tools are not installed, or refuse the repository, the fallback below applies.
+
+**When the lookup could not check reuse**: some failures mean the repository or the seat is not set up for the lookup, so no comparison against existing code was made. Whoever asked for the review has to hear that, because an empty shortlist from such a call otherwise reads as a clean result. Take the status from the tool's own answer: `causes` on `check_exists` and `fetch_similar`, `error` on `record_search`.
+
+| Status | Say it in these words |
+| --- | --- |
+| `NOT_LUPIN_TREE` | the reuse tools do not cover this repository: it is not registered or has no built index. Check `root` first, because a wrong path gives the same answer |
+| `KEY_UNREADABLE` | the reuse tools cannot read the model key, so no candidate was judged |
+| `INDEX_STALE` | the index could not be built or brought up to date, so nothing was compared |
+| `TOOLS_ABSENT` (our word; no tool says it) | this session has no reuse tools |
+
+1. **Write the notice**, once per repository and status. It starts the pre-pass table or the section's review, and never replaces the outcome lines:
+
+   ```text
+   REUSE NOT CHECKED :: <repo path> :: <status> :: <cause in plain words> :: this is not "no duplicates found" :: setup: planning-is-prompting → workflow/code-health-onboarding.md
+   ```
+
+2. **Get it to whoever requested the review.** In a cascade the seat DMs it to the Manager, who passes it on (`plan-review-cascaded.md` §6.6). In a single-session review it goes at the top of the report.
+3. **Still check by hand.** Grep, read what grep finds, and write the outcome line. A position the tool gave no id for holds `unindexed`; with `NOT_LUPIN_TREE` or `TOOLS_ABSENT` both do. With `KEY_UNREADABLE`, `record_search` still runs: cite both ids.
+4. **Never write that no duplicates were found.** Write what was searched by hand and that the reuse lookup did not run.
+
+A repository the tools do cover gets none of this: no notice, and the order above as written. The other causes (`CALL_FAILED`, `BUDGET_SPENT`, `NO_MATCH` and the rest) are ordinary uncertain answers, handled by "Reading the answer" in the prompt. `LANGUAGE_REQUIRED` and `BAD_SEARCH_KEY` are mistakes in the call: fix it and call again.
 
 **The outcome line**: every check ends in one line that ties the lookup to what the plan decided. A script can read it, so outcomes can be counted later.
 
@@ -189,6 +229,21 @@ REUSE-OUTCOME <receipt id> :: <search id> :: REUSED <symbol> | EXTENDED <symbol>
 - `WROTE_NEW` takes any text that does not contain ` :: `. There is no fixed list of reasons.
 - Where the tool sends nothing for a definition it refuses, the receipt position holds `excluded`. Where the code is outside the tool's index or repository, both id positions hold `unindexed`, and the reviewer challenges the line.
 - A receipt with no outcome line is a lookup nobody acted on.
+
+**The exact grammar, where lupin's checker is the authority**: the template above is a shape, not the grammar. A repository that installs a checker is held to the checker's patterns. Lupin's are `STEP_PATTERN` and `OUTCOME_RE` in `lupin_mcp/reuse_outcome.py` and `RULING_RE` in `lupin_mcp/reuse_exit_gate.py`; when this text and those files disagree, the files win.
+
+- **Receipt**: 16 lowercase hex characters, or `excluded`, or `unindexed`. **Search id**: `rs-` and 10 lowercase hex characters, or `unindexed`.
+- **`REUSED` and `EXTENDED` take exactly one bare symbol** (no whitespace, and not a `::` token). Any reason text after the symbol makes the line fail. Put the reason in the ruling line.
+- **`WROTE_NEW` takes the difference as free text** that does not contain ` :: `.
+- **Step**: the plan path (no whitespace, no `#`), then `#`, then a section number, a dash and the step id (`#3-1`, `#12.3-D1`), or `diff` for a task row that has no plan. `#1` is refused.
+- **Each receipt also needs a ruling line** in the review document: `RULING <id> :: DUPLICATE | EXTEND <symbol> | DISTINCT <text> :: reuse-receipt: <receipt> :: search: <search id>`. `<id>` is the id of the definition being ruled on, and the `:: search:` tail is optional. The ruling kind pairs with the outcome kind: `DUPLICATE` with `REUSED`, `EXTEND` with `EXTENDED`, `DISTINCT` with `WROTE_NEW`. A line that starts with `RULING` and does not match is refused, the same as a bad outcome line. A `SEARCHED` line (`SEARCHED_RE` in the same file) records a search that found no match or one judged candidate.
+
+One worked pair (ids are made up; a real line cites ids from the tool's call log):
+
+```text
+REUSE-OUTCOME 0123456789abcdef :: rs-0123456789 :: EXTENDED cosa.repo.symindex.spec.IndexSpec :: src/rnd/example/plan.md#6-C5
+RULING cosa.repo.new_thing.NewThing :: EXTEND cosa.repo.symindex.spec.IndexSpec :: reuse-receipt: 0123456789abcdef :: search: rs-0123456789
+```
 
 **When the check is required**: the outcome lines are required from the day this text lands; an installed checker adds refusal, not the requirement. Where the repository installs a reuse tool and an outcome checker, every planning and coding decision goes through the check. The checker refuses a line that starts with `REUSE-OUTCOME` and does not match the format. It refuses a line whose receipt or search id is not in the tool's call log, with two exceptions. `excluded` passes when the log holds the matching refused call. `unindexed` passes the checker, because the log holds nothing to check it against, and the reviewer challenges it instead. A decision with no outcome line is refused. Where no checker is installed, write the lines anyway.
 
@@ -356,8 +411,10 @@ Specifically flag:
   reframed as an AI assertion or an explicitly justified HUMAN step
 - Any "Expected:" / "Confirm:" clause that reads like a user checklist
   rather than an AI assertion with a specific pass/fail criterion
-- Any verification step the AI couldn't actually execute (requires GPU,
-  requires a UI click, requires privileged access) — flag these even if
+- Any verification step the AI couldn't actually execute (requires a UI click,
+  requires privileged access); also flag any step that needs a free GPU, because no test or
+  job touches a GPU (`testing-baseline.md` § no test or job touches a GPU), so the step must go
+  through the model service instead — flag these even if
   tagged EXECUTOR: AI, because the tag is a lie if execution is impossible
 - Any place where sign-off is punted to the user without first requiring
   the AI to produce and report evidence

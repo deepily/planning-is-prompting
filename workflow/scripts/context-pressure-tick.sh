@@ -32,8 +32,16 @@
 #     response listing nobody is indistinguishable from a healthy fleet, and it is the same shape
 #     as the roll-up's "zero is a claim, not a default" rule (workflow/loc-delta-global.md §4.2).
 #     Zero personas on a fleet that certainly has sessions is a broken sensor, not a quiet day.
+#   - EXCEPT when tmux confirms no Claude seat (`cc-*`) is live: then zero is the truth, the tick
+#     prints "fleet empty" and exits 0. Measured 2026-12-01: after lights-out the fleet really was
+#     empty, and the tick exited 2 six times in a row (23:49 to 09:59) until seats started at 10:00.
+#     The corroboration is independent of the sensor; if tmux cannot be asked, exit 2 still stands.
 #   - exit 3 when somebody WAS over budget and at least one delivery failed — detection succeeded
-#     and the alarm did not arrive, which is a different fact from either 0 or 1.
+#     and the alarm did not arrive, which is a different fact from either 0 or 1. An operator notify
+#     answered 200 with "delivered": false counts as failed (row 8d25f282): nobody received it.
+#   - exit 4 when looking up the operator to notify failed for a reason other than "not configured"
+#     — a missing module, a bug — and the cause is printed. DMs still go out first (row 8d25f282:
+#     a missing `requests` once read as "no target user" and hid why the VM's warnings never arrived).
 set -uo pipefail
 
 # EXPORT, not just assign (Mr Radio, 2026-08-13). read_api_key() resolves the key file from
@@ -51,6 +59,7 @@ export LUPIN_ROOT="${LUPIN_ROOT:-/mnt/DATA01/include/www.deepily.ai/projects/lup
 export TICK_SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 export CONTEXT_TICK_TARGET_BRANCH="${CONTEXT_TICK_TARGET_BRANCH:-wip-v0.2.1-2026.08.29-cjflow-v2-followup}"
 export API_BASE="${CONTEXT_TICK_API_BASE:-http://localhost:7999}"
+export CONTEXT_TICK_TMUX_BIN="${CONTEXT_TICK_TMUX_BIN:-tmux}"      # test seam for the empty-fleet check
 SENSOR_URL="${CONTEXT_PRESSURE_URL:-$API_BASE/api/arbiter/context-pressure}"
 
 # Delivery knobs — all exported for the same reason LUPIN_ROOT is (the heredoc is another process).
@@ -150,9 +159,37 @@ over     = []
 
 # ZERO IS A CLAIM, NOT A DEFAULT. A 200 carrying an empty roster renders identically to a healthy
 # fleet -- "all within budget" over a list of nobody. Exit loudly and distinctly instead.
+def live_seat_count():
+    """
+    Count live Claude seats (tmux sessions named cc-*), independently of the sensor.
+
+    Ensures:
+        - returns 0 when tmux lists no cc-* session, or says no server is listening: "no server
+          running" (a stale socket), or "error connecting to ... (No such file or directory)"
+          (no socket file at all -- the answer on a freshly booted test VM, measured 2026-12-05)
+        - returns the count of cc-* sessions otherwise
+        - returns None when tmux could not be asked: "I could not look" is never zero
+    """
+    try:
+        r = subprocess.run( [ os.environ[ "CONTEXT_TICK_TMUX_BIN" ], "ls", "-F", "#{session_name}" ],
+                            capture_output=True, text=True, timeout=10 )
+    except Exception:                                      # noqa: BLE001 - None is the answer
+        return None
+    if r.returncode != 0:
+        no_server = ( "no server running" in r.stderr
+                      or ( "error connecting to" in r.stderr and "(No such file or directory)" in r.stderr ) )
+        return 0 if no_server else None                    # any other refusal (e.g. permission) is "could not look"
+    return sum( 1 for name in r.stdout.split() if name.startswith( "cc-" ) )
+
 if not personas:
+    seats = live_seat_count()
+    if seats == 0:
+        print( f"[{stamp}] fleet empty: the sensor lists no personas and tmux confirms no live "
+               "seat, so there is nothing to watch." )
+        sys.exit( 0 )
     print( "TICK ERROR: the sensor answered, and listed ZERO personas. That is a broken sensor, "
-           "not a quiet fleet — a roster of nobody reads exactly like a fleet with nothing wrong.",
+           "not a quiet fleet — a roster of nobody reads exactly like a fleet with nothing wrong. "
+           f"Live tmux seats: {'unknown, tmux could not be asked' if seats is None else seats}.",
            file=sys.stderr )
     sys.exit( 2 )
 
@@ -166,7 +203,7 @@ def resolve_manager( tmux_session, roster ):
     radio" — but nothing enforces that name after the spawn, a manager can be re-spun while the
     name it stamped lives on, and a renamed or hand-made session can wear any shape it likes. Do
     not read a resolved manager here as authoritative provenance. The spawn manifests
-    (~/.claude/sessions/spawned-<manager-session-id>.json) are the closer thing to a record, and
+    (~/.claude/lupin-sessions/spawned-<manager-session-id>.json) are the closer thing to a record, and
     they key on the manager's SESSION id, which the sensor does not report — that is the gap that
     keeps this function a heuristic.
 
@@ -254,6 +291,15 @@ for seat in seats:
 if blind:
     print( f"  (not judgeable this tick, null reading: {', '.join( blind )} — printed, not delivered on)" )
 
+# UNRESOLVED IS SAID OUT LOUD, EVERY TICK (row 899e9333). One shared tick watches the whole fleet, so a
+# seat with no inferable manager (a hand-started `cc-tmux-session-<hash>` seat, or a manager's own seat)
+# is not "someone else's worker" — it gets the seat DM and the operator notify, and NO manager DM. Listing
+# them here means the gap is visible on a quiet day, not first discovered on the day one goes over budget.
+unresolved = [ s_[ "label" ] for s_ in seats
+               if resolve_manager( s_[ "row" ].get( "tmux_session" ), personas ) is None ]
+if unresolved:
+    print( f"  (manager unresolved, so an alarm reaches the seat and the operator only: {', '.join( unresolved )})" )
+
 # SAY OUT LOUD HOW MANY SEATS THIS READING DOES NOT COVER, so "all within budget" can never quietly
 # mean "all the ones I could see" (María, 2026-08-17).
 #
@@ -310,7 +356,13 @@ def post_json( path, payload ):
         return 0, str( e )
 
 def post_query( path, params ):
-    """POST with query params (the /api/notify contract); same never-raises return shape."""
+    """
+    POST with query params (the /api/notify contract); same never-raises return shape.
+
+    Ensures:
+        - the body comes back WHOLE, not cut at 400 characters: the caller parses it as JSON to read
+          `delivered`, and a cut reply would not parse (callers truncate when they print)
+    """
     req = urllib.request.Request(
         f"{API_BASE}{path}?{urllib.parse.urlencode( params )}",
         data    = b"",
@@ -319,11 +371,34 @@ def post_query( path, params ):
     )
     try:
         with urllib.request.urlopen( req, timeout=30 ) as r:
-            return r.status, r.read().decode()[ :400 ]
+            return r.status, r.read().decode()
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode()[ :400 ]
     except Exception as e:
         return 0, str( e )
+
+def notify_delivered( status, body ):
+    """
+    Did /api/notify put the warning in front of the operator?
+
+    A 200 is NOT delivery (row 8d25f282). Lupin's /api/notify answers 200 with "delivered": false and
+    status "user_not_available" when the operator has no connected client; the row is stored for the
+    record and nobody reads it (lupin src/cosa/rest/routers/notifications.py, the user_not_available
+    reply). Counting that as sent suppressed the resend for an hour on a message nobody saw.
+
+    Requires:
+        - status is the HTTP status, body the reply text
+
+    Ensures:
+        - returns True only for HTTP 200 whose JSON body has "delivered" exactly true
+        - returns False for any other status, a body that is not JSON, or a missing/false "delivered"
+    """
+    if status != 200: return False
+    try:
+        reply = json.loads( body )
+    except ValueError:
+        return False
+    return isinstance( reply, dict ) and reply.get( "delivered" ) is True
 
 def dm( recipient, body, session_id=None ):
     """
@@ -376,10 +451,11 @@ def should_send( row, pct, now ):
       3. QUIET INTERVAL — CONTEXT_TICK_RESEND_MINUTES have passed since the last send (default 60).
          Sitting over budget for an hour with nobody acting is itself the news.
 
-    An episode ENDS when the persona drops off the over-budget list; the ledger row is pruned, so
-    the next crossing is a fresh episode and sends again under rule 1.
+    An episode ENDS when a tick reads the seat as not over budget, or no longer lists it;
+    prune_recovered drops the ledger row, so the next crossing is a fresh episode and sends again
+    under rule 1. A null reading ends nothing.
     """
-    if row is None:
+    if row is None or not row.get( "last_sent_ts" ):
         return True, "new episode"
     last_band = band_of( row.get( "last_sent_pct" ) )
     this_band = band_of( pct )
@@ -393,23 +469,65 @@ def should_send( row, pct, now ):
         return True, f"still over budget {elapsed_min:.0f} minutes after the last send"
     return False, f"already sent {elapsed_min:.0f} minutes ago, same band — not re-sending"
 
+def prune_recovered( ledger ):
+    """
+    End the warning episode of every seat that has recovered (row f0f8d3de).
+
+    Runs on every delivering tick, including one with nobody over budget: that is the tick on which
+    the last seat usually recovers.
+
+    Requires:
+        - ledger is the send ledger's dict, keyed by seat key (a persona name, or session:<id8>)
+        - seats holds every seat the sensor reported this tick
+
+    Ensures:
+        - keeps the row of a seat that is over budget, or whose reading is null this tick ("I could
+          not look" is not a recovery)
+        - drops every other row, including a seat the sensor no longer lists
+        - returns the dropped keys
+    """
+    keep = { s[ "key" ] for s in seats
+             if s[ "row" ].get( "status" ) == "over_budget"
+             or s[ "row" ].get( "consumption_pct_of_window" ) is None }
+    gone = [ k for k in ledger if k not in keep ]
+    for k in gone:
+        ledger.pop( k )
+    return gone
+
 def notify_target():
-    """The human this alarm routes to. No target is a delivery failure, not a silent skip."""
+    """
+    The human this alarm routes to. No target is a delivery failure, not a silent skip.
+
+    Ensures:
+        - returns LUPIN_DEV_EMAIL when set, else the config's global_notification_recipient
+        - returns None when the operator is simply not configured: get_api_config's documented
+          failures, FileNotFoundError (no ~/.lupin/config) and ValueError (no such environment)
+    Raises:
+        - anything else, unchanged — an ImportError or a bug is NOT "no target user" (row 8d25f282:
+          cron's python3 lacked `requests`, and the old catch-all reported that as a missing user)
+    """
     target = os.getenv( "LUPIN_DEV_EMAIL" )
     if target:
         return target
+    from cosa.utils.config_loader import get_api_config
     try:
-        from cosa.utils.config_loader import get_api_config
         return get_api_config( os.getenv( "LUPIN_ENV", "local" ) ).get( "global_notification_recipient" )
-    except Exception:
+    except ( FileNotFoundError, ValueError ) as e:
+        print( f"    (no operator configured for the notify: {type( e ).__name__}: {e})", file=sys.stderr )
         return None
 
-failures = 0
+failures     = 0
+target_error = None          # an unexpected notify_target() failure: reported, and the tick exits 4
 
 over_labels = [ s[ "label" ] for s in over ]
 
 if not over:
     print( "all within budget" + ( f" (of the {len(seats) - unjudgeable} seat(s) this tick could judge)" if unjudgeable else "" ) )
+    # DELIVER=0 stays read-only. The ledger is written only when a row was dropped.
+    if DELIVER:
+        state = load_state()
+        if prune_recovered( state.setdefault( "personas", {} ) ):
+            save_state( state )
 elif not DELIVER:
     print( f"OVER BUDGET: {', '.join( over_labels )} — delivery disabled (CONTEXT_TICK_DELIVER=0), printed only." )
 else:
@@ -418,12 +536,23 @@ else:
     ledger = state.setdefault( "personas", {} )
     now    = datetime.datetime.now().astimezone()
 
-    # Prune seats no longer over budget: their episode is over, and the next crossing must send
-    # fresh rather than being suppressed by a stale row. Keyed by the seat key (a persona name, or
-    # session:<id8> for a nameless seat), so the two kinds cannot collide in the ledger.
-    live_keys = { s[ "key" ] for s in over }
-    for gone in [ k for k in ledger if k not in live_keys ]:
-        ledger.pop( gone )
+    # A recovered seat's episode is over, and the next crossing must send fresh rather than being
+    # suppressed by a stale row.
+    prune_recovered( ledger )
+
+    # Looked up ONCE, before any send. An expected "not configured" is None and fails each notify; an
+    # unexpected failure (a missing module) is kept, the DMs still go out, and the tick exits 4 naming it.
+    try:
+        target = notify_target()
+    except Exception as e:                                 # noqa: BLE001 - reported below, exits 4
+        target       = None
+        target_error = f"{type( e ).__name__}: {e}"
+        print( f"TICK ERROR: could not look up the operator to notify — {target_error}", file=sys.stderr )
+
+    def notify_view( entry ):
+        """The operator notify's own sent-state, in should_send's shape; None when never delivered."""
+        if not entry or not entry.get( "notify_last_sent_ts" ): return None
+        return { "last_sent_ts": entry[ "notify_last_sent_ts" ], "last_sent_pct": entry.get( "notify_last_sent_pct" ) }
 
     for seat in over:
         name      = seat[ "label" ]
@@ -432,11 +561,18 @@ else:
         pct       = row.get( "consumption_pct_of_window" )
         shown     = "n/a" if pct is None else f"{pct:.1f}%"
         manager   = resolve_manager( row.get( "tmux_session" ), personas )
-        send, why = should_send( ledger.get( key ), pct, now )
-        if not send:
+        # TWO SENT-STATES, ONE PER AUDIENCE (row 8d25f282). The seat DM and the operator notify are
+        # judged separately, so an operator with no client gets the notify retried next tick without
+        # re-DMing a seat that already has its warning.
+        send_dm,  why   = should_send( ledger.get( key ), pct, now )
+        send_ntf, why_n = should_send( notify_view( ledger.get( key ) ), pct, now )
+        if not send_dm and not send_ntf:
             print( f"  {name}: {why}" )
             continue
-        print( f"  {name}: delivering ({why})" )
+        print( f"  {name}: delivering (seat DM: {why if send_dm else 'not due — ' + why}; "
+               f"operator notify: {why_n if send_ntf else 'not due — ' + why_n})" )
+        worker_delivered = False
+        notify_ok        = False
 
         # THE REMEDY MUST BE ONE THIS SEAT CAN PERFORM (row 306f3a7d). Two defects lived in the
         # single body this used to send. (1) It said a seat cannot re-spin itself — false since
@@ -470,49 +606,67 @@ else:
         )
         # A NAMELESS SEAT IS STILL REACHABLE — BY ID. Skipping it would leave the one seat with no
         # watcher as the one seat with no warning either.
-        status, detail   = dm( seat[ "to_persona" ], body_worker, session_id=seat[ "to_session" ] )
-        worker_delivered = status == 201
-        if worker_delivered:
-            print( f"    DM to {name}: delivered (HTTP 201) {detail[ :160 ]}" )
-        else:
-            failures += 1
-            print( f"    DELIVERY FAILED — DM to {name}: HTTP {status} {detail}", file=sys.stderr )
-
-        if has_manager:
-            body_mgr = (
-                f"{BANNER}"
-                f"{name} is over context budget at {shown}. They can re-spin themselves (self_respin, "
-                f"same seat), and you can re-spin them — but you are the only one who CAN re-spin them, "
-                f"so if they do not act it falls to you: DM them 'prepare for re-spin', wait for the ack, then "
-                + ( f"dismiss_sessions( write_memento=True, respin_personas=['{name}'] ) and spawn from "
-                    f"the memento. Omit respin_personas and their open rows land silently on your board. "
-                    if seat[ "to_persona" ] else
-                    f"reap the seat by session id ({seat[ 'to_session' ]}) with write_memento=True and "
-                    f"spawn a replacement. ⚠️ This seat has NO PERSONA, so respin_personas cannot name it "
-                    f"— check by hand that its open rows do not land silently on your board. " )
-                +
-                f"(You were inferred as their manager from the tmux name {row.get( 'tmux_session' )} "
-                f"— if that seat is not yours, say so and ignore this.)"
-            )
-            m_status, m_detail = dm( manager, body_mgr )
-            if m_status == 201:
-                print( f"    DM to manager {manager}: delivered (HTTP 201) {m_detail[ :160 ]}" )
+        if send_dm:
+            status, detail   = dm( seat[ "to_persona" ], body_worker, session_id=seat[ "to_session" ] )
+            worker_delivered = status == 201
+            if worker_delivered:
+                print( f"    DM to {name}: delivered (HTTP 201) {detail[ :160 ]}" )
             else:
                 failures += 1
-                print( f"    DELIVERY FAILED — DM to manager {manager}: HTTP {m_status} {m_detail}",
-                       file=sys.stderr )
-        else:
-            # Not a guess and not a silence: say which seat had no manager encoded in its name.
-            print( f"    manager UNRESOLVED for {name} (tmux={row.get( 'tmux_session' )}) — "
-                   f"no manager DM sent; a hand-started seat has no spawn lineage in its name." )
+                print( f"    DELIVERY FAILED — DM to {name}: HTTP {status} {detail}", file=sys.stderr )
 
-        target = notify_target()
-        if not target:
+            if has_manager:
+                body_mgr = (
+                    f"{BANNER}"
+                    f"{name} is over context budget at {shown}. They can re-spin themselves (self_respin, "
+                    f"same seat), and you can re-spin them — but you are the only one who CAN re-spin them, "
+                    f"so if they do not act it falls to you: DM them 'prepare for re-spin', wait for the ack, then "
+                    + ( f"dismiss_sessions( write_memento=True, respin_personas=['{name}'] ) and spawn from "
+                        f"the memento. Omit respin_personas and their open rows land silently on your board. "
+                        if seat[ "to_persona" ] else
+                        f"reap the seat by session id ({seat[ 'to_session' ]}) with write_memento=True and "
+                        f"spawn a replacement. ⚠️ This seat has NO PERSONA, so respin_personas cannot name it "
+                        f"— check by hand that its open rows do not land silently on your board. " )
+                    +
+                    f"(You were inferred as their manager from the tmux name {row.get( 'tmux_session' )} "
+                    f"— if that seat is not yours, say so and ignore this.)"
+                )
+                m_status, m_detail = dm( manager, body_mgr )
+                if m_status == 201:
+                    print( f"    DM to manager {manager}: delivered (HTTP 201) {m_detail[ :160 ]}" )
+                else:
+                    failures += 1
+                    print( f"    DELIVERY FAILED — DM to manager {manager}: HTTP {m_status} {m_detail}",
+                           file=sys.stderr )
+            else:
+                # Not a guess and not a silence: say which seat had no manager encoded in its name.
+                print( f"    manager UNRESOLVED for {name} (tmux={row.get( 'tmux_session' )}) — "
+                       f"no manager DM sent; a hand-started seat has no spawn lineage in its name." )
+
+        # ONE KEY PER SEAT, EPISODE, BAND AND DELIVERED SEND (Sam's review of 93ed899). A retry of an
+        # undelivered notify reuses its key and goes with persist=false, so Lupin stores no second row
+        # for it. The key alone would not do that: Lupin's idempotency cache lives 60 seconds
+        # (notifications.py:143), and the next tick is ten minutes away. persist=false skips only the
+        # stored row; delivery is evaluated again (notifications.py:1093, bug e1bbe011).
+        prior      = ledger.get( key ) or {}
+        episode    = prior.get( "episode_started" ) or now.isoformat()
+        idem_key   = str( uuid.uuid5( uuid.NAMESPACE_URL,
+                                      f"context-tick|{key}|{episode}|{band_of( pct )}|{prior.get( 'notify_sends', 0 )}" ) )
+        is_retry   = prior.get( "notify_pending_key" ) == idem_key
+        posted_key = None
+
+        if not send_ntf:
+            pass
+        elif target_error:
+            failures += 1
+            print( f"    DELIVERY FAILED — notify to the operator: the lookup failed ({target_error})",
+                   file=sys.stderr )
+        elif not target:
             failures += 1
             print( "    DELIVERY FAILED — notify to the operator: no target user "
                    "(set LUPIN_DEV_EMAIL or global_notification_recipient)", file=sys.stderr )
         else:
-            n_status, n_detail = post_query( "/api/notify", {
+            n_params = {
                 "message"         : ( f"DRILL, not a real alarm: test fire of the context tick against {name}."
                                       if DRILL else
                                       f"{name} is over context budget at {shown} — needs a re-spin." ),
@@ -525,43 +679,56 @@ else:
                     f"**{name} — {shown} of window, ceiling 50%**  \n"
                     f"manager: {manager or 'unresolved (hand-started seat)'} (inferred from the tmux name)  \n"
                     f"tmux: {row.get( 'tmux_session' )}  \n"
-                    f"trigger: {why}  \n\n"
+                    f"trigger: {why_n}  \n\n"
                     f"DMed the persona and their manager. Only the spawning manager can re-spin the seat.  \n"
                     f"[Open: manager-context-monitoring.md](/app/docs?path=planning-is-prompting/workflow/manager-context-monitoring.md)"
                 ),
-                "idempotency_key" : str( uuid.uuid4() ),
-            } )
-            if n_status == 200:
-                print( f"    notify to {target}: delivered (HTTP 200)" )
+                "idempotency_key" : idem_key,
+            }
+            if is_retry: n_params[ "persist" ] = "false"
+            n_status, n_detail = post_query( "/api/notify", n_params )
+            # Only a 200 means Lupin stored the row. A transport failure (status 0) or an error status
+            # stored nothing, so its retry must be stored, not sent with persist=false (María, 0776327).
+            posted_key         = idem_key if n_status == 200 else None
+            notify_ok          = notify_delivered( n_status, n_detail )
+            if notify_ok:
+                print( f"    notify to {target}: delivered (HTTP 200, delivered: true)" )
             else:
                 failures += 1
-                print( f"    DELIVERY FAILED — notify to {target}: HTTP {n_status} {n_detail}",
-                       file=sys.stderr )
+                print( f"    DELIVERY FAILED — notify to {target}: HTTP {n_status}, not delivered, "
+                       f"retrying next tick: {n_detail[ :400 ]}", file=sys.stderr )
 
         # A FAILED SEND IS NOT A SEND. Only a delivered persona DM advances `last_sent_ts` — if the
         # ledger recorded the attempt regardless, the quiet-interval rule would suppress the next
         # hour of ticks on the strength of a message nobody received, which is the exact defect
         # this whole change exists to kill. Measured on the fail-loud drill (2026-08-17): with the
         # attempt recorded, three refused POSTs still wrote last_sent_ts and the alarm went quiet.
-        prior = ledger.get( key ) or {}
         entry = {
-            "episode_started"   : prior.get( "episode_started" ) or now.isoformat(),
-            "last_sent_ts"      : now.isoformat() if worker_delivered else prior.get( "last_sent_ts" ),
-            "last_sent_pct"     : pct            if worker_delivered else prior.get( "last_sent_pct" ),
-            "sends"             : prior.get( "sends", 0 ) + ( 1 if worker_delivered else 0 ),
-            "last_attempt_ts"   : now.isoformat(),
-            "last_attempt_ok"   : worker_delivered,
+            "episode_started"      : episode,
+            "last_sent_ts"         : now.isoformat() if worker_delivered else prior.get( "last_sent_ts" ),
+            "last_sent_pct"        : pct            if worker_delivered else prior.get( "last_sent_pct" ),
+            "sends"                : prior.get( "sends", 0 ) + ( 1 if worker_delivered else 0 ),
+            "last_attempt_ts"      : now.isoformat() if send_dm else prior.get( "last_attempt_ts" ),
+            "last_attempt_ok"      : worker_delivered if send_dm else prior.get( "last_attempt_ok" ),
+            # The operator notify's own sent-state: advanced ONLY on "delivered": true (row 8d25f282).
+            "notify_last_sent_ts"  : now.isoformat() if notify_ok else prior.get( "notify_last_sent_ts" ),
+            "notify_last_sent_pct" : pct            if notify_ok else prior.get( "notify_last_sent_pct" ),
+            "notify_sends"         : prior.get( "notify_sends", 0 ) + ( 1 if notify_ok else 0 ),
+            # The key of a notify Lupin stored but did not deliver; its retry goes with persist=false.
+            "notify_pending_key"   : None if notify_ok else ( posted_key or prior.get( "notify_pending_key" ) ),
         }
-        # No successful send yet in this episode → no ledger row at all, so the next tick treats it
-        # as a new episode and tries again rather than counting down a suppression window.
-        if entry[ "last_sent_ts" ] is None:
-            ledger.pop( key, None )
-        else:
-            entry[ "label" ] = name          # a session:<id8> key is unreadable on its own
-            ledger[ key ]    = entry
+        # The row is kept even when nothing was delivered, so the episode start, and the notify key
+        # that depends on it, hold steady across retries. A row with no delivered send still sends
+        # on the next tick: should_send reads a missing last_sent_ts as a new episode.
+        entry[ "label" ] = name              # a session:<id8> key is unreadable on its own
+        ledger[ key ]    = entry
 
     save_state( state )
 
+if target_error:
+    print( f"TICK ERROR: the operator lookup failed — {target_error}. This is a broken install, not a "
+           f"missing user; fix it and the next tick notifies.", file=sys.stderr )
+    sys.exit( 4 )
 if failures:
     print( f"TICK ERROR: {failures} delivery(ies) failed — the fleet was NOT told. "
            f"Detection worked; the alarm did not arrive.", file=sys.stderr )

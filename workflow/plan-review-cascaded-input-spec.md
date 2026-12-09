@@ -90,6 +90,12 @@ This is §2a restated as a planner-facing checklist. Tick each off before submit
 
 **Soft, not hard**: the cascade will run with uneven sections. This is a throughput optimization, not a gate.
 
+### Phase headings for the stub import (Rick, 2026-11-29)
+
+The plan carries one markdown heading for each phase in its stub manifest, in a form the importer reads: `## Phase 3 …`, or `## 5. Phase 2: …` with the plan's section number in front.
+
+The importer compares the ids in those headings with the manifest's, and refuses a plan with no such heading. Which headings count is defined in `workflow/plan-stub-manifest.md`.
+
 ---
 
 ## §4 Validation gate — Step 0 light-review 6-criterion rubric
@@ -103,13 +109,21 @@ After the planner submits a plan to the cascade, the **Step 0 light-review** run
 | 1 | **Slice independence check** | Each slice's "independence" claim holds; cross-slice dependencies are explicit in both directions | Property 2 |
 | 2 | **Q-decision completeness check** | Every Q has a PROPOSED stance + alternatives + recommendation; no hidden conditionals | (§2b — Manager) |
 | 3 | **Recon item resolvability check** | Every Recon item names where the verification happens (code-write, integration test, manual recon). **PG-5 caveat**: mandates have scope-applicability verified against the design's actual code location | (§2b — Manager, with PG-5 lesson) |
-| 4 | **Source citation check** | Every requirement traces back to either the raw design doc or a pre-existing R&D doc (no "magic" requirements without provenance) | Planner discipline |
+| 4 | **Source and test check** | Every requirement traces back to either the raw design doc or a pre-existing R&D doc (no "magic" requirements without provenance), and has an acceptance test; a requirement that names a set of values has a test producing each one (widened 2026-11-23, Rick) | Planner discipline |
 | 5 | **Sequencing soundness check** | Recommended order respects all stated cross-slice dependencies (no cycles; no out-of-order dependencies) | Property 3 |
 | 6 | **Author-onboarding completeness check** | Standing memory guidance applicable to the slice is listed in the §6 pre-cascade Recon checklist | (§2b — Manager) |
 
 **Output**: thumbs-up OR list of specific Step 0 gaps. Posted as `kind: "step_0_light_review"` to the cascade's parent topic.
 
 **Cost**: ~15-20 min reviewer-time.
+
+### §4.1 The user rules each data type's scope first (Rick, 2026-11-23)
+
+When the plan handles user answers or other data, Step 0 also lists every kind of answer or data the producing code emits. For answers that means each answer type, each option, and any free text attached to an option. The Manager asks the user to rule each one in or out of scope, with one ask, before Section A is reviewed. The ruling goes into the plan as the option text the user picked.
+
+**Why:** on 23 Nov Rick ruled open-ended answers fully in before any section was reviewed. Made later, that ruling would have reopened four reviewed sections. Both plans had left open-ended answers out because no one listed them (`src/rnd/2026.11.23-answer-signal-lost-between-documents/`).
+
+**Not yet a rule:** the full signal-census and inheritance tables from that trace. Whether they find gaps without the trace's help is untested; a blind test is planned for the next cascade that handles answers or data.
 
 ---
 

@@ -17,6 +17,10 @@ read), NOT by the persona of whoever booted. Two consequences, both deliberate:
   - it does not race persona allocation — at SessionStart this session's own persona may not be
     assigned yet, and a hook that reads a half-written bridge would install the wrong seat's line.
 
+ONE SHARED LINE (row 899e9333, 2026-11-07). The tick checks the whole fleet and delivers to each over-budget
+seat and its inferred manager, so it installs ONE line tagged `slot-fleet-<hex>`, not one per manager. Old
+per-persona lines are orphans and are swept one per run.
+
 WHAT IT WILL NOT DO. It never edits or reorders a line: a manager already carrying a tick keeps the
 exact line they have, suffix and all. A line it does not recognize as its own is not touched under
 any circumstances.
@@ -73,9 +77,17 @@ from crontab_lock import crontab_lock, CrontabLockTimeout   # noqa: E402
 
 DEFAULT_ROSTER   = Path.home() / ".claude" / "fleet-roster.env"
 DEFAULT_TICK     = Path( __file__ ).resolve().parent / "context-pressure-tick.sh"
-DEFAULT_LOG_DIR  = Path( os.environ.get( "TMPDIR", "/tmp" ) ) / f"claude-{os.getuid()}"
+# NOT /tmp (row be2b506d). A reboot clears /tmp, and cron's `>>` recreates a missing file but not a
+# missing folder, so the shell fails the redirect and never starts the tick. Measured on the test VM,
+# 2026-12-05: cron fired four times after the 16:47 boot and no run was recorded. ~/.lupin/logs is where
+# Rick moved the fleet's other cron logs on 2026-08-19 for the same reason (todo-archive, S172).
+DEFAULT_LOG_DIR  = Path.home() / ".lupin" / "logs"
+VOLATILE_ROOTS   = ( Path( "/tmp" ), Path( "/run" ), Path( "/dev/shm" ) )
 ROSTER_KEY_RE    = re.compile( r"^\s*(?:export\s+)?COSA_VOICE_MANAGERS__([A-Z0-9_]+)\s*=\s*(.+?)\s*$" )
 SLOT_TAG_PREFIX  = "slot-"
+SHARED_KEY       = "fleet"
+RUNNER_ENV       = "CONTEXT_TICK_RUNNER"      # a runner path, or empty to run the tick directly
+RUNNER_JOB       = "context-tick"             # the tick's job name in Lupin's src/conf/job-registry.json
 
 # The ONLY shape this script will delete. The tag must be the line's trailing comment and the suffix
 # must be the 8 hex characters slot_for_key issues. Anything else — an unadorned cron line, a job
@@ -208,7 +220,85 @@ def pick_offset( key, taken ):
     return start
 
 
-def build_line( key, tick_path, log_dir, offset=None ):
+def git_common_dir( path ):
+    """
+    Requires:
+        - path is a Path inside a git checkout, or anywhere else
+    Ensures:
+        - returns the absolute Path of the repository's shared .git directory, the same for the main checkout and
+          every worktree of it, or None when git cannot say (not a checkout, git missing, a timeout)
+    """
+    try:
+        out = subprocess.run( [ "git", "-C", str( path ), "rev-parse", "--path-format=absolute", "--git-common-dir" ],
+                              capture_output=True, text=True, timeout=10 )
+    except ( OSError, subprocess.SubprocessError ):
+        return None
+    return Path( out.stdout.strip() ) if out.returncode == 0 and out.stdout.strip() else None
+
+
+def under_worktree( path ):
+    """
+    Ensures:
+        - True when path has a ".claude/worktrees" pair of components: a seat tree the janitor deletes, so a crontab
+          line pointing into it dies silently on the day the tree goes
+    """
+    parts = Path( path ).parts
+    return any( parts[ i ] == ".claude" and parts[ i + 1 ] == "worktrees" for i in range( len( parts ) - 1 ) )
+
+
+def default_runner( environ, common_dir=git_common_dir ):
+    """
+    Find the job runner the tick's line should go through, if this host has one.
+
+    WHY (Rick, 2026-11-14, decision row 317d5101: "Host via job runner"). A tick run straight from
+    cron writes no job summary, so the Background Jobs page shows it as "unknown". Lupin's
+    cron-job.sh runs a command through job_run, which records every run.
+
+    WHY THE MAIN CHECKOUT (Cheech's review). A session may pin LUPIN_ROOT to a seat worktree. The fleet line
+    outlives the session, and cron-job.sh takes its root from its own location, so a runner inside that tree
+    would stop the tick the day the tree is removed. The runner is therefore looked up in the main checkout.
+
+    Requires:
+        - environ is a mapping of environment variables
+        - common_dir is a function Path -> Path or None, as git_common_dir (a test seam)
+
+    Ensures:
+        - returns Path( CONTEXT_TICK_RUNNER ) when that variable is set and non-empty
+        - returns None when CONTEXT_TICK_RUNNER is set to an empty string (the opt-out)
+        - otherwise, with LUPIN_ROOT set, returns <main checkout>/src/scripts/cron-job.sh when it is executable,
+          where the main checkout is the parent of LUPIN_ROOT's shared .git directory, or LUPIN_ROOT itself
+          when git cannot say
+        - otherwise returns None, and the line runs the tick directly, as before
+        - never returns a path under .claude/worktrees/ from LUPIN_ROOT (main refuses one from the variable or flag)
+    """
+    if RUNNER_ENV in environ:
+        value = environ[ RUNNER_ENV ].strip()
+        return Path( value ).expanduser() if value else None
+    lupin_root = environ.get( "LUPIN_ROOT", "" ).strip()
+    if not lupin_root: return None
+    shared    = common_dir( Path( lupin_root ) )
+    main_root = shared.parent if shared is not None else Path( lupin_root )
+    candidate = main_root / "src" / "scripts" / "cron-job.sh"
+    if under_worktree( candidate ): return None
+    return candidate if os.access( candidate, os.X_OK ) else None
+
+
+def tick_command( tick_path, runner=None ):
+    """
+    Requires:
+        - tick_path is a Path to context-pressure-tick.sh
+        - runner is a Path to a cron-job.sh style runner, or None
+
+    Ensures:
+        - with no runner, returns the tick path itself
+        - with a runner, returns "<runner> context-tick cron -- <tick>", so job_run runs the tick
+          and writes the context-tick job summary
+    """
+    if runner is None: return str( tick_path )
+    return f"{runner} {RUNNER_JOB} cron -- {tick_path}"
+
+
+def build_line( key, tick_path, log_dir, offset=None, runner=None ):
     """
     Compose the crontab line for one persona.
 
@@ -217,17 +307,54 @@ def build_line( key, tick_path, log_dir, offset=None ):
         - tick_path is a Path to context-pressure-tick.sh
         - log_dir is a Path
         - offset is 0-9, or None to use this key's hashed offset
+        - runner is a Path to the job runner, or None to run the tick directly
 
     Ensures:
         - returns a single crontab line ending in the "# slot-<key>-<suffix>" tag
         - fires six times an hour on the given offset
+        - runs the tick through the runner when one is given (see tick_command)
     """
     hashed, suffix = slot_for_key( key )
     offset         = hashed if offset is None else offset
     minutes        = ",".join( str( offset + step ) for step in range( 0, 60, 10 ) )
     log_path       = log_dir / f"context-pressure-tick-{key}.log"
-    return ( f"{minutes} * * * * {tick_path} >> {log_path} 2>&1 "
+    return ( f"{minutes} * * * * {tick_command( tick_path, runner )} >> {log_path} 2>&1 "
              f"# {SLOT_TAG_PREFIX}{key}-{suffix}" )
+
+
+def volatile_log_path( line ):
+    """
+    Requires:
+        - line is one crontab line, or None
+
+    Ensures:
+        - returns the line's `>>` log path when it sits under a folder a reboot clears (/tmp, /run,
+          /dev/shm), else None
+        - returns None for None, or for a line with no `>>` redirect
+    """
+    if not line or ">>" not in line: return None
+    target = line.split( ">>", 1 )[ 1 ].split()
+    if not target: return None
+    path = Path( target[ 0 ] )
+    for root in VOLATILE_ROOTS:
+        if path == root or root in path.parents: return path
+    return None
+
+
+def line_for( crontab_text, key ):
+    """
+    Requires:
+        - crontab_text is the crontab content
+        - key is a canonical persona key
+
+    Ensures:
+        - returns the first active (not commented-out) line carrying the "# slot-<key>-" tag, or None
+    """
+    tag = f"# {SLOT_TAG_PREFIX}{key}-"
+    for line in crontab_text.splitlines():
+        if line.lstrip().startswith( "#" ): continue
+        if tag in line: return line
+    return None
 
 
 def read_crontab( crontab_file=None ):
@@ -449,7 +576,7 @@ def announce_removal( key, notifier=None ):
 
 
 def reconcile( roster_path, tick_path, log_dir, crontab_file=None, project=None, dry_run=False,
-               notifier=None, now=None, announce=True ):
+               notifier=None, now=None, announce=True, runner=None ):
     """
     Make the crontab's tick lines match the roster: add for anyone new, remove for anyone gone.
 
@@ -460,6 +587,7 @@ def reconcile( roster_path, tick_path, log_dir, crontab_file=None, project=None,
         - notifier is the removal-announcement seam, or None for the real one
         - now is a datetime for the backup stamp, or None
         - announce is False to suppress the outbound notification entirely (--no-announce)
+        - runner is the job runner Path for a NEW line, or None to run the tick directly
 
     Ensures:
         - returns ( exit_code, report_lines )
@@ -494,7 +622,7 @@ def reconcile( roster_path, tick_path, log_dir, crontab_file=None, project=None,
     try:
         with _crontab_lock_for( crontab_file, owner="context tick reconcile" ):
             return _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
-                                      dry_run, notifier, now, announce )
+                                      dry_run, notifier, now, announce, runner )
     except CrontabLockTimeout as e:
         report.append( f"TICK INSTALL ERROR: {e}. Changing nothing — another crontab writer is "
                        f"mid-edit, and writing over it would delete its lines silently." )
@@ -512,7 +640,7 @@ def _crontab_lock_for( crontab_file, owner="" ):
 
 
 def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
-                       dry_run, notifier, now, announce ):
+                       dry_run, notifier, now, announce, runner=None ):
     """
     `reconcile`'s body, from the crontab read onward, with the lock already held.
 
@@ -533,16 +661,32 @@ def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
     taken   = taken_offsets( current )
     missing = []
 
-    for name, _proj in managers:
-        key = canonical_persona_key( name )
-        if has_line_for( current, key ):
-            report.append( f"context tick: {name} already installed" )
+    # ONE SHARED TICK, NOT ONE PER MANAGER (row 899e9333). The sensor read is fleet-wide and the tick
+    # already DMs each over-budget seat and its inferred manager, with one shared send ledger, so a
+    # line per manager ran the same whole-fleet check five times. A non-empty roster means "the
+    # fleet has managers, so it needs the tick"; the roster no longer decides how many lines exist.
+    if managers:
+        if has_line_for( current, SHARED_KEY ):
+            report.append( "context tick: shared fleet tick already installed" )
+            # The line is never edited (see the module docstring), so a line from before the job
+            # runner stays as it is. Say so, and say how to switch, instead of rewriting it.
+            installed = line_for( current, SHARED_KEY )
+            volatile  = volatile_log_path( installed )
+            if volatile is not None:
+                report.append( f"context tick: the installed line logs to {volatile}, which a reboot deletes, so the "
+                               f"tick stops after the next boot. To fix, delete the line tagged "
+                               f"'# {SLOT_TAG_PREFIX}{SHARED_KEY}-'; the next session start adds it back logging to "
+                               f"{log_dir}." )
+            if runner is not None and f"{runner} {RUNNER_JOB} cron -- " not in installed:
+                report.append( f"context tick: the installed line does not run through the job runner {runner}, so the "
+                               f"Background Jobs page cannot see its runs. To switch, delete the line tagged "
+                               f"'# {SLOT_TAG_PREFIX}{SHARED_KEY}-'; the next session start adds it back through the runner." )
         else:
-            offset = pick_offset( key, taken )
+            offset = pick_offset( SHARED_KEY, taken )
             taken.add( offset )
-            missing.append( ( name, key, offset ) )
+            missing.append( ( "the fleet", SHARED_KEY, offset ) )
 
-    rostered = { canonical_persona_key( name ) for name, _proj in managers }
+    rostered = { SHARED_KEY } if managers else set()
     orphans  = find_orphans( current, rostered )
     doomed   = orphans[ :MAX_REMOVALS_PER_RUN ]
     for _index, key in orphans[ MAX_REMOVALS_PER_RUN: ]:
@@ -556,7 +700,7 @@ def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
     if dry_run:
         for name, key, offset in missing:
             report.append( f"context tick: WOULD add for {name} -> "
-                           f"{build_line( key, tick_path, log_dir, offset )}" )
+                           f"{build_line( key, tick_path, log_dir, offset, runner )}" )
         for _index, key in doomed:
             report.append( f"context tick: WOULD remove the tick line for {key} — not on the roster" )
         return 0, report
@@ -573,7 +717,7 @@ def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
     condemned = { index for index, _key in doomed }
     kept      = [ line for index, line in enumerate( current.splitlines() ) if index not in condemned ]
     body      = "".join( line + "\n" for line in kept )
-    appended  = "".join( build_line( key, tick_path, log_dir, offset ) + "\n"
+    appended  = "".join( build_line( key, tick_path, log_dir, offset, runner ) + "\n"
                          for _name, key, offset in missing )
 
     if not write_crontab( body + appended, crontab_file ):
@@ -632,7 +776,18 @@ def main( argv=None ):
                          help="remove without paging the operator. For driving this script against a "
                               "COPY of the crontab: a rehearsal must not be able to send a real alarm" )
     parser.add_argument( "--strict",       action="store_true", help="exit with the real code instead of 0" )
+    parser.add_argument( "--runner",       default=None,
+                         help=f"run a new tick line through this job runner (default: ${RUNNER_ENV}, else $LUPIN_ROOT/src/scripts/cron-job.sh when executable)" )
+    parser.add_argument( "--no-runner",    action="store_true", help="run a new tick line directly, with no job runner" )
     args = parser.parse_args( argv )
+
+    if args.no_runner:     runner = None
+    elif args.runner:      runner = Path( args.runner ).expanduser()
+    else:                  runner = default_runner( os.environ )
+    if runner is not None and under_worktree( runner ):
+        print( f"TICK INSTALL ERROR: refusing the runner {runner}: it is inside a seat worktree, which is deleted "
+               f"later and would stop the tick. A new line runs the tick directly instead.", file=sys.stderr )
+        runner = None
 
     try:
         code, report = reconcile(
@@ -643,6 +798,7 @@ def main( argv=None ):
             project      = args.project,
             dry_run      = args.dry_run,
             announce     = not args.no_announce,
+            runner       = runner,
         )
     except Exception as e:
         print( f"TICK INSTALL ERROR: the reconcile raised and was contained here: {e}", file=sys.stderr )

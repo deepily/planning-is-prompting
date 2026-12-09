@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-11-04T10:12:46-05:00",
+  "generated_at": "2026-12-04T20:22:32-05:00",
   "generator": "workflow/scripts/pip_manifest.py",
-  "command_count": 40,
+  "command_count": 41,
   "commands": {
     "p-is-p-00-start-here.md": {
       "sha256": "f385f5e173ee1ac92ed1441738bda20fc0ec22a544a064ef03ac66a324e7e90a",
@@ -36,7 +36,7 @@
       "version": "1.0"
     },
     "plan-branch-pr-and-merge.md": {
-      "sha256": "edeacb1de3f47ef7edb8fc5368ae37a2d6ba120d562051d0111106b8e6229f36",
+      "sha256": "c9f47cc9e94e3fbe4d31bc0327572da62872881701398971e56e04ea6dd70d99",
       "version": "1.0"
     },
     "plan-bug-fix-mode-close.md": {
@@ -76,7 +76,7 @@
       "version": "1.0"
     },
     "plan-last-call.md": {
-      "sha256": "4e507fe4d6c2940dbbc5aaf6c19bfa1434802b29773dfaaf5ea415150416bc8f",
+      "sha256": "4c2ae7580ffdf9235ea5ffe1d391e1769f6cd1a35d169e31d483a31dc663dcd9",
       "version": "1.0"
     },
     "plan-loc-delta-global.md": {
@@ -104,7 +104,7 @@
       "version": "1.0"
     },
     "plan-review.md": {
-      "sha256": "bba965ddea331744daa308f1c0c670755c776b72d1ea47aa4d06611828c09c45",
+      "sha256": "ec73696e2f1a5610c6341164e42f8f4653ba9479f1ed46a2923587b4f7a568c0",
       "version": "1.0"
     },
     "plan-session-checkpoint.md": {
@@ -141,6 +141,10 @@
     },
     "plan-skills-management.md": {
       "sha256": "ecd4d7cfa2aa094c54d82999104da0ef6b526d86a6854056b30e651c152f9b8f",
+      "version": "1.1"
+    },
+    "plan-status-report.md": {
+      "sha256": "58e39e2302a88d56cd910954b6b596a6cfc16758b69b3b5f1fafe7860c22b5a7",
       "version": "1.1"
     },
     "plan-test-baseline.md": {
