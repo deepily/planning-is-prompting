@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-08 (**Session 247**, María 🌸 stable `f5e4a442`). My board: the branch rollover P0 `bff9ae82` (PR this branch, then a new branch tracking Lupin's v0.2.6), plus three blocked rows (onboarding module on Mr. Radio's kernel row `b6f06600`, the census test on Mr. Radio, stewarding on Cheech). The kernel docstring burn-down still waits for Mr. Radio's brief.
+Last updated: 2026-12-08 (**Session 247**, María 🌸 stable `f5e4a442`). v0.2.3 released (PR #9, `ef4d328`); working branch is now `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`, tracking Lupin's v0.2.6. My board: three blocked rows (onboarding module on Mr. Radio's kernel row `b6f06600`, the census test on Mr. Radio, stewarding on Cheech). The kernel docstring burn-down still waits for Mr. Radio's brief.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,10 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-08: This repo's version numbers now match Lupin's (Rick, card; row `bff9ae82`)
+
+The branch after v0.2.3 is `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`, skipping v0.2.4 and v0.2.5 on purpose. Rick: "I want to emphasize the fact that we are tracking the releases of Lupin. So from here on out these numbers should be the same." The next release of this repo is v0.2.6.
 
 ### 2026-12-08: The SWE Reviewer owns the as-built review (Rick, card; row `8df28f77`)
 

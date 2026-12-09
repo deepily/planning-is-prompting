@@ -2,7 +2,7 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 247 (2026-12-08 about 19:40 to 20:20 EST, María 🌸 stable `f5e4a442`, manager; seats Pocholo and Sam, both reaped with verified mementos)**. Two P0s and three smaller rows merged; the full suite reads 1,497 passed. Next: the PR for this branch and a new branch tracking Lupin's v0.2.6 (P0 `bff9ae82`).
+`RESUME HERE`: **Session 247 (2026-12-08 about 19:40 to 20:20 EST, María 🌸 stable `f5e4a442`, manager; seats Pocholo and Sam, both reaped with verified mementos)**. Two P0s and three smaller rows merged; the full suite reads 1,497 passed. **v0.2.3 released**: PR #9 squash-merged to main at `ef4d328`, tagged and released, old branch kept. Work now continues on `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`, which tracks Lupin's `wip-v0.2.6-2026.12.06-dev-to-test-integrations` (P0 `bff9ae82`).
 
 1. **Close the loop** (P0 `8df28f77`, Rick's ask; Pocholo): new `workflow/code-conventions.md` (verb-noun methods, fields named for their state, the style rules, each with how to check it). The SWE Reviewer runs an as-built review on every build: each plan requirement met, deviated or missing with file:line (`8cdc8a9`, `3c014c5`, `cc82ee4`, `6ac26bd`). First run: `src/rnd/2026.12.08-as-built-review-plan-stub-importer.md`.
 2. **Cascade reuse notice** (P0 `13eaa733`; Pocholo, `9836b94`): when the reuse tools cannot check a repo, the cascade tells the requesting manager and points to `workflow/code-health-onboarding.md`; it never reads as "no duplicates".
