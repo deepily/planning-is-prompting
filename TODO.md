@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-08 (**Session 247**, María 🌸 stable `f5e4a442`). v0.2.3 released (PR #9, `ef4d328`); working branch is now `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`, tracking Lupin's v0.2.6. My board: three blocked rows (onboarding module on Mr. Radio's kernel row `b6f06600`, the census test on Mr. Radio, stewarding on Cheech). The kernel docstring burn-down still waits for Mr. Radio's brief.
+Last updated: 2026-12-11 (**Session 248**, María 🌸 stable `1478a920`). My owed work is in the store: `task_query( owner_persona="maria" )`.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,10 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-11: The promotion job warns the test VM's seats, and a second back-up message follows (Rick, two cards; row `11f0927b`)
+
+The job sends the warning two minutes before the restart. After it, a second message says how long the server has been up, and only seats that missed the first one get it. Rick proposed the second message in place of changing how seats reconnect. A clock timer was rejected because only 4 of 12 restarts came within five minutes after a window.
 
 ### 2026-12-08: This repo's version numbers now match Lupin's (Rick, card; row `bff9ae82`)
 
