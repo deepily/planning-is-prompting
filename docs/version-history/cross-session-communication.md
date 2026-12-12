@@ -6,6 +6,7 @@ Moved out of `workflow/cross-session-communication.md` (lines 864-870 at `d73f36
 
 ## Version history
 
+- **2026-12-11** — **New §1.5.5, when the message server restarts on its own** (María, row `11f0927b`, asked for by Rick). It covers the promotion windows on the test VM, what a restart looks like to a seat, and what to check and resend afterwards.
 - **2026-11-23** — **New §1.5.1d, rulings and verdicts travel word for word** (María, from the answer-signal cascade post-game; Rick chose "All four" on the graduation card, decision row `8f21011e`). A ruling is copied into a plan from the option the user picked, never from a relay; findings travel as a path plus a commit; a verdict DM opens with its bare verdict word.
 - **2026-10-10** — **Stale references fixed** (row `735e312f`, C1 to C5). Receive-side framing is recorded as shipped and the "until Phase 3 lands" workaround is gone; the tool-description and `instructions` rows are shipped (the doc-footer cross-reference stays open); the commons path matches §1; the ask example uses `commons_ask_async`. This entry also covers sections added without one: §4.5 and §4.6 (2026-07-21), §1.6 (2026-07-28) and §1.5.1a to c (2026-08-17 to 2026-08-30).
 - **2026-10-09** — **§4.6 no longer retells §4.5's second direction** (Sam, pruning pilot batch two, shortlist row 19, store row `681745a9`): the (b) paragraph and the SPEC / DESCRIPTION block are one pointer to §4.5; the "believe yourself" sentence stays. Net 5 non-blank lines.

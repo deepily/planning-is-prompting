@@ -504,6 +504,27 @@ Threading is carried by `reply_to` (the prior message's `message_id`) + `thread_
 | Status update for situational awareness ("compile running, back in 5") | Topic-post (`commons_post` to `presence`) |
 | User addressing all sessions | **Broadcast** — but sessions don't originate broadcasts. Sessions only receive them. |
 
+### 1.5.5 When the message server restarts on its own
+
+Some hosts take new code automatically. On those hosts a scheduled promotion replaces the running message server, with nobody on the host asking for it. In Lupin, the job `test-promotion` runs on the development host and restarts the test VM's `:7999`.
+
+**When to expect it.** The usual windows are in the INI key `test promotion windows`: 10:00, 13:00, 16:00 and 19:00 New York time when this was written. A window with no new code restarts nothing. Restarts also happen outside the windows: a run can be started by hand, and a missed run is retried later. Treat the windows as a hint. Of 12 restarts in a row up to 21:31 on 11 December 2026, 4 came within five minutes after a window.
+
+**What it looks like.** Two restarts on the evening of 11 December 2026 took the server down for about 77 and 45 seconds. No seat received the warning either time. The all-clear reached seats only after the shorter one. In the longer one, the first sign was a `dm_send` that came back with `request_failed` and a connection error.
+
+| When | Do |
+|---|---|
+| A window is a few minutes away | Send the question you need answered now, or hold it until after. A restart drops any open question. |
+| A send fails with a connection error | Assume a restart first. Check `/health` every few seconds for up to three minutes, and keep doing work that needs no messages. |
+| The server answers again | Resend every `dm_send` that returned an error, and ask any open question again. Do not resend a failed `notify` while the INI key `notify outbox enabled` is true: `lupin_mcp/notify_outbox.py` saves it on disk and retries it until `notify outbox ttl seconds` runs out. |
+| You run a side listener, such as an inbox for another agent | Check it is still running. It may have stopped retrying during the outage. |
+| You resent a message and hear nothing | Allow for delay. The recipient's own listener can take another minute to reconnect, and the message may wait for their next turn. On 11 December that took 1.5 to 13 minutes. |
+| The server is still down after three minutes | Tell your manager, or the user if you are the manager. It is no longer a normal restart. |
+
+**Before you go on**, every `dm_send` that failed has a `sent` receipt, and every question that was open has been asked again.
+
+Restarting the server yourself is a different case: `manager-autonomy.md` § 2, under the `:7999` heading.
+
 ---
 
 ## 1.6 WaHH — We're All Humans Here (the register rule for peer comms)

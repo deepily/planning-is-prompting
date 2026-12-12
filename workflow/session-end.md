@@ -485,7 +485,7 @@ Health: ✅ HEALTHY
 
 ## 1.5) Update TODO.md
 
-**Purpose**: Maintain persistent TODO tracking across sessions
+**Purpose**: Keep the durable narrative current: decisions made, decisions still waiting, and backlog nobody owes yet. Owed work is not written here; it is a row in the task store.
 
 **Canonical Workflow**: See planning-is-prompting → workflow/todo-management.md
 
@@ -497,13 +497,15 @@ Health: ✅ HEALTHY
    - If file doesn't exist, create using template below
    - If file exists, read current contents
 
-2. **Move completed items** from Pending → Completed section:
+2. **Move resolved decisions and backlog items** from Pending → Completed section:
    - Add session number attribution: `- [x] Item description - Session N`
    - Remove from Pending section
+   - Do not list finished store rows here. They are closed in the store with `task_transition`, and `history.md` says what was done.
 
-3. **Add new items** discovered during this session:
+3. **Add new decisions and not-yet-owed backlog** from this session:
    - Use checkbox format: `- [ ] New item description`
    - Add to Pending section
+   - Work that somebody owes, you or a peer, is a store row (`task_create`), not a line here. If a Pending line already has a row, delete the line.
 
 4. **Update timestamp**:
    - Update "Last updated: YYYY-MM-DD (Session N)"
@@ -520,7 +522,7 @@ Last updated: YYYY-MM-DD (Session N)
 
 ## Pending
 
-- [ ] [First item]
+- [ ] [First decision waiting, or backlog item nobody owes yet]
 
 ## Completed (Recent)
 
@@ -650,7 +652,7 @@ When the user says "update all tracking documents", distinguish between these do
 - **Updates**: Add findings, conclusions, recommendations
 - **Naming**: Always begin with date format: `yyyy.mm.dd`
 
-**C) TODO.md** (Pending work items):
+**C) TODO.md** (decisions and backlog):
 - **Location**: Project root (`TODO.md`)
 - **Purpose**: Durable narrative for pending work (Decisions Log, Pending-Decisions queue, not-yet-owed backlog); owed work lives in the task store
 - **Updates**: See Step 1.5 (dedicated workflow)
@@ -660,7 +662,7 @@ When the user says "update all tracking documents", distinguish between these do
 
 When updating tracking documents:
 1. **First**: Update implementation tracking docs with phase/step progress
-2. **Second**: Update TODO.md with new pending items (Step 1.5)
+2. **Second**: Update TODO.md with decisions and not-yet-owed backlog (Step 1.5)
 3. **Last**: Update history.md with brief accomplishments only (Step 1)
 
 ### Requirements
