@@ -512,9 +512,19 @@ Some hosts take new code automatically. On those hosts a scheduled promotion rep
 
 **What it looks like.** Two restarts on the evening of 11 December 2026 took the server down for about 77 and 45 seconds. No seat received the warning either time. The all-clear reached seats only after the shorter one. In the longer one, the first sign was a `dm_send` that came back with `request_failed` and a connection error.
 
+**What the server sends now** (Lupin rows `ef5023d9` and `1e539ec6`, both shipped in December 2026):
+
+- **A warning, two minutes ahead.** When a promotion is going to deploy, it broadcasts that `:7999` restarts in two minutes, and holds the restart until two minutes after that message. A run with nothing to deploy sends no warning. A run that finds a job running on `:7999` defers instead.
+- **An all-clear when it is back**, as before.
+- **A second all-clear about 90 seconds after startup**, saying how long the server has been up. It goes only to seats the first all-clear listed as missing, so a seat that hears it has missed the first one.
+
+The promotion does not wait for acknowledgements, so you need not reply to the warning. A job you start on `:7999` during the two minutes is still cut off by the restart.
+
 | When | Do |
 |---|---|
+| The two-minute warning arrives | Finish the send in progress, then hold new questions and new jobs on `:7999` until the all-clear. |
 | A window is a few minutes away | Send the question you need answered now, or hold it until after. A restart drops any open question. |
+| The second all-clear arrives | You missed the first. Do everything in the row "The server answers again". |
 | A send fails with a connection error | Assume a restart first. Check `/health` every few seconds for up to three minutes, and keep doing work that needs no messages. |
 | The server answers again | Resend every `dm_send` that returned an error, and ask any open question again. Do not resend a failed `notify` while the INI key `notify outbox enabled` is true: `lupin_mcp/notify_outbox.py` saves it on disk and retries it until `notify outbox ttl seconds` runs out. |
 | You run a side listener, such as an inbox for another agent | Check it is still running. It may have stopped retrying during the outage. |
