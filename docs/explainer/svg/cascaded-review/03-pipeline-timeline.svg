@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>A serial review compared with the staggered cascade pipeline</title>
+  <rect width="960" height="460" fill="#ffffff"/>
+  <text x="480" y="30" text-anchor="middle" font-size="17" font-weight="600" fill="#222">Four sections, three lenses: serial compared with staggered</text>
+  <rect x="352" y="150" width="112" height="160" fill="#ede7f6" opacity="0.6"/>
+  <text x="408" y="145" text-anchor="middle" font-size="12" fill="#5e35b1">all three lenses busy</text>
+  <text x="20" y="85" font-size="14" font-weight="600" fill="#222">Serial review</text>
+  <text x="20" y="103" font-size="12" fill="#555">one reviewer at a time</text>
+  <rect x="241" y="72" width="54" height="40" rx="5" fill="#64b5f6" stroke="#fff"/>
+  <text x="268.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">A R</text>
+  <rect x="297" y="72" width="54" height="40" rx="5" fill="#64b5f6" stroke="#fff"/>
+  <text x="324.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">A V</text>
+  <rect x="353" y="72" width="54" height="40" rx="5" fill="#64b5f6" stroke="#fff"/>
+  <text x="380.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">A O</text>
+  <rect x="409" y="72" width="54" height="40" rx="5" fill="#81c784" stroke="#fff"/>
+  <text x="436.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">B R</text>
+  <rect x="465" y="72" width="54" height="40" rx="5" fill="#81c784" stroke="#fff"/>
+  <text x="492.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">B V</text>
+  <rect x="521" y="72" width="54" height="40" rx="5" fill="#81c784" stroke="#fff"/>
+  <text x="548.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">B O</text>
+  <rect x="577" y="72" width="54" height="40" rx="5" fill="#ffb74d" stroke="#fff"/>
+  <text x="604.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">C R</text>
+  <rect x="633" y="72" width="54" height="40" rx="5" fill="#ffb74d" stroke="#fff"/>
+  <text x="660.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">C V</text>
+  <rect x="689" y="72" width="54" height="40" rx="5" fill="#ffb74d" stroke="#fff"/>
+  <text x="716.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">C O</text>
+  <rect x="745" y="72" width="54" height="40" rx="5" fill="#ba68c8" stroke="#fff"/>
+  <text x="772.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">D R</text>
+  <rect x="801" y="72" width="54" height="40" rx="5" fill="#ba68c8" stroke="#fff"/>
+  <text x="828.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">D V</text>
+  <rect x="857" y="72" width="54" height="40" rx="5" fill="#ba68c8" stroke="#fff"/>
+  <text x="884.0" y="97" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a1a">D O</text>
+  <text x="20" y="140" font-size="14" font-weight="600" fill="#222">Cascade</text>
+  <text x="20" y="182" font-size="13" font-weight="600" fill="#222">Reuse lens</text>
+  <text x="20" y="199" font-size="12" fill="#555">Tiberius 🌑</text>
+  <rect x="241" y="165" width="54" height="40" rx="5" fill="#64b5f6" stroke="#fff"/>
+  <text x="268.0" y="190" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">A</text>
+  <rect x="297" y="165" width="54" height="40" rx="5" fill="#81c784" stroke="#fff"/>
+  <text x="324.0" y="190" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">B</text>
+  <rect x="353" y="165" width="54" height="40" rx="5" fill="#ffb74d" stroke="#fff"/>
+  <text x="380.0" y="190" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">C</text>
+  <rect x="409" y="165" width="54" height="40" rx="5" fill="#ba68c8" stroke="#fff"/>
+  <text x="436.0" y="190" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">D</text>
+  <text x="20" y="232" font-size="13" font-weight="600" fill="#222">Viability lens</text>
+  <text x="20" y="249" font-size="12" fill="#555">Krishna 🦚</text>
+  <rect x="297" y="215" width="54" height="40" rx="5" fill="#64b5f6" stroke="#fff"/>
+  <text x="324.0" y="240" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">A</text>
+  <rect x="353" y="215" width="54" height="40" rx="5" fill="#81c784" stroke="#fff"/>
+  <text x="380.0" y="240" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">B</text>
+  <rect x="409" y="215" width="54" height="40" rx="5" fill="#ffb74d" stroke="#fff"/>
+  <text x="436.0" y="240" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">C</text>
+  <rect x="465" y="215" width="54" height="40" rx="5" fill="#ba68c8" stroke="#fff"/>
+  <text x="492.0" y="240" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">D</text>
+  <text x="20" y="282" font-size="13" font-weight="600" fill="#222">Ownership lens</text>
+  <text x="20" y="299" font-size="12" fill="#555">Sam 🎙️</text>
+  <rect x="353" y="265" width="54" height="40" rx="5" fill="#64b5f6" stroke="#fff"/>
+  <text x="380.0" y="290" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">A</text>
+  <rect x="409" y="265" width="54" height="40" rx="5" fill="#81c784" stroke="#fff"/>
+  <text x="436.0" y="290" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">B</text>
+  <rect x="465" y="265" width="54" height="40" rx="5" fill="#ffb74d" stroke="#fff"/>
+  <text x="492.0" y="290" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">C</text>
+  <rect x="521" y="265" width="54" height="40" rx="5" fill="#ba68c8" stroke="#fff"/>
+  <text x="548.0" y="290" text-anchor="middle" font-size="14" font-weight="600" fill="#1a1a1a">D</text>
+  <line x1="240" y1="330" x2="912" y2="330" stroke="#555" stroke-width="1.2"/>
+  <line x1="240" y1="326" x2="240" y2="334" stroke="#555"/>
+  <text x="240" y="350" text-anchor="middle" font-size="11" fill="#555">0</text>
+  <line x1="296" y1="326" x2="296" y2="334" stroke="#555"/>
+  <text x="296" y="350" text-anchor="middle" font-size="11" fill="#555">1</text>
+  <line x1="352" y1="326" x2="352" y2="334" stroke="#555"/>
+  <text x="352" y="350" text-anchor="middle" font-size="11" fill="#555">2</text>
+  <line x1="408" y1="326" x2="408" y2="334" stroke="#555"/>
+  <text x="408" y="350" text-anchor="middle" font-size="11" fill="#555">3</text>
+  <line x1="464" y1="326" x2="464" y2="334" stroke="#555"/>
+  <text x="464" y="350" text-anchor="middle" font-size="11" fill="#555">4</text>
+  <line x1="520" y1="326" x2="520" y2="334" stroke="#555"/>
+  <text x="520" y="350" text-anchor="middle" font-size="11" fill="#555">5</text>
+  <line x1="576" y1="326" x2="576" y2="334" stroke="#555"/>
+  <text x="576" y="350" text-anchor="middle" font-size="11" fill="#555">6</text>
+  <line x1="632" y1="326" x2="632" y2="334" stroke="#555"/>
+  <text x="632" y="350" text-anchor="middle" font-size="11" fill="#555">7</text>
+  <line x1="688" y1="326" x2="688" y2="334" stroke="#555"/>
+  <text x="688" y="350" text-anchor="middle" font-size="11" fill="#555">8</text>
+  <line x1="744" y1="326" x2="744" y2="334" stroke="#555"/>
+  <text x="744" y="350" text-anchor="middle" font-size="11" fill="#555">9</text>
+  <line x1="800" y1="326" x2="800" y2="334" stroke="#555"/>
+  <text x="800" y="350" text-anchor="middle" font-size="11" fill="#555">10</text>
+  <line x1="856" y1="326" x2="856" y2="334" stroke="#555"/>
+  <text x="856" y="350" text-anchor="middle" font-size="11" fill="#555">11</text>
+  <line x1="912" y1="326" x2="912" y2="334" stroke="#555"/>
+  <text x="912" y="350" text-anchor="middle" font-size="11" fill="#555">12</text>
+  <text x="576" y="370" text-anchor="middle" font-size="12" fill="#555">time, counted in cells (one reviewer, one section, one lens)</text>
+  <line x1="576" y1="60" x2="576" y2="326" stroke="#5e35b1" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="582" y="160" font-size="12" font-weight="600" fill="#5e35b1">cascade done</text>
+  <line x1="912" y1="60" x2="912" y2="326" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="906" y="62" text-anchor="end" font-size="12" font-weight="600" fill="#c62828">serial done</text>
+  <g font-size="12" fill="#333">
+    <text x="20" y="400">R = reuse lens, V = viability lens, O = ownership lens. Colours mark sections A, B, C, D.</text>
+    <text x="20" y="425" font-weight="600">Serial: about N × S cells.   Cascade: about N + S − 1 cells.   (N sections, S lenses)</text>
+    <text x="20" y="447">The same amount of review is done either way; the cascade removes the waiting between steps.</text>
+  </g>
+</svg>
