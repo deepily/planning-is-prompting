@@ -2,7 +2,17 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 248 (2026-12-11 about 21:55 to 23:40 EST, María 🌸 stable `1478a920`, manager, no seats)**. Rick's two P0s are fixed here and committed at `0240524`. **Next**: ask Rick about one line in the global CLAUDE.md (row `19be0bae`, chase 12 December 10:00). Then update section 1.5.5 when the two Lupin rows ship (row `11f0927b`).
+`RESUME HERE`: **Session 249 (2026-12-14 about 19:15 to 20:15 EST, María 🌸 stable `95d4b305`, no seats)**. Rick's P0 explainer is committed at `ee06c5c`, and its podcast job started on his yes. **Next**: check that the podcast finished. Then update section 1.5.5 now that both Lupin rows have shipped (P0 `11f0927b`), and fill steps 7 to 10 of the onboarding workflow (`3837dfc1`). The CLAUDE.md ask to Rick is chased 15 December at 10:00 (`19be0bae`).
+
+1. **Cascaded review explainer** (P0 `5cdc58de`, Rick's voice ask): `docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md` follows an invented snooze-button plan end to end. It closes with the time and attention principles, and has no measured figures.
+2. **Diagrams**: four diagrams, each in Mermaid for models and SVG for people, in `docs/explainer/svg/cascaded-review/`. I checked the SVGs with a local renderer, but it drew neither arrowheads nor emoji; I checked the Mermaid by eye only.
+3. **Rick's rulings**: a standalone document, an invented example, seats named by persona, role and lens together, and SVGs in their own subfolder.
+4. **Board**: I dropped the archived trust-gate rescue branch, because lupin `566afa257` already carries it with fixes. My first P2 copy of the row is held, and only Rick can drop it.
+5. **Learned**: a receipt's `doc_path` needs the repo scope as its first part, for example `planning-is-prompting/docs/...`. A P0 petition reached Rick and was approved within seconds.
+
+**Files**: `docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md`, `docs/explainer/svg/cascaded-review/`, `README.md`, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**: **Session 248 (2026-12-11 about 21:55 to 23:40 EST, María 🌸 stable `1478a920`, manager, no seats)**. Rick's two P0s are fixed here and committed at `0240524`. **Next**: ask Rick about one line in the global CLAUDE.md (row `19be0bae`, chase 12 December 10:00). Then update section 1.5.5 when the two Lupin rows ship (row `11f0927b`).
 
 1. **Promotion restarts on the test VM** (P0 `11f0927b`, Rick's ask): new section 1.5.5 in `workflow/cross-session-communication.md`. It says when to expect a restart and what to resend after it. Cheech reviewed it and Mr. Radio checked the facts.
 2. **Measured**: two restarts on 11 December took about 77 and 45 seconds. No seat heard the warning either time. The back-up message reached seats only after the shorter one.

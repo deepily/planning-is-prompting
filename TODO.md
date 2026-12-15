@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-11 (**Session 248**, María 🌸 stable `1478a920`). My owed work is in the store: `task_query( owner_persona="maria" )`.
+Last updated: 2026-12-14 (**Session 249**, María 🌸 stable `95d4b305`). My owed work is in the store: `task_query( owner_persona="maria" )`.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,10 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-14: Explainer diagrams ship as SVG for people and Mermaid for models (Rick, one card; row `5cdc58de`)
+
+Every diagram in an explainer appears twice, as an SVG for human readers and as Mermaid for language models. The SVGs go in a subfolder of `docs/explainer/`, here `svg/cascaded-review/`. Rick also ruled that seats are named by persona, role and review lens together.
 
 ### 2026-12-11: The promotion job warns the test VM's seats, and a second back-up message follows (Rick, two cards; row `11f0927b`)
 
