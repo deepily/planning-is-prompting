@@ -9,7 +9,11 @@
 
 **Key activities**: register the repository and its settings · build its index · teach its builders to search first · switch on the reuse gate and the documentation gate · schedule the daily duplicate check.
 
-**Built from**: lupin-mobile, the second repository onboarded (Lupin commits `34c4c0ade`, `7488550ac`, `a1349a811`, `c4b38a1c8`, and the onboarder `src/lupin_mcp/code_health_onboard.py`); and the Lupin kernel (`unified-headless-wrapper`), the third, planned in Lupin's `io/tmp/2026.12.05-uhw-reuse-onboarding-plan.md` under Lupin row `b6f06600`. Steps the kernel run has not yet confirmed are marked **(kernel run pending)**.
+**Built from**: lupin-mobile, the second repository onboarded (Lupin commits `34c4c0ade`, `7488550ac`, `a1349a811`, `c4b38a1c8`, and the onboarder `src/lupin_mcp/code_health_onboard.py`); and the Lupin kernel (`unified-headless-wrapper`), the third, planned in Lupin's `io/tmp/2026.12.05-uhw-reuse-onboarding-plan.md` under Lupin row `b6f06600`. The kernel builder clone (`unified-headless-wrapper-builder`, on a test VM) finished onboarding on 12 Dec 2026. A fourth repository, the trust-gate builder clone (`unified-headless-wrapper-trust-gate-builder`, Lupin row `f61c8ead`), was onboarded on 14 Dec.
+
+**Reading the "Kernel:" and "Trust-gate:" lines**: each cites a commit, a store row or a file. **Unverified** means no record was found when the lines were written (14 Dec 2026), and says what would confirm it. `BUILD.md` means the kernel repo's `src/uhw_kernel/BUILD.md`. The Lupin `io/tmp/` reports cited here are not in git, and the 5 Dec kernel reports were no longer on the dev host on 14 Dec.
+
+Lupin keeps its own short how-to for the onboarder, `src/docs/code-health-onboarding.md`, including a mounts table for a second host.
 
 ---
 
@@ -58,6 +62,8 @@ Decide, and write into the onboarding's store row:
 - **Who pays for model calls**: the purpose lines and the duplicate-check judge call a model. The kernel uses AGY first (ruling 2). **Confirm whose account a transport bills before choosing it**: the same transport can bill different people on different hosts. Worked example: on the Lupin dev host, do not pick `model transport = agy`, because AGY there bills Rick's personal account (his ruling of 5 Dec 2026).
 - **Which gates**: `doclint`, `reuse`, or both. The kernel and lupin-mobile both use both.
 
+**A second clone of an onboarded repository** also needs a decision: its own registration, or a shared one. The trust-gate clone got its own, because it has its own package and checkout, so its index and spend ledger stay separate. Its blank settings copied the kernel clone's values (Rick's rulings, 14 Dec, row `f61c8ead`).
+
 **Done when**: the row names the owner, the manager, the host, the model account and the gates.
 
 ## Step 1: Probe the host, read only
@@ -93,6 +99,8 @@ Run the onboarder from Lupin's **main checkout**, never a worktree or a fresh cl
 | Established repo, start commit already decided | `doclint,reuse`, and add `--set "reuse merge gate since=<sha>"` |
 | Established repo, not yet decided | `doclint`. Add `reuse` in step 9, with the start commit |
 
+Run it with a Python that imports `requests`. On the test VM, Lupin's `.venv` and the system Python both failed the import, and `~/.venv-lupin-mcp/bin/python` worked (row `f61c8ead`).
+
 Dry run first:
 
 ```bash
@@ -113,6 +121,8 @@ Settings worth setting by `--set`, learned on lupin-mobile:
 | `markdown scope file` | The repo keeps record pages (TODO, history) whose dates and row ids the documentation gate would refuse (commit `a1349a811`) | `tool/data/markdown_scope.txt` |
 | `duplicate check languages` / `same language only` | More than one language | `py,dart` / `true` |
 | `reuse merge gate since` | The start commit is already decided (table above); otherwise leave it for step 9 | set in step 9 |
+
+A setting left out stays blank. The trust-gate dry run showed blanks where the kernel clone had values: `allowed prefixes`, `model transport`, `index exclude`, the duplicate-check caps and `purpose jobs per hour`. Compare the dry run against a repository already running (row `f61c8ead`).
 
 **Done when**: the onboarder exits 0 and its final check passes. On exit 1 nothing was written; on exit 2 its output names the step that failed.
 
@@ -137,13 +147,26 @@ The onboarder's compose edit does not apply there: it edits only the dev host's 
 4. **Check the index layout builds** before any model call: `spec.spec_for( <checkout>, config=storage_paths.build_config() )` raises nothing, and prints the expected module base, source roots and a skip list containing `tests` (runbook §3b, lines 91–106). **Done when**: those three lines read as expected. A `CodeHealthSettingError` naming `index source dirs` means the `index module base` setting has not reached the host: stop before step 6.
 5. **Add the data folders to the host's compose files** by hand (`code-health`, `reuse-review`, `LUPIN_REUSE_REVIEW_EXTRA_ROOTS`), then recreate. The reuse tools that run on the host do not need this, only the server's own reuse endpoints (runbook, "Not in A5", line 146). If step 1 found the Jev key only in a shell profile, put it in the reuse tools' own server environment too; otherwise searches after step 6 can answer `KEY_UNREADABLE`. **Done when**: the recreated servers show the data folders and the variable.
 
-Kernel status: item 1 landed on Lupin's working branch at `6ea5d44ad`. Items 2 to 4 are written in the runbook and not yet run on the VM; item 5 is not yet made.
+A second host also needs the server mounts added by hand; Lupin's how-to has the table. Make `<data folder>/<name>/reuse-review` before the recreate, or `compose up` stops, because the mounts set `create_host_path: false` (Lupin commit `524c53924`).
+
+Kernel:
+- Item 1: Lupin `6ea5d44ad` and the three commits before it.
+- Item 2: the VM was deployed to `6ea5d44ad` on 5 Dec; the post-deploy preflight showed 0 blocking (row `b6f06600`). **Unverified**: the registry rows and an unchanged crontab. The deploy's own report would confirm them.
+- Item 3: run on 6 Dec, exit 0. It made the data folder and the ledger and linked both git hooks (`BUILD.md`, entry 2026-12-06 12:52, row `6399b181`). It did not follow the runbook: it ran from a new Python 3.13 environment and did not pass `--no-hooks`.
+- Item 4: **unverified**. The command output of the layout check would confirm it.
+- Item 5: the `:7999` server already mounted the clone. The `:8000` mounts for the clone and its call log landed in `98d34008b`, and were checked on the VM on 7 Dec (row `2f1c159e`). **Unverified**: the `code-health` mount. The recreated servers' mount list would confirm it.
+
+Trust-gate: settings `7b83cfb3e` (all four job switches written false); mounts `9e8539a3e` and `524c53924`, merged as `ceac5013e`; host part exit 0 on the VM; the mount seen inside both VM test containers on 14 Dec (row `f61c8ead`).
 
 ## Step 4: Check the hooks
 
 The onboarder installs the standard pre-commit and pre-push hooks. A repo that tracks its own hooks folder is left alone: the onboarder prints the chain script (`src/code_health/hooks/pre-commit-chain.sh`) that the repo's own hook must call. Add that call in the target repo, in a commit of its own. lupin-mobile's start commit was the tip where it joined the standard hook set (commit `c4b38a1c8`).
 
+The pre-commit hook lints staged Dart, Markdown and Python docstring lines, and refuses a new Python function or class with no docstring. The Python checks arrived on 7 Dec 2026 (Lupin `36a384a8f`).
+
 **Done when**: a test commit in the target repo runs the chain, and its output shows the documentation check ran.
+
+Kernel: the hooks were linked on 6 Dec, and the same day's commit of `BUILD.md` was refused by the Markdown check, so the chain ran (`BUILD.md`, "Owed to planning", item 3). At that date the hook had no Python check, so the kernel added its own unit test, `src/uhw_kernel/tests/test_docstring_gate.py` (kernel commits `96d1765`, `de58779`). It runs Lupin's linter and counts missing docstrings, and a finding fails the unit tests.
 
 ## Step 5: Classify the markdown pages, if any are records
 
@@ -151,11 +174,13 @@ Only if the repo has pages that are records rather than references, such as `TOD
 
 **Done when**: the documentation check passes on a commit that adds a dated line with a bare row id to `TODO.md`. Without the file, that commit is refused (the probe in commit `a1349a811`: 4 findings, exit 3).
 
+Kernel: the scope file is the kernel repo's `src/conf/markdown-scope.txt` (`BUILD.md` as `warn`, the package's `docs/` as `record`), named by Lupin `89727f276`. It was needed because the hook refused the build log's own dated headings and row numbers. **Unverified**: a commit that passes with the file in place. A hook run on the next `BUILD.md` commit would confirm it.
+
 ## Step 6: Build the index
 
-Run the vector-refresh job for the repo once by hand, using the command its registry row names. It builds the symbol index, writes a purpose line per definition, then the vectors. Purpose lines cost one model call each; cap the rate with `purpose jobs per hour` (lupin-mobile: 10). Tests are not indexed.
+Run the vector refresh for the repo once by hand: the command its registry row names, or the script below. It builds the symbol index, writes a purpose line per definition, then the vectors. Purpose lines cost one model call each; cap the rate with `purpose jobs per hour` (lupin-mobile: 10). Tests are not indexed.
 
-On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there, with `REUSE_VECTOR_REFRESH_ROOT` set to the checkout and `REUSE_VECTOR_REFRESH_PYTHON` to the Python from step 3 (runbook §4, lines 108–128). `--force` skips the once-a-day check. The repo's own `cron job … enabled` switches can stay off: the run reads only the Lupin-wide `reuse vector refresh enabled`.
+On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there, with `REUSE_VECTOR_REFRESH_ROOT` set to the checkout and `REUSE_VECTOR_REFRESH_PYTHON` to the Python from step 3 (runbook §4, lines 108–128). `--force` skips the once-a-day check. The repo's own `cron job … enabled` switches can stay off when you run the script: it reads only the Lupin-wide `reuse vector refresh enabled`. The command in the registry row is different. It goes through `job_run`, which reads the repo's switch and answers "switched off, nothing ran" (the kernel hit this on 6 Dec, `BUILD.md`).
 
 1. **Before the run**, read the host's INI (not a container's copy) for the repo's `model transport` and purpose-writer model. Purpose records do not store the model name, so this is the only check of it. Also check `reuse vector refresh enabled` is `true`.
 2. **The run**. Exit 0 means it ran. Exit 3: the Lupin-wide switch is off. Exit 4: another build holds the lock; wait and re-run. Exit 2: a missing credential or a worktree root.
@@ -170,7 +195,12 @@ On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there
 
 In each control the status is not `NOT_LUPIN_TREE`. Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is an onboarding gap, not a code limit (Lupin `src/cosa/repo/symindex/paths.py`, `index_readable`).
 
-Kernel status: written in the runbook, not yet run; it waits on step 3's deploy to the VM.
+Kernel:
+- A by-hand refresh on 6 Dec ran nothing: the job switches were off (`BUILD.md`). Rick turned all four on, on 7 Dec (Lupin `51ad0f909`).
+- The index exists: the vector refresh was running clean on 7 Dec, and on 8 Dec the duplicate check judged the repo's definitions against it (row `2f1c159e`). On 10 Dec the reviewed stage 4 plan cited `check_exists` receipts (kernel commit `1ad78cb`).
+- **Unverified**: the date of the first build, the purpose-line writer check, and the positive, negative and no-tests controls. The first run's output and those three queries would confirm them.
+
+Trust-gate (14 Dec, row `f61c8ead`): the build exited 0 with 7 rows, 7 purpose lines and 7 vectors of each kind (index `7f02c6a`). Positive control passed: `check_exists` returned `uhw_trust_gate.contract.build_opaque_act` first (0.83, receipt `01513ffb3fa97a38`). **Unverified**: the negative and no-tests controls.
 
 ## Step 7: Burn down the docstring backlog (established repo only)
 
@@ -181,7 +211,19 @@ Do this before the documentation gate blocks. Otherwise the first merge is refus
 3. **Fix the mechanical rules** (`iso-date`, `dated-banner`, `tic`, `caps`), checking each edit changes docstrings only.
 4. **Rewrite the rest** (`summary-length`, `sentence-length`, `bare-ref`, missing docstrings), file by file, on files the builders are not touching this stage.
 
-**Done when**: the linter reports zero findings over the gated code at a named commit. That commit is the natural start commit for step 9. **(kernel run pending: plan steps B1 to B4)**
+**If a model writes the docstrings**, check each answer twice. Accept it only when the linter finds nothing in it and an AST comparison shows no code changed. Then have a second pass compare each new docstring with the old text and the code, because a docstring can lint clean and still be wrong.
+
+Lupin has these checks as modules, `src/cosa/repo/doc_lint/burn_down.py` and `burn_down_rewrite.py` (commit `7bd591eb4`), with a worked brief in `src/rnd/v0.2.6/2026.12.09-maria-agy-burn-down-brief-rev-2-3.md`.
+
+**Done when**: the linter reports zero findings over the gated code at a named commit. That commit is the natural start commit for step 9.
+
+Kernel: done, but not by the brief. The builder's persona fixed the docstrings directly through AGY (`gemini-4-neon-low`), so the planned batches never ran (Lupin `history.md`, session of 12 Dec).
+- Package code: 633 fixed at `5e7b987`. The second pass found 18 real errors, fixed at `038a63c`.
+- Test files: 2,338 fixed at `8c9798b`. The second pass found 31 real errors, fixed at `f0cb4ab`.
+- Unit tests passed (1,520) after each. Source: `BUILD.md`, entry 2026-12-06 12:52.
+- A clean clone on the VM showed 0 findings at `c760920`, against 1,135 at `8d9aea8` (row `b6f06600`).
+- A file copied verbatim from another repository is exempt from the docstring rule (kernel `src/rnd/v0.0.1/03-builder-loader.md`, Rick's ruling 9 of 9 Dec).
+- Step 2 above, the citation rule: Rick ruled "name it in words, with the file path" (row `b6f06600`).
 
 ## Step 8: Make the builders search first
 
@@ -194,7 +236,14 @@ Change the repo's own build instructions (its `CLAUDE.md`, plan template and bui
 
 This changes how the builders work, so it lands before the gates block in step 9.
 
-**Done when**: the next plan written in the repo carries outcome lines whose receipts the reuse gate accepts. **(kernel run pending: plan step A7)**
+Put the duty in the plan's review too, not only in the builder's instructions. In the kernel, no review wrote a line with a tool receipt until the fourth stage's plan asked its review's author for one by name.
+
+**Done when**: the next plan written in the repo carries outcome lines whose receipts the reuse gate accepts.
+
+Kernel: partly done, and after the gates were set.
+- The stage 4 plan's review wrote 32 outcome lines with receipts (kernel commit `1ad78cb`, 10 Dec; `src/rnd/v0.0.1/plans/reviews/stage-4/`). Stages 1 to 3 wrote none with receipts.
+- The builder's `CLAUDE.md` and loader (`03-builder-loader.md`) had no reuse instruction at kernel `3f673e2` (13 Dec). The change planned for them was not found. A loader commit that adds it would close this.
+- **Unverified**: that the reuse gate accepts those 32 lines. A gate run over that range would confirm it.
 
 ## Step 9: Switch the gates on
 
@@ -205,19 +254,42 @@ Set the start commit:
 | New repo | Blank: checks everything since the merge base |
 | Established repo | The first commit after which every new definition was searched: the commit where step 8 landed, or step 7's zero-findings commit, whichever is later. lupin-mobile used the tip where the app joined the standard hook set (`464287f`, commit `c4b38a1c8`) |
 
+A clone whose new package begins at a known commit can start at that commit's parent (trust-gate: `7994852`, row `f61c8ead`).
+
+For Python, also list the `docstring-presence` gate. At merge time `doclint` reads only Dart and Markdown (Lupin `src/docs/code-health-onboarding.md`).
+
 If step 2 listed only `doclint`, add `reuse` to `external repo [PROJECT] merge gates` in the same change that sets the start commit.
 
 `reuse shortlist since` is optional. When set, a searched line added after that commit must name a candidate from its receipt's shortlist (commit `34c4c0ade`).
 
 The gates run through Lupin's per-repo gate job (`src/cosa/agents/test_suite/repo_gates.py`, `run_gate`) on port 8000. The reuse gate runs only on the host, because it reads the call log under the fleet data root, which a container does not mount (`HOST_ONLY_SUITES` in `src/cosa/agents/test_suite/job.py`).
 
-**Done when**: for each gate, one known-bad change range is refused and one good range passes. **(kernel run pending: plan step C1)**
+A second host's `:8000` server needs the clone mounted read-write and the call log mounted read-only, or the gates have no code and nothing to judge against (row `2f1c159e`).
+
+**Done when**: for each gate, one known-bad change range is refused and one good range passes.
+
+Kernel: the settings are on. `merge gates = doclint,reuse`, and `reuse merge gate since = 471ae65`, the clone's head on the day it was set, because a blank value reports all the old code (Lupin `98d34008b`). The list has no `docstring-presence`, so Python docstrings are checked at commit, not at merge. **Unverified**: a refused range and a passed range. Two gate runs on the VM, with their output, would confirm it.
 
 ## Step 10: Schedule the daily jobs
 
 A person, never a seat, installs the cron lines, with the command the onboarder printed (`lupin_mcp.cron_generate --install`). This turns on the three rows step 2 copied: the duplicate check, the wiki librarian and the vector refresh. Each has a switch, `cron job <job>-[PROJECT] enabled`.
 
-**Done when**: the first duplicate-check run files rows, or files none and says why. Its rows land on the host's own task store, owned by step 0's triage owner. **(kernel run pending: plan step C2)**
+Only a person switches a job on: a hook refuses a seat's edit (row `f61c8ead`). On a second host, check three things before trusting the schedule:
+
+- **Which config block each cron line reads.** Flip the switch in that block, or the job logs "switched off" (rows `4cd01b02`, `f61c8ead`).
+- **What the jobs need on the host.** The kernel's duplicate check needed a Python with `requests`, Node with `npm ci` in the Lupin checkout, an `agy` version Lupin has listed, and a judge model name `agy` knows (row `2f1c159e`).
+- **The wiki librarian needs a capability page.** Without one the onboarder writes its switch off.
+
+**Done when**: the first duplicate-check run files rows, or files none and says why. Its rows land on the host's own task store, owned by step 0's triage owner.
+
+Kernel: done. The jobs failed several times on the host needs above before this result.
+- Duplicate check: first clean run 8 Dec, 16:17 EST, exit 0: 50 definitions judged (the cap), 5 findings, 1 fix-debt row filed (row `2f1c159e`).
+- Wiki librarian: ran 8 Dec, 09:47 EST: 62 findings, 10 rows created, 52 deferred.
+- Shadow audit: ran clean 7 Dec; nothing was waiting, so no audit had been exercised. Vector refresh: clean 7 Dec.
+- Lupin's and lupin-mobile's code-health jobs are switched off on the test VM (row `4cd01b02`).
+- **Unverified**: who installed the cron lines. The person's word or the crontab backup would confirm it.
+
+Trust-gate: Rick installed 8 cron lines on the VM on 14 Dec and switched three jobs on (Lupin `d0e617066`); the wiki librarian stays off. **Unverified**: each job's first scheduled run.
 
 ---
 
