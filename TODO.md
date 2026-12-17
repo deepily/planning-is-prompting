@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-14 (**Session 249**, María 🌸 stable `95d4b305`). My owed work is in the store: `task_query( owner_persona="maria" )`.
+Last updated: 2026-12-17 (**Session 250**, María 🌸 stable `e8650500`). My owed work is in the store: `task_query( owner_persona="maria" )`.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,10 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-17: The voice agent skill is rewritten, and new agents start from a Claude session (Rick, two cards; row `4e24a682`)
+
+Rick chose a rewrite over a patch, with Mr. Radio's explainer as the first build and María comparing the build with the skill. On voice routing: "Retraining the voice router is something that I undertake on an ad hoc basis only after the entire process is finished." So the skill builds agents that a Claude session starts, and voice routing is a later step that only Rick takes.
 
 ### 2026-12-14: Explainer diagrams ship as SVG for people and Mermaid for models (Rick, one card; row `5cdc58de`)
 

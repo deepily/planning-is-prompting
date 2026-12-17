@@ -2,7 +2,18 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 249 (2026-12-14 about 19:15 to 20:15 EST, María 🌸 stable `95d4b305`, no seats)**. Rick's P0 explainer is committed at `ee06c5c`, and its podcast job started on his yes. **Next**: check that the podcast finished. Then update section 1.5.5 now that both Lupin rows have shipped (P0 `11f0927b`), and fill steps 7 to 10 of the onboarding workflow (`3837dfc1`). The CLAUDE.md ask to Rick is chased 15 December at 10:00 (`19be0bae`).
+`RESUME HERE`: **Session 250 (2026-12-17 about 15:00 to 18:20 EST, María 🌸 stable `e8650500`, manager, no seats)**. Rick's voice-skill P0 (`4e24a682`) is two-thirds done: the rewritten skill is merged in lupin (`f2270042c`), and Mr. Radio's explainer job was built from it. **Next**: when Mr. Radio's preview job (`a91f1ad5`, lupin `00617023d`) merges, merge it into lupin worktree `maria-voice-skill-2`, add the four waiting fixes to `71efdf2fe`, run the guards, get a review, merge, close the P0. The onboarding row `3837dfc1` is chased 21 December.
+
+1. **Voice agent skill** (P0 `4e24a682`, Rick's voice ask): the review in `src/rnd/2026.12.17-voice-agent-skill-review.md` found eight broken instructions and eight missing policies. Rick ruled "rewrite", and that new agents start from a Claude session, with voice routing added later by him alone.
+2. **Rewrite and tests**: a trial agent built from the skill found six gaps; Mr. Radio's reviewer found sixteen more. All were fixed, and a guard test now checks every name the skill cites. Merged in lupin after 2,717 guards passed.
+3. **First real build**: the explainer's preview job, built from the skill. Of the builder's sixteen notes, eleven are fixed in `71efdf2fe` (unmerged), one misread the code, and four wait for that job's merge. The comparison is the review document's last section.
+4. **Onboarding and plan review**: the onboarding guide took five answers and two corrections, and now says listing a gate does not run it. `workflow/plan-review.md` §4 now says every ruling needs one SEARCHED line per compared candidate.
+5. **Global instructions** (P0 `19be0bae`, Rick's yes): the session-start line about owed work now says to query the store.
+6. **Learned**: speaking from a thread that runs a browser needs the job's own event loop, not `asyncio.run`. The orphan check counts an item-blocked row with no chase date as overdue, so set one.
+
+**Files**: `src/rnd/2026.12.17-voice-agent-skill-review.md`, `workflow/plan-review.md`, `workflow/code-health-onboarding.md`, their version-history files, `README.md`, `global/CLAUDE.md`, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**:  **Session 249 (2026-12-14 about 19:15 to 20:15 EST, María 🌸 stable `95d4b305`, no seats)**. Rick's P0 explainer is committed at `ee06c5c`, and its podcast job started on his yes. **Next**: check that the podcast finished. Then update section 1.5.5 now that both Lupin rows have shipped (P0 `11f0927b`), and fill steps 7 to 10 of the onboarding workflow (`3837dfc1`). The CLAUDE.md ask to Rick is chased 15 December at 10:00 (`19be0bae`).
 
 1. **Cascaded review explainer** (P0 `5cdc58de`, Rick's voice ask): `docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md` follows an invented snooze-button plan end to end. It closes with the time and attention principles, and has no measured figures.
 2. **Diagrams**: four diagrams, each in Mermaid for models and SVG for people, in `docs/explainer/svg/cascaded-review/`. I checked the SVGs with a local renderer, but it drew neither arrowheads nor emoji; I checked the Mermaid by eye only.
