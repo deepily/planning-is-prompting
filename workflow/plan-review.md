@@ -236,13 +236,16 @@ REUSE-OUTCOME <receipt id> :: <search id> :: REUSED <symbol> | EXTENDED <symbol>
 - **`REUSED` and `EXTENDED` take exactly one bare symbol** (no whitespace, and not a `::` token). Any reason text after the symbol makes the line fail. Put the reason in the ruling line.
 - **`WROTE_NEW` takes the difference as free text** that does not contain ` :: `.
 - **Step**: the plan path (no whitespace, no `#`), then `#`, then a section number, a dash and the step id (`#3-1`, `#12.3-D1`), or `diff` for a task row that has no plan. `#1` is refused.
-- **Each receipt also needs a ruling line** in the review document: `RULING <id> :: DUPLICATE | EXTEND <symbol> | DISTINCT <text> :: reuse-receipt: <receipt> :: search: <search id>`. `<id>` is the id of the definition being ruled on, and the `:: search:` tail is optional. The ruling kind pairs with the outcome kind: `DUPLICATE` with `REUSED`, `EXTEND` with `EXTENDED`, `DISTINCT` with `WROTE_NEW`. A line that starts with `RULING` and does not match is refused, the same as a bad outcome line. A `SEARCHED` line (`SEARCHED_RE` in the same file) records a search that found no match or one judged candidate.
+- **Each receipt also needs a ruling line** in the review document: `RULING <id> :: DUPLICATE | EXTEND <symbol> | DISTINCT <text> :: reuse-receipt: <receipt> :: search: <search id>`. `<id>` is the id of the definition being ruled on, and the `:: search:` tail is optional. The ruling kind pairs with the outcome kind: `DUPLICATE` with `REUSED`, `EXTEND` with `EXTENDED`, `DISTINCT` with `WROTE_NEW`. A line that starts with `RULING` and does not match is refused, the same as a bad outcome line.
+- **Each ruling also needs its `SEARCHED` lines** (`SEARCHED_RE` in the same file), with the same `<id>` as the ruling: `SEARCHED <id> :: <search id> :: <candidate> :: SAME_JOB | RELATED | UNRELATED :: <why>`. Write one for every candidate on the receipt's shortlist and one for every candidate the search named. If the search named none, write `SEARCHED <id> :: <search id> :: none :: <why>`. The merge gate refuses a ruling with no `SEARCHED` line. The one exception is a ruling that cites `unindexed` for code the index cannot hold.
 
-One worked pair (ids are made up; a real line cites ids from the tool's call log):
+One worked set (ids are made up; a real line cites ids from the tool's call log):
 
 ```text
 REUSE-OUTCOME 0123456789abcdef :: rs-0123456789 :: EXTENDED cosa.repo.symindex.spec.IndexSpec :: src/rnd/example/plan.md#6-C5
 RULING cosa.repo.new_thing.NewThing :: EXTEND cosa.repo.symindex.spec.IndexSpec :: reuse-receipt: 0123456789abcdef :: search: rs-0123456789
+SEARCHED cosa.repo.new_thing.NewThing :: rs-0123456789 :: cosa.repo.symindex.spec.IndexSpec :: SAME_JOB :: it already reads the settings the step needs
+SEARCHED cosa.repo.new_thing.NewThing :: rs-0123456789 :: cosa.repo.symindex.paths.index_readable :: UNRELATED :: it only says whether an index exists
 ```
 
 **When the check is required**: the outcome lines are required from the day this text lands; an installed checker adds refusal, not the requirement. Where the repository installs a reuse tool and an outcome checker, every planning and coding decision goes through the check. The checker refuses a line that starts with `REUSE-OUTCOME` and does not match the format. It refuses a line whose receipt or search id is not in the tool's call log, with two exceptions. `excluded` passes when the log holds the matching refused call. `unindexed` passes the checker, because the log holds nothing to check it against, and the reviewer challenges it instead. A decision with no outcome line is refused. Where no checker is installed, write the lines anyway.

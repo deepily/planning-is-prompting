@@ -201,8 +201,8 @@ Kernel:
 - First build: 7 Dec, 11:59 EST, 804 vectors (row `da98554a`).
 - Positive control: passed on 7 Dec. A need about removing secrets returned `uhw_kernel.redaction.redact` (receipt `4ede1eb8dff72f83`; the five answers, point 1).
 - No tests indexed: confirmed. A fresh index of kernel `a9c65c4` holds 1,229 definitions, none under `tests/`, and its header lists the test files as skipped. The VM's own index of 7 Dec adds up to the same (the five answers, point 2).
-- Negative control: the word search found nothing for "pie chart", "svg" and "wedge" in that fresh index. **Unverified**: the same need through `check_exists`. A paid call from the builder clone on the VM would confirm it.
-- **Unverified**: the purpose-line writer check. The tally of `writer_version` on the VM would confirm it.
+- Negative control: the word search found nothing for "pie chart", "svg" and "wedge" in that fresh index. **Unverified**: the same need through `check_exists`. On 17 Dec the call answered 503, because the embedding model server was scaled to zero. A paid call from the builder clone, with that server running, would confirm it.
+- Purpose-line writer: confirmed on 17 Dec by the VM's seat. All 1,589 lines read `agy-1`.
 
 Trust-gate (14 Dec, row `f61c8ead`): the build exited 0 with 7 rows, 7 purpose lines and 7 vectors of each kind (index `7f02c6a`). Positive control passed: `check_exists` returned `uhw_trust_gate.contract.build_opaque_act` first (0.83, receipt `01513ffb3fa97a38`). **Unverified**: the negative and no-tests controls.
 
@@ -242,14 +242,14 @@ This changes how the builders work, so it lands before the gates block in step 9
 
 Put the duty in the plan's review too, not only in the builder's instructions. In the kernel, no review wrote a line with a tool receipt until the fourth stage's plan asked its review's author for one by name.
 
-Each outcome line with a receipt also needs its own `RULING` line in the review (`workflow/plan-review.md` §4). The gate refuses the outcome line without it, whatever the receipt says.
+An outcome line with a receipt is not enough. The review also needs a `RULING` line for it, and a `SEARCHED` line for each candidate of that ruling (`workflow/plan-review.md` §4). The gate refuses the change if either is missing, whatever the receipt says.
 
 **Done when**: the next plan written in the repo carries outcome lines whose receipts the reuse gate accepts.
 
 Kernel: partly done, and after the gates were set.
 - The duty sits in the plan review, not with the builder. Kernel commit `055e231` (10 Dec) added one rule to `src/rnd/v0.0.1/02-ruling-protocol.md`: the review's first reviewer runs the reuse lookup for every section. The builder's loader never got the planned search-first change: none of its 10 versions since 5 Dec mentions the reuse tools (the five answers, point 3).
 - Reviewed plans carry outcome lines with receipts: 32 in stage 4 (`1ad78cb`), 46 in stage 5, 39 in stage 7. Stage 6 has 27 lines and no receipt, because `check_exists` answered 503. Stages 1 to 3 wrote none with receipts.
-- **The gate refuses stage 4's 32 lines**: that plan has no `RULING` lines. Stage 5 has 46 and stage 7 has 39. **Unverified**: that the gate accepts those two. A run on the VM, with its call log, would confirm it.
+- **The gate refuses stage 4's 32 lines**: that plan has no `RULING` lines. Stage 5 has 46 and stage 7 has 39, and **the gate refuses those too**: their rulings have no `SEARCHED` lines. The VM's seat ran both on 17 Dec against the real call log (`aee9e3e^..aee9e3e` and `cc96d57^..cc96d57`, exit 1 each). Until 17 Dec `workflow/plan-review.md` did not say that the gate requires those lines.
 
 ## Step 9: Switch the gates on
 
@@ -274,7 +274,7 @@ A second host's `:8000` server needs the clone mounted read-write and the call l
 
 **Done when**: for each gate, one known-bad change range is refused and one good range passes.
 
-Kernel: the settings are on. `merge gates = doclint,reuse`, and `reuse merge gate since = 471ae65`, the clone's head on the day it was set, because a blank value reports all the old code (Lupin `98d34008b`). The list has no `docstring-presence`, so Python docstrings are checked at commit, not at merge. A refused range is confirmed: from `471ae65` to `a9c65c4`, 438 new definitions have no outcome line. **Unverified**: a kernel range that passes. A gate run on the VM, over a range that holds only stage 5's or stage 7's lines, would confirm it.
+Kernel: the settings are on. `merge gates = doclint,reuse`, and `reuse merge gate since = 471ae65`, the clone's head on the day it was set, because a blank value reports all the old code (Lupin `98d34008b`). The list has no `docstring-presence`, so Python docstrings are checked at commit, not at merge. A refused range is confirmed: from `471ae65` to `a9c65c4`, 438 new definitions have no outcome line. No kernel range is known to pass: stages 4, 5 and 7 are all refused (step 8). A run over the first plan whose review carries all three kinds of line would be the passing case.
 
 Lupin, run on 17 Dec against its real call log: `cb91987af..5a60f7a2c` was refused (3 definitions with no outcome line), and `cb91987af..c3fb6ccce`, the same work with its lines, passed. The passing range was refused again with an empty call log, so the pass depends on real receipts (the five answers, point 4).
 
