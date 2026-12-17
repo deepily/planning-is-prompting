@@ -11,7 +11,7 @@
 
 **Built from**: lupin-mobile, the second repository onboarded (Lupin commits `34c4c0ade`, `7488550ac`, `a1349a811`, `c4b38a1c8`, and the onboarder `src/lupin_mcp/code_health_onboard.py`); and the Lupin kernel (`unified-headless-wrapper`), the third, planned in Lupin's `io/tmp/2026.12.05-uhw-reuse-onboarding-plan.md` under Lupin row `b6f06600`. The kernel builder clone (`unified-headless-wrapper-builder`, on a test VM) finished onboarding on 12 Dec 2026. A fourth repository, the trust-gate builder clone (`unified-headless-wrapper-trust-gate-builder`, Lupin row `f61c8ead`), was onboarded on 14 Dec.
 
-**Reading the "Kernel:" and "Trust-gate:" lines**: each cites a commit, a store row or a file. **Unverified** means no record was found when the lines were written (14 Dec 2026), and says what would confirm it. `BUILD.md` means the kernel repo's `src/uhw_kernel/BUILD.md`. The Lupin `io/tmp/` reports cited here are not in git, and the 5 Dec kernel reports were no longer on the dev host on 14 Dec.
+**Reading the "Kernel:" and "Trust-gate:" lines**: each cites a commit, a store row or a file. **Unverified** means no record was found when the lines were written (14 Dec 2026), and says what would confirm it. `BUILD.md` means the kernel repo's `src/uhw_kernel/BUILD.md`. The Lupin `io/tmp/` reports cited here are not in git, and the 5 Dec kernel reports were no longer on the dev host on 14 Dec. "The five answers" means Lupin `io/tmp/2026.12.17-onboarding-guide-five-answers.md`, a check of this guide's open points on 17 Dec.
 
 Lupin keeps its own short how-to for the onboarder, `src/docs/code-health-onboarding.md`, including a mounts table for a second host.
 
@@ -190,7 +190,7 @@ On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there
 
 - `paths.index_readable( <checkout> )` is `True`.
 - **Positive control**: `check_exists` on a need that a known definition meets returns that definition. Confirm with `grep` that the definition is in the checkout first. Call it through the server's wrapper, `reuse_mcp_server._reuse_call( "check_exists_impl", <checkout>, <need>, language="py" )`; the tool object itself cannot be called. Kernel: "admit a request against capacity and quota rows" should shortlist `uhw_kernel.admission.admit`.
-- **Negative control**: a nonsense need ("render a pie chart as an SVG") gets no shortlist entry with `p_overlap` 0.5 or more.
+- **Negative control**: a nonsense need ("render a pie chart as an SVG") gets no shortlist entry with `p_overlap` 0.5 or more. The answer is `UNCERTAIN_READ_SOURCE` with cause `NO_MATCH`, which is not an error. Read the cause: an empty shortlist with cause `CALL_FAILED` proves nothing.
 - **No tests indexed**: `check_exists` hides tests by default, so read the index's `current/symbols.jsonl` instead. Count files under the tests folder (expect 0) and files under the source folder (expect close to the total). The second count proves the prefix match can find something.
 
 In each control the status is not `NOT_LUPIN_TREE`. Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is an onboarding gap, not a code limit (Lupin `src/cosa/repo/symindex/paths.py`, `index_readable`).
@@ -198,7 +198,11 @@ In each control the status is not `NOT_LUPIN_TREE`. Until this step passes, the 
 Kernel:
 - A by-hand refresh on 6 Dec ran nothing: the job switches were off (`BUILD.md`). Rick turned all four on, on 7 Dec (Lupin `51ad0f909`).
 - The index exists: the vector refresh was running clean on 7 Dec, and on 8 Dec the duplicate check judged the repo's definitions against it (row `2f1c159e`). On 10 Dec the reviewed stage 4 plan cited `check_exists` receipts (kernel commit `1ad78cb`).
-- **Unverified**: the date of the first build, the purpose-line writer check, and the positive, negative and no-tests controls. The first run's output and those three queries would confirm them.
+- First build: 7 Dec, 11:59 EST, 804 vectors (row `da98554a`).
+- Positive control: passed on 7 Dec. A need about removing secrets returned `uhw_kernel.redaction.redact` (receipt `4ede1eb8dff72f83`; the five answers, point 1).
+- No tests indexed: confirmed. A fresh index of kernel `a9c65c4` holds 1,229 definitions, none under `tests/`, and its header lists the test files as skipped. The VM's own index of 7 Dec adds up to the same (the five answers, point 2).
+- Negative control: the word search found nothing for "pie chart", "svg" and "wedge" in that fresh index. **Unverified**: the same need through `check_exists`. A paid call from the builder clone on the VM would confirm it.
+- **Unverified**: the purpose-line writer check. The tally of `writer_version` on the VM would confirm it.
 
 Trust-gate (14 Dec, row `f61c8ead`): the build exited 0 with 7 rows, 7 purpose lines and 7 vectors of each kind (index `7f02c6a`). Positive control passed: `check_exists` returned `uhw_trust_gate.contract.build_opaque_act` first (0.83, receipt `01513ffb3fa97a38`). **Unverified**: the negative and no-tests controls.
 
@@ -238,12 +242,14 @@ This changes how the builders work, so it lands before the gates block in step 9
 
 Put the duty in the plan's review too, not only in the builder's instructions. In the kernel, no review wrote a line with a tool receipt until the fourth stage's plan asked its review's author for one by name.
 
+Each outcome line with a receipt also needs its own `RULING` line in the review (`workflow/plan-review.md` §4). The gate refuses the outcome line without it, whatever the receipt says.
+
 **Done when**: the next plan written in the repo carries outcome lines whose receipts the reuse gate accepts.
 
 Kernel: partly done, and after the gates were set.
-- The stage 4 plan's review wrote 32 outcome lines with receipts (kernel commit `1ad78cb`, 10 Dec; `src/rnd/v0.0.1/plans/reviews/stage-4/`). Stages 1 to 3 wrote none with receipts.
-- The builder's `CLAUDE.md` and loader (`03-builder-loader.md`) had no reuse instruction at kernel `3f673e2` (13 Dec). The change planned for them was not found. A loader commit that adds it would close this.
-- **Unverified**: that the reuse gate accepts those 32 lines. A gate run over that range would confirm it.
+- The duty sits in the plan review, not with the builder. Kernel commit `055e231` (10 Dec) added one rule to `src/rnd/v0.0.1/02-ruling-protocol.md`: the review's first reviewer runs the reuse lookup for every section. The builder's loader never got the planned search-first change: none of its 10 versions since 5 Dec mentions the reuse tools (the five answers, point 3).
+- Reviewed plans carry outcome lines with receipts: 32 in stage 4 (`1ad78cb`), 46 in stage 5, 39 in stage 7. Stage 6 has 27 lines and no receipt, because `check_exists` answered 503. Stages 1 to 3 wrote none with receipts.
+- **The gate refuses stage 4's 32 lines**: that plan has no `RULING` lines. Stage 5 has 46 and stage 7 has 39. **Unverified**: that the gate accepts those two. A run on the VM, with its call log, would confirm it.
 
 ## Step 9: Switch the gates on
 
@@ -268,7 +274,9 @@ A second host's `:8000` server needs the clone mounted read-write and the call l
 
 **Done when**: for each gate, one known-bad change range is refused and one good range passes.
 
-Kernel: the settings are on. `merge gates = doclint,reuse`, and `reuse merge gate since = 471ae65`, the clone's head on the day it was set, because a blank value reports all the old code (Lupin `98d34008b`). The list has no `docstring-presence`, so Python docstrings are checked at commit, not at merge. **Unverified**: a refused range and a passed range. Two gate runs on the VM, with their output, would confirm it.
+Kernel: the settings are on. `merge gates = doclint,reuse`, and `reuse merge gate since = 471ae65`, the clone's head on the day it was set, because a blank value reports all the old code (Lupin `98d34008b`). The list has no `docstring-presence`, so Python docstrings are checked at commit, not at merge. A refused range is confirmed: from `471ae65` to `a9c65c4`, 438 new definitions have no outcome line. **Unverified**: a kernel range that passes. A gate run on the VM, over a range that holds only stage 5's or stage 7's lines, would confirm it.
+
+Lupin, run on 17 Dec against its real call log: `cb91987af..5a60f7a2c` was refused (3 definitions with no outcome line), and `cb91987af..c3fb6ccce`, the same work with its lines, passed. The passing range was refused again with an empty call log, so the pass depends on real receipts (the five answers, point 4).
 
 ## Step 10: Schedule the daily jobs
 
@@ -287,9 +295,9 @@ Kernel: done. The jobs failed several times on the host needs above before this 
 - Wiki librarian: ran 8 Dec, 09:47 EST: 62 findings, 10 rows created, 52 deferred.
 - Shadow audit: ran clean 7 Dec; nothing was waiting, so no audit had been exercised. Vector refresh: clean 7 Dec.
 - Lupin's and lupin-mobile's code-health jobs are switched off on the test VM (row `4cd01b02`).
-- **Unverified**: who installed the cron lines. The person's word or the crontab backup would confirm it.
+- Cron lines: 11, installed on 7 Dec, 11:43 EST, by John, a Claude seat, after Rick had switched the jobs on (Lupin `51ad0f909`) and Mr. Radio told them to install. That is against this step's rule that a person installs them (the five answers, point 5).
 
-Trust-gate: Rick installed 8 cron lines on the VM on 14 Dec and switched three jobs on (Lupin `d0e617066`); the wiki librarian stays off. **Unverified**: each job's first scheduled run.
+Trust-gate: Rick is reported to have installed 8 cron lines on the VM on 14 Dec (row `f61c8ead`), and switched three jobs on (Lupin `d0e617066`); the wiki librarian stays off. **Unverified**: each job's first scheduled run.
 
 ---
 
