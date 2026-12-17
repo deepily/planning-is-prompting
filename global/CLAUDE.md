@@ -130,7 +130,7 @@ Write every unit of owed work via the MCP `task_create`; the store is the livene
 
 **Key Principle**: When user says "update all tracking documents":
 1. **First**: Update implementation docs with phase/step progress
-2. **Second**: Update TODO.md with pending items
+2. **Second**: Update the task store with owed work, and TODO.md with decisions and backlog only
 3. **Last**: Update history.md with brief accomplishments only
 
 **For complete guidance**: See planning-is-prompting → workflow/session-end.md (Document Separation Rules)

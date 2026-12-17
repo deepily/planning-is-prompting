@@ -605,6 +605,7 @@ Shorter working artifacts from the same period — designs awaiting a ruling, au
 - [14-Day Green Gates: Candidates to Cut to 7 Days](src/rnd/2026.12.04-fourteen-day-green-gates-census.md) - Rick's 4 Dec ask: every 14-day green gate is in lupin's two code-health plans; four candidates, one to leave
 - [Mobile Background Jobs View: A Plan for Tiffany](src/rnd/2026.12.04-mobile-background-jobs-view-plan.md) - One phone pane replacing Scheduled Jobs, reading the same two endpoints as the desktop; no server change
 - [As-built review: the plan stub importer](src/rnd/2026.12.08-as-built-review-plan-stub-importer.md) - First run of the as-built review (row `8df28f77`): 149 tests pass, and it still finds a spec sentence the code contradicts, an undocumented verb that closes rows and an exit code with two meanings
+- [Review: the Skill for Building Voice-Driven Agents](src/rnd/2026.12.17-voice-agent-skill-review.md) - Rick's 17 Dec ask: what Lupin's voice agent skill says against what the code does; eight instructions that fail, what is out of date, eight policies to add, and a recommendation to rewrite
 
 ## Usage
 
