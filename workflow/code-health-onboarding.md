@@ -270,6 +270,8 @@ If step 2 listed only `doclint`, add `reuse` to `external repo [PROJECT] merge g
 
 The gates run through Lupin's per-repo gate job (`src/cosa/agents/test_suite/repo_gates.py`, `run_gate`) on port 8000. The reuse gate runs only on the host, because it reads the call log under the fleet data root, which a container does not mount (`HOST_ONLY_SUITES` in `src/cosa/agents/test_suite/job.py`).
 
+**Listing a gate does not run it.** Neither standard git hook runs the reuse gate, so a merge into the repo's working branch is not checked. Someone has to submit the gate job before the merge to main. Write into the onboarding's store row who does that. Run it after the first few reviewed plans as well, or refusals pile up unseen. On the kernel, 438 definitions had no outcome line by the time anyone ran it over the whole range (17 Dec).
+
 A second host's `:8000` server needs the clone mounted read-write and the call log mounted read-only, or the gates have no code and nothing to judge against (row `2f1c159e`).
 
 **Done when**: for each gate, one known-bad change range is refused and one good range passes.
