@@ -439,7 +439,7 @@
         "name": "manager-to-human",
         "from": "manager",
         "to": "human",
-        "label": "one"
+        "label": "one problem"
       },
       {
         "name": "human-to-store",
