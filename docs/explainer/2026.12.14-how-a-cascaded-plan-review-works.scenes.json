@@ -1,0 +1,715 @@
+{
+  "title": "How a cascaded plan review works",
+  "explainer": "planning-is-prompting/docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md",
+  "target_seconds": 90,
+  "speaker": "Maria",
+  "grid": {
+    "columns": 14,
+    "rows": 6
+  },
+  "title_card": {
+    "heading": "How a cascaded plan review works",
+    "lines": [
+      "One draft plan, four sections, three reviewers"
+    ]
+  },
+  "closing_card": {
+    "heading": "The same review, with less waiting",
+    "lines": [
+      "The human decides only what needs a human"
+    ]
+  },
+  "misreadings": [
+    "the cascade removes or replaces the human",
+    "the cascade does less review, or skips steps",
+    "the three reviewers read one section at the same time",
+    "every plan can be cascaded, however short",
+    "the manager reviews the plan"
+  ],
+  "states": [
+    "one-at-a-time",
+    "all-at-once"
+  ],
+  "elements": {
+    "plan": {
+      "one-at-a-time": {
+        "column": 3,
+        "row": 1,
+        "label": "The Snooze plan",
+        "kind": "group",
+        "width": 12,
+        "height": 2
+      }
+    },
+    "section-a": {
+      "one-at-a-time": {
+        "column": 3,
+        "row": 2,
+        "label": "A. Data model",
+        "kind": "section",
+        "width": 3,
+        "splits_from": "plan"
+      }
+    },
+    "section-b": {
+      "one-at-a-time": {
+        "column": 6,
+        "row": 2,
+        "label": "B. API",
+        "kind": "section",
+        "width": 3,
+        "splits_from": "plan"
+      }
+    },
+    "section-c": {
+      "one-at-a-time": {
+        "column": 9,
+        "row": 2,
+        "label": "C. Scheduler",
+        "kind": "section",
+        "width": 3,
+        "splits_from": "plan"
+      }
+    },
+    "section-d": {
+      "one-at-a-time": {
+        "column": 12,
+        "row": 2,
+        "label": "D. Tests",
+        "kind": "section",
+        "width": 3,
+        "splits_from": "plan"
+      }
+    },
+    "steps": {
+      "one-at-a-time": {
+        "column": 3,
+        "row": 3,
+        "label": "12 steps, one after another",
+        "kind": "group",
+        "width": 12,
+        "height": 4
+      },
+      "all-at-once": {
+        "column": 3,
+        "row": 3,
+        "label": "The same 12 steps, 6 steps long",
+        "kind": "group",
+        "width": 6,
+        "height": 4
+      }
+    },
+    "reuse-reviewer": {
+      "one-at-a-time": {
+        "column": 1,
+        "row": 4,
+        "label": "Reuse",
+        "kind": "reviewer",
+        "width": 2
+      },
+      "all-at-once": {
+        "column": 1,
+        "row": 4,
+        "label": "Reuse",
+        "kind": "reviewer",
+        "width": 2
+      }
+    },
+    "viability-reviewer": {
+      "one-at-a-time": {
+        "column": 1,
+        "row": 5,
+        "label": "Viability",
+        "kind": "reviewer",
+        "width": 2
+      },
+      "all-at-once": {
+        "column": 1,
+        "row": 5,
+        "label": "Viability",
+        "kind": "reviewer",
+        "width": 2
+      }
+    },
+    "ownership-reviewer": {
+      "one-at-a-time": {
+        "column": 1,
+        "row": 6,
+        "label": "Ownership",
+        "kind": "reviewer",
+        "width": 2
+      },
+      "all-at-once": {
+        "column": 1,
+        "row": 6,
+        "label": "Ownership",
+        "kind": "reviewer",
+        "width": 2
+      }
+    },
+    "a-reuse": {
+      "one-at-a-time": {
+        "column": 3,
+        "row": 4,
+        "label": "A",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 3,
+        "row": 4,
+        "label": "A",
+        "kind": "cell"
+      }
+    },
+    "a-viability": {
+      "one-at-a-time": {
+        "column": 4,
+        "row": 5,
+        "label": "A",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 4,
+        "row": 5,
+        "label": "A",
+        "kind": "cell"
+      }
+    },
+    "a-ownership": {
+      "one-at-a-time": {
+        "column": 5,
+        "row": 6,
+        "label": "A",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 5,
+        "row": 6,
+        "label": "A",
+        "kind": "cell"
+      }
+    },
+    "b-reuse": {
+      "one-at-a-time": {
+        "column": 6,
+        "row": 4,
+        "label": "B",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 4,
+        "row": 4,
+        "label": "B",
+        "kind": "cell"
+      }
+    },
+    "b-viability": {
+      "one-at-a-time": {
+        "column": 7,
+        "row": 5,
+        "label": "B",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 5,
+        "row": 5,
+        "label": "B",
+        "kind": "cell"
+      }
+    },
+    "b-ownership": {
+      "one-at-a-time": {
+        "column": 8,
+        "row": 6,
+        "label": "B",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 6,
+        "row": 6,
+        "label": "B",
+        "kind": "cell"
+      }
+    },
+    "c-reuse": {
+      "one-at-a-time": {
+        "column": 9,
+        "row": 4,
+        "label": "C",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 5,
+        "row": 4,
+        "label": "C",
+        "kind": "cell"
+      }
+    },
+    "c-viability": {
+      "one-at-a-time": {
+        "column": 10,
+        "row": 5,
+        "label": "C",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 6,
+        "row": 5,
+        "label": "C",
+        "kind": "cell"
+      }
+    },
+    "c-ownership": {
+      "one-at-a-time": {
+        "column": 11,
+        "row": 6,
+        "label": "C",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 7,
+        "row": 6,
+        "label": "C",
+        "kind": "cell"
+      }
+    },
+    "d-reuse": {
+      "one-at-a-time": {
+        "column": 12,
+        "row": 4,
+        "label": "D",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 6,
+        "row": 4,
+        "label": "D",
+        "kind": "cell"
+      }
+    },
+    "d-viability": {
+      "one-at-a-time": {
+        "column": 13,
+        "row": 5,
+        "label": "D",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 7,
+        "row": 5,
+        "label": "D",
+        "kind": "cell"
+      }
+    },
+    "d-ownership": {
+      "one-at-a-time": {
+        "column": 14,
+        "row": 6,
+        "label": "D",
+        "kind": "cell"
+      },
+      "all-at-once": {
+        "column": 8,
+        "row": 6,
+        "label": "D",
+        "kind": "cell"
+      }
+    },
+    "time-helper": {
+      "all-at-once": {
+        "column": 1,
+        "row": 1,
+        "label": "Use the existing time helper",
+        "kind": "finding",
+        "width": 4
+      }
+    },
+    "dismissed": {
+      "all-at-once": {
+        "column": 1,
+        "row": 2,
+        "label": "Snooze after a dismissal",
+        "kind": "finding",
+        "width": 4
+      }
+    },
+    "restart": {
+      "all-at-once": {
+        "column": 1,
+        "row": 3,
+        "label": "Snooze lost on a restart",
+        "kind": "finding",
+        "width": 4
+      }
+    },
+    "delivery-test": {
+      "all-at-once": {
+        "column": 1,
+        "row": 4,
+        "label": "Name the delivery test",
+        "kind": "finding",
+        "width": 4
+      }
+    },
+    "backfill": {
+      "all-at-once": {
+        "column": 1,
+        "row": 5,
+        "label": "Fill in old reminders",
+        "kind": "finding",
+        "width": 4
+      }
+    },
+    "manager": {
+      "all-at-once": {
+        "column": 7,
+        "row": 3,
+        "label": "Manager",
+        "kind": "person",
+        "width": 2
+      }
+    },
+    "human": {
+      "all-at-once": {
+        "column": 12,
+        "row": 3,
+        "label": "Human",
+        "kind": "person",
+        "width": 2
+      }
+    },
+    "decision": {
+      "all-at-once": {
+        "column": 1,
+        "row": 2,
+        "label": "A snoozed reminder can be lost. Which do you want?",
+        "kind": "group",
+        "width": 9,
+        "height": 3
+      }
+    },
+    "store": {
+      "all-at-once": {
+        "column": 1,
+        "row": 3,
+        "label": "Store snoozes durably (recommended)",
+        "kind": "card",
+        "width": 9
+      }
+    },
+    "accept": {
+      "all-at-once": {
+        "column": 1,
+        "row": 4,
+        "label": "Accept the rare loss",
+        "kind": "card",
+        "width": 9
+      }
+    }
+  },
+  "arrows": {
+    "one-at-a-time": [],
+    "all-at-once": [
+      {
+        "name": "time-helper-to-manager",
+        "from": "time-helper",
+        "to": "manager"
+      },
+      {
+        "name": "dismissed-to-manager",
+        "from": "dismissed",
+        "to": "manager"
+      },
+      {
+        "name": "restart-to-manager",
+        "from": "restart",
+        "to": "manager"
+      },
+      {
+        "name": "delivery-test-to-manager",
+        "from": "delivery-test",
+        "to": "manager"
+      },
+      {
+        "name": "backfill-to-manager",
+        "from": "backfill",
+        "to": "manager"
+      },
+      {
+        "name": "manager-to-human",
+        "from": "manager",
+        "to": "human",
+        "label": "one"
+      },
+      {
+        "name": "human-to-store",
+        "from": "human",
+        "to": "store",
+        "label": "chooses"
+      }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "a-small-plan",
+      "motion": "build",
+      "state": "one-at-a-time",
+      "shows": [
+        "plan",
+        "section-a",
+        "section-b",
+        "section-c",
+        "section-d",
+        "reuse-reviewer",
+        "viability-reviewer",
+        "ownership-reviewer"
+      ],
+      "quote": "each section can be read and judged on its own",
+      "lines": [
+        {
+          "text": "Imagine a plan to add a Snooze button to a small reminders app.",
+          "on": [
+            "plan"
+          ]
+        },
+        {
+          "text": "It has four sections: the data model, the API, the scheduler and the tests.",
+          "on": [
+            "section-a",
+            "section-b",
+            "section-c",
+            "section-d"
+          ]
+        },
+        {
+          "text": "Each section can be read and judged on its own."
+        },
+        {
+          "text": "One reviewer asks whether the plan rebuilds something we already have.",
+          "on": [
+            "reuse-reviewer"
+          ]
+        },
+        {
+          "text": "The second asks whether the design is complete, and whether it will work.",
+          "on": [
+            "viability-reviewer"
+          ]
+        },
+        {
+          "text": "The third asks who does each step, and how we will know it worked.",
+          "on": [
+            "ownership-reviewer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "one-at-a-time",
+      "motion": "trace",
+      "state": "one-at-a-time",
+      "shows": [
+        "plan",
+        "section-a",
+        "section-b",
+        "section-c",
+        "section-d",
+        "reuse-reviewer",
+        "viability-reviewer",
+        "ownership-reviewer",
+        "steps",
+        "a-reuse",
+        "a-viability",
+        "a-ownership",
+        "b-reuse",
+        "b-viability",
+        "b-ownership",
+        "c-reuse",
+        "c-viability",
+        "c-ownership",
+        "d-reuse",
+        "d-viability",
+        "d-ownership"
+      ],
+      "route": [
+        "a-reuse",
+        "a-viability",
+        "a-ownership",
+        "b-reuse",
+        "b-viability",
+        "b-ownership",
+        "c-reuse",
+        "c-viability",
+        "c-ownership",
+        "d-reuse",
+        "d-viability",
+        "d-ownership"
+      ],
+      "quote": "every cell waits for the one before it",
+      "lines": [
+        {
+          "text": "In a serial review, section A passes all three reviewers before section B begins.",
+          "on": [
+            "a-reuse",
+            "a-viability",
+            "a-ownership"
+          ]
+        },
+        {
+          "text": "Four sections and three reviewers make twelve steps, each waiting for the last.",
+          "on": [
+            "b-reuse",
+            "b-viability",
+            "b-ownership",
+            "c-reuse",
+            "c-viability",
+            "c-ownership",
+            "d-reuse",
+            "d-viability",
+            "d-ownership"
+          ]
+        },
+        {
+          "text": "Every finding also passes through the human."
+        }
+      ]
+    },
+    {
+      "name": "all-at-once",
+      "motion": "morph",
+      "state": "all-at-once",
+      "scale_note": true,
+      "shows": [
+        "reuse-reviewer",
+        "viability-reviewer",
+        "ownership-reviewer",
+        "steps",
+        "a-reuse",
+        "a-viability",
+        "a-ownership",
+        "b-reuse",
+        "b-viability",
+        "b-ownership",
+        "c-reuse",
+        "c-viability",
+        "c-ownership",
+        "d-reuse",
+        "d-viability",
+        "d-ownership"
+      ],
+      "quote": "the lenses work on different sections at the same time",
+      "lines": [
+        {
+          "text": "Now let the reviewers work on different sections at the same time.",
+          "on": [
+            "steps"
+          ]
+        },
+        {
+          "text": "While the second reviewer checks section A, the first is already on section B.",
+          "on": [
+            "a-viability",
+            "b-reuse"
+          ]
+        },
+        {
+          "text": "One step later, all three are busy, each on a different section.",
+          "on": [
+            "a-ownership",
+            "b-viability",
+            "c-reuse"
+          ]
+        },
+        {
+          "text": "If the steps take roughly equal time, the same twelve steps take the time of six.",
+          "on": [
+            "steps"
+          ]
+        },
+        {
+          "text": "The amount of review is unchanged; only the wait between steps is gone."
+        }
+      ]
+    },
+    {
+      "name": "what-reaches-the-human",
+      "motion": "trace",
+      "state": "all-at-once",
+      "shows": [
+        "time-helper",
+        "dismissed",
+        "restart",
+        "delivery-test",
+        "backfill",
+        "manager",
+        "human"
+      ],
+      "route": [
+        "time-helper",
+        "manager",
+        "dismissed",
+        "manager",
+        "delivery-test",
+        "manager",
+        "backfill",
+        "manager",
+        "restart",
+        "manager",
+        "human"
+      ],
+      "quote": "Exactly one thing reached the human: the restart problem.",
+      "lines": [
+        {
+          "text": "Every finding goes to a manager first, who sorts it by severity.",
+          "on": [
+            "time-helper",
+            "dismissed",
+            "restart",
+            "delivery-test",
+            "backfill",
+            "manager"
+          ]
+        },
+        {
+          "text": "Exactly one problem reaches the human: a restart of the server can lose a snooze.",
+          "on": [
+            "restart",
+            "human"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "what-this-does-not-claim",
+      "motion": "still",
+      "state": "all-at-once",
+      "shows": [
+        "decision",
+        "store",
+        "accept",
+        "human"
+      ],
+      "quote": "Not a way to remove the human.",
+      "lines": [
+        {
+          "text": "That problem arrives as one card, with the options, their pros and cons, and a recommendation.",
+          "on": [
+            "decision",
+            "store",
+            "accept"
+          ]
+        },
+        {
+          "text": "The human chooses, and the review continues.",
+          "on": [
+            "human",
+            "store"
+          ]
+        },
+        {
+          "text": "The cascade does not remove the human, who still makes every decision that is theirs."
+        }
+      ]
+    }
+  ]
+}
