@@ -376,6 +376,13 @@
         "label": "Human",
         "kind": "person",
         "width": 2
+      },
+      "one-at-a-time": {
+        "column": 1,
+        "row": 2,
+        "label": "Human",
+        "kind": "person",
+        "width": 2
       }
     },
     "decision": {
@@ -384,7 +391,7 @@
         "row": 2,
         "label": "A snoozed reminder can be lost. Which do you want?",
         "kind": "group",
-        "width": 9,
+        "width": 10,
         "height": 3
       }
     },
@@ -392,23 +399,48 @@
       "all-at-once": {
         "column": 1,
         "row": 3,
-        "label": "Store snoozes durably (recommended)",
+        "label": "Store durably (recommended): safe, costs a day",
         "kind": "card",
-        "width": 9
+        "width": 10
       }
     },
     "accept": {
       "all-at-once": {
         "column": 1,
         "row": 4,
-        "label": "Accept the rare loss",
+        "label": "Accept the rare loss: faster, may miss one",
         "kind": "card",
-        "width": 9
+        "width": 10
+      }
+    },
+    "settled": {
+      "all-at-once": {
+        "column": 7,
+        "row": 5,
+        "label": "Settled by the agents",
+        "kind": "card",
+        "width": 4
       }
     }
   },
   "arrows": {
-    "one-at-a-time": [],
+    "one-at-a-time": [
+      {
+        "name": "reuse-to-human",
+        "from": "reuse-reviewer",
+        "to": "human"
+      },
+      {
+        "name": "viability-to-human",
+        "from": "viability-reviewer",
+        "to": "human"
+      },
+      {
+        "name": "ownership-to-human",
+        "from": "ownership-reviewer",
+        "to": "human"
+      }
+    ],
     "all-at-once": [
       {
         "name": "time-helper-to-manager",
@@ -446,6 +478,12 @@
         "from": "human",
         "to": "store",
         "label": "chooses"
+      },
+      {
+        "name": "manager-to-settled",
+        "from": "manager",
+        "to": "settled",
+        "label": "the other four"
       }
     ]
   },
@@ -529,7 +567,8 @@
         "c-ownership",
         "d-reuse",
         "d-viability",
-        "d-ownership"
+        "d-ownership",
+        "human"
       ],
       "route": [
         "a-reuse",
@@ -570,7 +609,13 @@
           ]
         },
         {
-          "text": "Every finding also passes through the human."
+          "text": "Every finding also passes through the human.",
+          "on": [
+            "human",
+            "reuse-reviewer",
+            "viability-reviewer",
+            "ownership-reviewer"
+          ]
         }
       ]
     },
@@ -578,7 +623,6 @@
       "name": "all-at-once",
       "motion": "morph",
       "state": "all-at-once",
-      "scale_note": true,
       "shows": [
         "reuse-reviewer",
         "viability-reviewer",
@@ -633,7 +677,7 @@
     },
     {
       "name": "what-reaches-the-human",
-      "motion": "trace",
+      "motion": "build",
       "state": "all-at-once",
       "shows": [
         "time-helper",
@@ -642,20 +686,8 @@
         "delivery-test",
         "backfill",
         "manager",
-        "human"
-      ],
-      "route": [
-        "time-helper",
-        "manager",
-        "dismissed",
-        "manager",
-        "delivery-test",
-        "manager",
-        "backfill",
-        "manager",
-        "restart",
-        "manager",
-        "human"
+        "human",
+        "settled"
       ],
       "quote": "Exactly one thing reached the human: the restart problem.",
       "lines": [
@@ -667,7 +699,8 @@
             "restart",
             "delivery-test",
             "backfill",
-            "manager"
+            "manager",
+            "settled"
           ]
         },
         {
@@ -681,7 +714,7 @@
     },
     {
       "name": "what-this-does-not-claim",
-      "motion": "still",
+      "motion": "build",
       "state": "all-at-once",
       "shows": [
         "decision",
@@ -694,9 +727,7 @@
         {
           "text": "That problem arrives as one card, with the options, their pros and cons, and a recommendation.",
           "on": [
-            "decision",
-            "store",
-            "accept"
+            "decision"
           ]
         },
         {
