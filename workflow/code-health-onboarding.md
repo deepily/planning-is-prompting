@@ -23,6 +23,8 @@ Lupin keeps its own short how-to for the onboarder, `src/docs/code-health-onboar
 |---|---|
 | Lupin checkout | `[LUPIN_ROOT]`, the Lupin main checkout that hosts the tooling. Every Lupin path below is relative to it |
 | Target repo | `[PROJECT]`, the repository being onboarded. Its registered name must equal its checkout's directory name |
+| Target checkout | `[CHECKOUT]`, the absolute path of the target repo's main checkout |
+| Data folder | `<projects folder>-data/[PROJECT]`, beside the folder that holds the checkouts, unless `DEEPILY_DATA_DIR` says otherwise. The onboarder names it in its ledger line. Written `[DATA]` below |
 | Index | Lupin's table of every function and class in a repository, each with a one-line purpose and an embedding vector |
 | Purpose line | That one-line description, written by a model when the index is built |
 | Reuse search | The tools `check_exists`, `fetch_similar` and `record_search`. Each answer carries a receipt id |
@@ -69,7 +71,8 @@ The accountable manager files the onboarding's store row first. Decide, and writ
   - **The choices.** `model transport` is `claude` (blank, the default) or `agy`. It covers the purpose lines and the duplicate-check judge. With `claude`, purpose lines run as jobs on the `:7999` server and bill that container's own login; the judge runs from cron on the host and bills the host's `claude` login.
   - **Reuse searches bill separately, on either choice.** Every search calls Jev, at $0.042 per million tokens; the largest measured lookup was 42,360 tokens (Lupin `src/lupin_mcp/reuse_ledger.py`).
   - **How to confirm an account.** Host: `claude auth status`. Server, on the dev host: `docker exec lupin-rest-dev claude auth status`. Both print the email and subscription type. No command is known to show the AGY account name; ask whoever signed it in.
-- **Which gates**: `doclint`, `reuse`, or both. The kernel and lupin-mobile both use both.
+  - **If the payer is undecided**, leave `model transport` blank and go on to the dry run. **The real step 2 waits until the payer is decided**, and step 0 is not done until then.
+- **Which gates**: `doclint`, `reuse`, or both, and `docstring-presence` as well **for any Python repo**: at merge `doclint` reads no Python, so without it no Python docstring is checked there. The kernel and lupin-mobile both use `doclint` and `reuse`.
 
 **A second clone of an onboarded repository** also needs a decision: its own registration, or a shared one. The trust-gate clone got its own, because it has its own package and checkout, so its index and spend ledger stay separate. Its blank settings copied the kernel clone's values (Rick's rulings, 14 Dec, row `f61c8ead`).
 
@@ -85,7 +88,7 @@ On the Lupin dev server, skip questions 1 to 4, 6 and 8, which lupin-mobile prov
 | 2 | Does the host's Lupin answer the embeddings endpoint? | `GET /api/embeddings/info` on port 7999 **with** the API key. Without the key it answers 401, which proves nothing | 200, 768 dimensions, `ready` |
 | 3 | Can the reuse tools read a Jev key? | Find where the key is exported, then check the reuse tools' own environment, not only your shell's | The key was only in `~/.bashrc`, not in the reuse tools' server settings: a gap to close in step 3 |
 | 4 | Does the builder's Claude Code session see the reuse tools? | Its MCP server list; its call log under `<repo>/reuse-review/call-log/` | Yes; every past call answered `NOT_LUPIN_TREE`, meaning only the index is missing |
-| 5 | Is the model account for purpose lines and the judge signed in, and with what quota? | The account's own status and usage commands | AGY signed in, quota shown; the account name is not shown |
+| 5 | Is the model account for purpose lines and the judge signed in, and with what quota? | `claude auth status` and `agy usage`. No shell command for the `claude` quota is known; `/usage` inside a session shows it (unverified) | AGY signed in, quota shown; the account name is not shown |
 | 6 | Is the host crontab usable? | `crontab -l`, and is `cron` running | Yes; it already runs Lupin's vector refresh |
 | 7 | Does the checkout's directory name equal the registered name, and which servers mount it? | `ls` the checkout; the INI's `external repo <name> path`; the containers' mounts | Names match; the port 7999 server mounts it, port 8000 does not |
 | 8 | Do the reuse tools run on the host or in a container? | The MCP server's launch line | On the host, so the call log is a host path |
@@ -152,7 +155,7 @@ It prints the definitions, the public ones (those get purpose lines), the files,
 
 **Set `index source dirs` unless everything in the tree is source.** With it blank, the index reads the whole tree, including untracked scratch files and any worktree inside it. `docstring-presence` (step 9) also refuses to run without it.
 
-Read the dry run's plan and **every `note:` line it prints**, then run the same command without `--dry-run`. The notes warn about module names that start with `src.`, a wiki with no capability page and a reuse gate with no start commit. In order, the run writes the INI and splainer keys, copies lupin-mobile's job-registry rows, adds the compose mounts, makes the host data folders and seeds the Jev ledger (the onboarder's module docstring lists every step). It installs no cron lines, and with `--no-hooks` it prints the hook command; keep that line for step 4.
+Read the dry run's plan and **every `note:` line it prints**. Then, **only once step 0 names who pays**, run the same command without `--dry-run`. The notes warn about module names that start with `src.`, a wiki with no capability page and a reuse gate with no start commit. In order, the run writes the INI and splainer keys, copies lupin-mobile's job-registry rows, adds the compose mounts, makes the host data folders and seeds the Jev ledger (the onboarder's module docstring lists every step). It installs no cron lines, and with `--no-hooks` it prints the hook command; keep that line for step 4.
 
 **On the dev server, commit what it wrote in the Lupin checkout**: `src/conf/lupin-app.ini`, `src/conf/lupin-app-splainer.ini`, `src/conf/job-registry.json` and `docker-compose.yml`. Agree the branch first with whoever holds Lupin's open work, above all while a release pull request is open.
 
@@ -168,6 +171,18 @@ Settings worth setting by `--set`, learned on lupin-mobile:
 | `duplicate check languages` / `same language only` | More than one language | `py,dart` / `true` |
 | `reuse merge gate since` | The start commit is already decided (table above); otherwise leave it for step 9 | set in step 9 |
 
+**Decide these on every repo.** A blank is not always harmless:
+
+| Key | Blank means | Running repos use |
+|---|---|---|
+| `purpose jobs per hour` | No cap on purpose-line calls | 10 |
+| `duplicate check daily cap` | No daily cap on judge calls | 800 |
+| `duplicate check languages` | `py` and `ts` | the repo's own languages |
+| `duplicate check same language only` | `false` | `true` |
+| `index source dirs` | The whole tree | the source folders |
+| `markdown scope file` | Every Markdown page is a reference page | a path, step 5 |
+| `merge gates` | No gate job for this repo | step 0's choices |
+
 A setting left out stays blank. The trust-gate dry run showed blanks where the kernel clone had values: `allowed prefixes`, `model transport`, `index exclude`, the duplicate-check caps and `purpose jobs per hour`. Compare the dry run against a repository already running (row `f61c8ead`).
 
 **Done when**: the onboarder exits 0 and its final check passes. On exit 1 nothing was written; on exit 2 its output names the step that failed.
@@ -175,6 +190,25 @@ A setting left out stays blank. The trust-gate dry run showed blanks where the k
 ## Step 3: Give the servers the data, then recreate them
 
 On the dev server the onboarder already added the mounts. The recreates are a person's commands, which the onboarder prints at the end. Recreate port 8000 only when `python -m cosa.rest.venue_idle --port 8000` exits 0. The two services are `lupin-rest-dev` (`:7999`) and `lupin-rest-test` (`:8000`). The new mounts are the repo's `code-health` and `reuse-review` data folders.
+
+**Recreating `:7999` interrupts every session**, so check for a running job and warn the fleet first. `bounce-dev-server.sh` does not do this step for you: the onboarder also changes an environment value, and on environment drift that script only restarts, then prints the recreate command. A recreate also serves every saved file in the Lupin checkout, committed or not. A person runs, from the shell that normally starts the servers:
+
+```bash
+cd "[LUPIN_ROOT]" && export LUPIN_ROOT="$PWD"
+python3 src/scripts/bounce_busy_probe.py          # exit 10: a job is running, wait
+BOUNCE_REASON="data mounts for [PROJECT]" python3 src/scripts/bounce_dev_warn.py
+docker compose up -d --force-recreate lupin-rest-dev
+PYTHONPATH=src python3 -m cosa.rest.venue_idle --port 8000 && docker compose up -d --force-recreate lupin-rest-test
+```
+
+The warning script exits 0 when every session acknowledged, 1 when some did not and 2 when nobody was warned (read from its header; not run for this guide).
+
+Check each server, using `lupin-rest-dev` then `lupin-rest-test`:
+
+```bash
+docker inspect lupin-rest-dev --format '{{range .Mounts}}{{println .Destination}}{{end}}' | grep "/[PROJECT]/"   # two folders
+docker exec lupin-rest-dev printenv LUPIN_REUSE_REVIEW_EXTRA_ROOTS                                             # names [PROJECT]
+```
 
 **Done when** (dev server): the recreated servers show the data folders and the variable.
 
@@ -212,13 +246,13 @@ It links the standard pre-commit and pre-push hooks. **The pre-push chain is a p
 
 The pre-commit hook lints staged Dart, Markdown and Python docstring lines, and refuses a new Python function or class with no docstring. The Python checks arrived on 7 Dec 2026 (Lupin `36a384a8f`).
 
-**Done when**: a test commit in the target repo runs the chain, and its output shows the documentation check ran. If step 5 wrote a scope file, one such commit adds a dated line with a bare row id to `TODO.md` and passes.
+**Done when**: a test commit in the target repo runs the chain, and its output shows the documentation check ran. If step 5 wrote a scope file, one such commit adds a dated line with a bare row id to `TODO.md` and passes. Then remove the test lines with `git revert`; do not reset a shared checkout.
 
 Kernel: the hooks were linked on 6 Dec, and the same day's commit of `BUILD.md` was refused by the Markdown check, so the chain ran (`BUILD.md`, "Owed to planning", item 3). At that date the hook had no Python check, so the kernel added its own unit test, `src/uhw_kernel/tests/test_docstring_gate.py` (kernel commits `96d1765`, `de58779`). It runs Lupin's linter and counts missing docstrings, and a finding fails the unit tests.
 
 ## Step 5: Classify the markdown pages, if any are records
 
-Only if the repo has pages that are records rather than references, such as `TODO.md` and `history.md`. Write the scope file named in step 2, giving each such page its class. A line is one class and one path, where the path is a `.md` file or a folder ending in `/`:
+Only if the repo has pages that are records rather than references, such as `TODO.md` and `history.md`. Write the scope file named in step 2, giving each such page its class. Use `src/conf/markdown-scope.txt`, the kernel clones' path, unless the repo has its own place for settings. A line is one class and one path, where the path is a `.md` file or a folder ending in `/`:
 
 ```text
 # class  path
@@ -229,7 +263,13 @@ warn     workflow/
 
 The classes are `reference` (the default), `record`, `record-lines`, `warn` (findings printed, never refused) and `exempt`; their rules are in Lupin's `src/cosa/repo/doc_lint/markdown_scope.py`. **Commit the file before gating anything**: the gate reads it as the merge base has it, and a missing file makes every page a reference page.
 
-**Decide here whether the repo's Markdown is gated at all.** In a mostly-Markdown repo, run step 7's measurement first. Pages nobody means to rewrite go in as `warn`.
+**The triage owner decides here whether the repo's Markdown is gated at all.** In a mostly-Markdown repo, run step 7's measurement first. Pages nobody means to rewrite go in as `warn`. No single line covers a whole repo; this prints one `warn` line for every top folder and root page that holds Markdown:
+
+```bash
+git -C "[CHECKOUT]" ls-files '*.md' | awk -F/ '{ print ( NF > 1 ? $1 "/" : $1 ) }' | sort -u | sed 's/^/warn /'
+```
+
+A folder or root page added later is a reference page until it is listed.
 
 **Done when**: the file is committed. Step 4's test commit proves it; without the file, a `TODO.md` line with a date and a bare row id is refused (the probe in commit `a1349a811`: 4 findings, exit 3).
 
@@ -243,22 +283,30 @@ Run the vector refresh for the repo once by hand: the command its registry row n
 REUSE_VECTOR_REFRESH_ROOT=[CHECKOUT] "[LUPIN_ROOT]/src/scripts/reuse-vector-refresh.sh" --force
 ```
 
-It builds the symbol index, writes purpose lines for the public definitions, then the vectors. **One model call covers 25 definitions**; `purpose jobs per hour` caps the calls, not the lines (lupin-mobile: 10). Only folders named `tests` and the `index exclude files` patterns keep tests out (step 2).
+It builds the symbol index, writes purpose lines for the public definitions, then the vectors. **One model call covers 25 definitions**; `purpose jobs per hour` caps the calls, not the lines (lupin-mobile: 10). **A capped build waits, it does not exit**: past the cap it sleeps until an hour-old call drops out, and prints `waiting N s`. Allow about `calls / cap` hours, rounded up: 17 calls at 10 an hour take over an hour. Blank means no cap. Only folders named `tests` and the `index exclude files` patterns keep tests out (step 2).
 
-**On the `claude` transport each call is a job submitted to `:7999`**, so the shell needs `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD`. Cron has neither: step 10's refresh line reads them from the file named by `REUSE_VECTOR_REFRESH_ENV`.
+**On the `claude` transport each call is a job submitted to `:7999`**, so the shell needs `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD`. Cron has neither. The refresh row sets `REUSE_VECTOR_REFRESH_ENV` to `~/.lupin/reuse-vector-refresh.env`, which the dev host already has. Where it is missing, a person with a `gcloud` login and `LUPIN_GCP_PROJECT_ID` set writes it with `src/scripts/lupin-vm.sh push-test-mock-login local` (not run for this guide).
 
 On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there, with `REUSE_VECTOR_REFRESH_ROOT` set to the checkout and `REUSE_VECTOR_REFRESH_PYTHON` to the Python from step 3 (runbook §4, lines 108–128). `--force` skips the once-a-day check. The repo's own `cron job … enabled` switches can stay off when you run the script: it reads only the Lupin-wide `reuse vector refresh enabled`. The command in the registry row is different. It goes through `job_run`, which reads the repo's switch and answers "switched off, nothing ran" (the kernel hit this on 6 Dec, `BUILD.md`).
 
 1. **Before the run**, read the host's INI (not a container's copy) for the repo's `model transport` and purpose-writer model. Purpose records do not store the model name, so this is the only check of it. Also check `reuse vector refresh enabled` is `true`.
 2. **The run**. Exit 0 means it ran. Exit 3: the Lupin-wide switch is off. Exit 4: another build holds the lock; wait and re-run. Exit 2: a missing credential or a worktree root.
-3. **After the run**, count the rows of the repo's `purpose/purpose.jsonl` against the number of indexed definitions, tally their `writer_version`, and read three at random. On the AGY route every row reads `agy-1`; a `bounded-cc-1` row means the Claude route ran, so stop and report it. `vector-status.json` shows a fresh time and no error.
+3. **After the run**, count the rows of `[DATA]/reuse-review/purpose-lines/purpose.jsonl` against the number of indexed definitions, tally their `writer_version`, and read three at random. On the AGY route every row reads `agy-1`; a `bounded-cc-1` row means the Claude route ran, so stop and report it. `[DATA]/reuse-review/refresh/vector-status.json` shows a fresh time and no error.
 
 **Done when**: all four controls hold, run in the same environment (runbook §5, lines 130–142).
 
 - `paths.index_readable( <checkout> )` is `True`.
-- **Positive control**: `check_exists` on a need that a known definition meets returns that definition. Confirm with `grep` that the definition is in the checkout first. Call it through the server's wrapper, `reuse_mcp_server._reuse_call( "check_exists_impl", <checkout>, <need>, language="py" )`; the tool object itself cannot be called. Kernel: "admit a request against capacity and quota rows" should shortlist `uhw_kernel.admission.admit`.
+- **Positive control**: `check_exists` on a need that a known definition meets returns that definition. Confirm with `grep` that the definition is in the checkout first. Call it through the server's wrapper, with the command below this list; the tool object itself cannot be called. Kernel: "admit a request against capacity and quota rows" should shortlist `uhw_kernel.admission.admit`.
 - **Negative control**: a nonsense need ("render a pie chart as an SVG") gets no shortlist entry with `p_overlap` 0.5 or more. The answer is `UNCERTAIN_READ_SOURCE` with cause `NO_MATCH`, which is not an error. Read the cause: an empty shortlist with cause `CALL_FAILED` proves nothing.
-- **No tests indexed**: `check_exists` hides tests by default, so read the index's `current/symbols.jsonl` instead. Count files under a tests folder (expect 0), files named `test_*` (expect 0) and files under the source folder (expect close to the total). The last count proves the match can find something. With no tests folder the first count is 0 whatever was indexed.
+- **No tests indexed**: `check_exists` hides tests by default, so read `[DATA]/reuse-review/index/current/symbols.jsonl` instead. Count files under a tests folder (expect 0), files named `test_*` (expect 0) and files under the source folder (expect close to the total). The last count proves the match can find something. With no tests folder the first count is 0 whatever was indexed.
+
+The command for both controls. It is a paid Jev call, and the shell needs the Jev key in `JEV_API_TOASTER`:
+
+```bash
+cd "[LUPIN_ROOT]" && PYTHONPATH=src .venv/bin/python -c 'import sys; from lupin_mcp import reuse_mcp_server as s; print( s._reuse_call( "check_exists_impl", sys.argv[ 1 ], sys.argv[ 2 ], language="py" ) )' "[CHECKOUT]" "<need>"
+```
+
+The import and the tool context were checked on the dev host; the call itself was not run for this guide.
 
 In each control the status is not `NOT_LUPIN_TREE`. Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is an onboarding gap, not a code limit (Lupin `src/cosa/repo/symindex/paths.py`, `index_readable`).
 
@@ -303,9 +351,19 @@ PY
    - **Test files are outside the linter's scope** (`test_*`, `conftest.py`, and `tests` or `rnd` folders), so they are not in any count.
 
    An active build grows the backlog, so freeze the list on that commit. The kernel's builder checkout measured 1,135 findings in 67 of 70 files and 67 missing docstrings at `8d9aea8`, up from 1,051 a few days earlier (Lupin `io/tmp/2026.12.05-uhw-reuse-a1-vm-probe.md`).
-2. **Rule once on citations.** If the repo's code cites its own decisions by number (D27 and so on), the `bare-ref` rule refuses them. The repo's planning owner rules once on a citation form before rewrites start.
-3. **Fix the mechanical rules** (`iso-date`, `dated-banner`, `tic`, `caps`), checking each edit changes docstrings only.
-4. **Rewrite the rest** (`summary-length`, `sentence-length`, `bare-ref`, missing docstrings), file by file, on files the builders are not touching this stage.
+2. **Rule once on citations.** If the repo's code cites its own decisions by number (D27 and so on), the `bare-ref` rule refuses them. The accountable manager (step 0) rules once on a citation form before rewrites start.
+3. **Fix the mechanical rules** (`iso-date`, `dated-banner`, `tic`, `caps`, `glyph`), checking each edit changes docstrings only.
+4. **Rewrite the rest** (`summary-length`, `sentence-length`, `preface-length`, `docstring-length`, `bare-ref`, `agent-imperative`, missing docstrings), file by file, on files the builders are not touching this stage.
+
+**No command fixes the mechanical rules in another repo.** Fix them by hand or with a model. Lupin's `caps_fix` needs Lupin's word list inside the repo it edits, so it fails elsewhere with `FileNotFoundError`. These commands check a batch, from `[LUPIN_ROOT]` with `PYTHONPATH=src`:
+
+```bash
+.venv/bin/python -m cosa.repo.doc_lint.burn_down lint      [CHECKOUT] [LUPIN_ROOT] ALL <file>...   # findings left
+.venv/bin/python -m cosa.repo.doc_lint.burn_down missing   [CHECKOUT] <base sha> --zero <file>...  # docstrings left
+.venv/bin/python -m cosa.repo.doc_lint.burn_down docs-only [CHECKOUT] <base sha> <source folder>/  # nothing else changed
+```
+
+`docs-only` refuses any untracked file and any change outside the folder you name (its default is the kernel's), so run the batch in a clean worktree. A model rewrite of one file is `python -m cosa.repo.doc_lint.burn_down_rewrite <model> <file> <findings> <out> src/cosa/repo/doc_lint/burn_down_rules.txt`, started in a folder outside any git repo (read from the code; not run, it is a model call).
 
 **If a model writes the docstrings**, check each answer twice. Accept it only when the linter finds nothing in it and an AST comparison shows no code changed. Then have a second pass compare each new docstring with the old text and the code, because a docstring can lint clean and still be wrong.
 
@@ -360,12 +418,20 @@ If step 2 listed only `doclint`, add `reuse` to `external repo [PROJECT] merge g
 
 **Make these later changes by hand.** The onboarder refuses a second run on an onboarded repo. In Lupin's `src/conf/lupin-app.ini`, edit `external repo [PROJECT] merge gates` and `external repo [PROJECT] reuse merge gate since`, and commit. `docstring-presence` also needs `index source dirs`; with it blank the gate refuses to run.
 
-**Submit the gate job** from the Lupin checkout, with the test-account variables of step 6, once `venue_idle` allows. A running server may need a restart to see an edited key (not verified):
+**Submit the gate job** from the Lupin checkout, with the test-account variables of step 6, once `venue_idle` allows. The `:8000` server reads the INI once per process, so after changing `merge gates`, restart it when idle. The start commit is read fresh by each gate run (both read from the code, not run):
 
 ```bash
 PYTHONPATH=src .venv/bin/python src/scripts/submit-test-suite.py --test-types all \
     --repo [PROJECT] --repo-ref <sha> --repo-base <branch>
 ```
+
+**Ranges to prove each gate.** Make each commit in a throwaway detached worktree of the target repo, never pushed. Pass its sha as `--repo-ref` and its parent's sha as `--repo-base`, so the range is that one commit. A bad commit needs `git commit --no-verify`, because the hook would refuse it; a person does that. None of these was run for this guide.
+
+| Gate | Bad commit: refused | Good commit: passes |
+|---|---|---|
+| `doclint` | A line with a word in capitals for emphasis, on a reference page | The same line in plain words |
+| `docstring-presence` | A new function under `index source dirs` with no docstring | The same function with one |
+| `reuse` | A new function with a docstring and no outcome line | A commit from a reviewed plan, with its outcome, `RULING` and `SEARCHED` lines |
 
 `reuse shortlist since` is optional. When set, a searched line added after that commit must name a candidate from its receipt's shortlist (commit `34c4c0ade`).
 
@@ -383,7 +449,14 @@ Lupin, run on 17 Dec against its real call log: `cb91987af..5a60f7a2c` was refus
 
 ## Step 10: Schedule the daily jobs
 
-A person, never a seat, installs the cron lines, with the command the onboarder printed (`lupin_mcp.cron_generate --install`). This schedules the rows step 2 copied: the duplicate check, the wiki librarian and the vector refresh. Each has a switch, `cron job <job>-[PROJECT] enabled`, written `false` in step 2. Switch a job on only after who pays is decided (step 0) and step 6 has passed. The vector refresh line also needs `REUSE_VECTOR_REFRESH_ENV` (step 6).
+A person, never a seat, installs the cron lines. The command writes every Lupin cron line, not only this repo's, so read the difference first:
+
+```bash
+cd "[LUPIN_ROOT]" && PYTHONPATH=src .venv/bin/python -m lupin_mcp.cron_generate --diff
+cd "[LUPIN_ROOT]" && PYTHONPATH=src .venv/bin/python -m lupin_mcp.cron_generate --install
+crontab -l | grep "[PROJECT]"
+```
+ This schedules the four rows step 2 copied: the duplicate check, the wiki librarian, the vector refresh and the shadow audit. **The shadow audit spends tokens and stays off** until a person sets its limits and switches it on, after its cron line is installed. Each has a switch, `cron job <job>-[PROJECT] enabled`, written `false` in step 2. Switch a job on only after who pays is decided (step 0) and step 6 has passed. The vector refresh line also needs `REUSE_VECTOR_REFRESH_ENV` (step 6).
 
 Only a person switches a job on: a hook refuses a seat's edit (row `f61c8ead`). On a second host, check three things before trusting the schedule:
 
