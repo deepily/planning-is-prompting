@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-08 (**Session 247**, María 🌸 stable `f5e4a442`). My board: the branch rollover P0 `bff9ae82` (PR this branch, then a new branch tracking Lupin's v0.2.6), plus three blocked rows (onboarding module on Mr. Radio's kernel row `b6f06600`, the census test on Mr. Radio, stewarding on Cheech). The kernel docstring burn-down still waits for Mr. Radio's brief.
+Last updated: 2026-12-31 (**Session 251**, María 🌸 stable `d0bbf935`). My owed work is in the store: `task_query( owner_persona="maria" )`.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,30 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-31: The branch after v0.2.6 tracks Lupin v0.2.8 (Rick, voice; row `f9ddc0d7`)
+
+This repo's pull request follows as soon as Lupin's v0.2.6 merges, and the next branch is `wip-v0.2.8-<date>-tracking-lupin-v0.2.8`. Rick skipped v0.2.7 on purpose.
+
+### 2026-12-31: This repo gets the reuse search and code-health checks, with Markdown only warned about (Rick, card; row `fe75146b`)
+
+The setup starts after Lupin's v0.2.6 merges, because it changes Lupin's settings files. Strict Markdown checking was rejected: about 29,900 existing findings would refuse almost any edit to a workflow page.
+
+### 2026-12-17: The voice agent skill is rewritten, and new agents start from a Claude session (Rick, two cards; row `4e24a682`)
+
+Rick chose a rewrite over a patch, with Mr. Radio's explainer as the first build and María comparing the build with the skill. On voice routing: "Retraining the voice router is something that I undertake on an ad hoc basis only after the entire process is finished." So the skill builds agents that a Claude session starts, and voice routing is a later step that only Rick takes.
+
+### 2026-12-14: Explainer diagrams ship as SVG for people and Mermaid for models (Rick, one card; row `5cdc58de`)
+
+Every diagram in an explainer appears twice, as an SVG for human readers and as Mermaid for language models. The SVGs go in a subfolder of `docs/explainer/`, here `svg/cascaded-review/`. Rick also ruled that seats are named by persona, role and review lens together.
+
+### 2026-12-11: The promotion job warns the test VM's seats, and a second back-up message follows (Rick, two cards; row `11f0927b`)
+
+The job sends the warning two minutes before the restart. After it, a second message says how long the server has been up, and only seats that missed the first one get it. Rick proposed the second message in place of changing how seats reconnect. A clock timer was rejected because only 4 of 12 restarts came within five minutes after a window.
+
+### 2026-12-08: This repo's version numbers now match Lupin's (Rick, card; row `bff9ae82`)
+
+The branch after v0.2.3 is `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`, skipping v0.2.4 and v0.2.5 on purpose. Rick: "I want to emphasize the fact that we are tracking the releases of Lupin. So from here on out these numbers should be the same." The next release of this repo is v0.2.6.
 
 ### 2026-12-08: The SWE Reviewer owns the as-built review (Rick, card; row `8df28f77`)
 

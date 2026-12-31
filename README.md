@@ -7,6 +7,29 @@ Read the blog post: [Faster, Better, Morer: How to 5–10x Your Code Generation 
   <img src="images/benders.png" alt="Image of Bender, before and after using a planning-first agentic code generation strategy">
 </p>
 
+## What's New in v0.2.6
+
+Work between 2026-12-08 and 2026-12-31. The version number now matches the Lupin release this repo tracks, so v0.2.4 and v0.2.5 were skipped. The main change: **the code-health onboarding guide was tested by fresh sessions that had never seen it, and corrected from what stopped them**.
+
+### 🧰 Code-health onboarding, tested
+
+- **[code-health-onboarding.md](workflow/code-health-onboarding.md)**: two fresh workers followed the guide on this repo, one after the other, up to the setup tool's dry run. The first found 27 gaps. The second, on the corrected text, reached the end with no questions and found 18 more, mostly in later steps. All 45 are answered. The guide now gives safe defaults, a setup command that runs as pasted, and scripts that count the index and measure the documentation backlog
+- **Not yet run from this guide**: the steps after the dry run. The text marks what is unverified
+
+### 🎬 How a cascaded plan review works
+
+- **[Explainer](docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md)**: one invented plan followed from draft to approval, with four diagrams in `docs/explainer/svg/cascaded-review/` and a scene file for the narrated video
+
+### 🎙️ Voice agent skill review
+
+- **[Review](src/rnd/2026.12.17-voice-agent-skill-review.md)**: what Lupin's skill for building voice-driven agents said against what the code does. The skill was rewritten from it, and used for one real build
+
+### 🧭 Rules now in the text
+
+- **[cross-session-communication.md](workflow/cross-session-communication.md) §1.5.5**: what a session does when the message server restarts on its own, and what to send again afterwards
+- **[plan-review.md](workflow/plan-review.md) §4**: every reuse ruling needs one `SEARCHED` line for each candidate that was compared
+- **[session-end.md](workflow/session-end.md)**: owed work goes in the task store; `TODO.md` keeps decisions and backlog only
+
 ## What's New in v0.2.3
 
 127 commits between 2026-11-04 and 2026-12-08. The through-line: **the loop closes after the build, not only before it**. Finished code is now checked against its plan and its conventions, and a reuse lookup that could not run says so.
@@ -543,6 +566,7 @@ Written for readers **outside** this fleet — narrative, receipt-backed account
 - [**The KISS Protocol: How a Brevity Mandate Got Built — v3, part 1**](docs/explainer/2026.08.05-the-kiss-protocol-how-a-brevity-mandate-got-built-v3-part-1.md) - **The recommended entry point.** How one operator's complaint about an LLM's speaking style became a five-rule control with a one-character trigger, installed fleet-wide in a single day — and what the token meter said afterward. Part 1 is **the verbosity problem**: the number, the receipt, and Acts 0–10, ending the hour the mandate was validated live. Subject: sessions 81 → 139.
 - [**The KISS Protocol — v3, part 2**](docs/explainer/2026.08.05-the-kiss-protocol-how-a-brevity-mandate-got-built-v3-part-2.md) - **The channel nobody was reading.** Acts 11–14, where a second complaint nine days later revealed that sessions writing *to each other* were complying with every rule and still unreadable — and what happened once somebody built an instrument to read that channel. (This is the WaHH half of the mandate, and the reason it exists.)
 - [**A Repo That Never Sits Still: Dynamic Equilibrium in an AI-Written Codebase**](docs/explainer/2026.11.07-live-repo-dynamic-equilibrium.md) - Rick's 2026-11-07 thesis that an AI-written repo is never static, told from the process catalog: 48 processes that keep three repos in balance, three episodes with receipts, where the balance fails, how Rick now watches through explainers and podcasts, and six open questions (John, row `1740292a`)
+- [**How a Cascaded Plan Review Works: One Draft Plan, End to End**](docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md) - For a technical reader who has never seen the cascade, and the source text for its explainer podcast. Follows an invented "snooze button" plan through the entry check, the split into sections, the three review lenses (reuse, viability, ownership) running staggered in parallel, the channels the plan and its findings travel on, the manager's severity filter and the one decision card that reached the human, and what comes out (revision handoff, task stubs, post-game lessons). Closes with the principles behind the time saving (about N + S − 1 cells instead of N × S) and the attention saving (the human's load grows with real decisions, not plan size). Every diagram is both Mermaid and SVG; the SVGs are in `docs/explainer/svg/cascaded-review/` (María, row `5cdc58de`)
 - [**The Cascaded Plan Review: A Primer for a New Project**](docs/explainer/2026.11.30-cascaded-plan-review-primer-for-new-projects.md) - For an agent in a repo outside the fleet (first reader: the Lupin kernel project on the test VM): what the cascaded plan review does (five roles, three review stages, only foundational findings reach the owner), exactly what plan shape it expects as input (two or more sections that each pass the cold-reviewer test, written dependencies with no loops, sources and acceptance tests, decisions with a proposed answer, phase headings), the step 0 entry check, and a copy-ready skeleton (María, row `8fda3d7d`)
 - [**Which Parts Work With Any Harness?**](docs/explainer/2026.12.01-which-parts-work-with-any-harness.md) - For an agent not running under Claude Code: what it can use as it is, which Claude Code machinery to replace, and which fleet services to substitute or leave out (Pocholo, row `c8fbe831`)
 - [**When "Protect the Operator's Attention" Began: A Timeline**](docs/explainer/2026.11.04-operator-attention-timeline.md) - When the idea that the operator's attention is the scarce resource first appeared: as a root in the Test Ownership Mandate (2026-04-23), put into a workflow in the cross-session tiers (2026-05-14), written down as a principle in the cascaded plan review (2026-05-17), and first in Rick's own words (2026-08-30). Cited by the dynamic-equilibrium explainer (María)
@@ -604,6 +628,7 @@ Shorter working artifacts from the same period — designs awaiting a ruling, au
 - [14-Day Green Gates: Candidates to Cut to 7 Days](src/rnd/2026.12.04-fourteen-day-green-gates-census.md) - Rick's 4 Dec ask: every 14-day green gate is in lupin's two code-health plans; four candidates, one to leave
 - [Mobile Background Jobs View: A Plan for Tiffany](src/rnd/2026.12.04-mobile-background-jobs-view-plan.md) - One phone pane replacing Scheduled Jobs, reading the same two endpoints as the desktop; no server change
 - [As-built review: the plan stub importer](src/rnd/2026.12.08-as-built-review-plan-stub-importer.md) - First run of the as-built review (row `8df28f77`): 149 tests pass, and it still finds a spec sentence the code contradicts, an undocumented verb that closes rows and an exit code with two meanings
+- [Review: the Skill for Building Voice-Driven Agents](src/rnd/2026.12.17-voice-agent-skill-review.md) - Rick's 17 Dec ask: what Lupin's voice agent skill says against what the code does; eight instructions that fail, what is out of date, eight policies to add, and a recommendation to rewrite
 
 ## Usage
 

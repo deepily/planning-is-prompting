@@ -5,6 +5,8 @@ Moved out of `workflow/plan-review.md` (lines 444-449 at `d73f36b`) without chan
 ---
 
 ## Version History
+**v+** (2026.12.17, María, store row `3837dfc1`) - Section 4 says that each ruling needs its `SEARCHED` lines, gives both forms, and adds them to the worked example. The old text only mentioned the line. The kernel's stage 5 and stage 7 reviews carried rulings without it, and the reuse gate refused both (run on the test VM, 17 Dec).
+
 **v+** (2026.12.08, Pocholo, row `13eaa733`, Rick by voice 5 Dec) - Section 4 gains "When the lookup could not check reuse": `NOT_LUPIN_TREE`, `KEY_UNREADABLE`, `INDEX_STALE` or absent tools produce a `REUSE NOT CHECKED` notice naming the status and pointing to `code-health-onboarding.md`; it reaches whoever requested the review and is never reported as "no duplicates found". Covered repositories are unchanged. Dry run, 8 Dec: on this repository `check_exists` answered `NOT_LUPIN_TREE` with an empty shortlist (receipt `1181e3fbaf4efb30`) and `record_search` answered error `NOT_LUPIN_TREE`; on lupin it answered `REUSE` with a shortlist (receipt `70e661c561573d71`), so no notice.
 
 **v+** (2026.11.18, Rachel, row `f12d7aa2`, Rick by voice 18 Nov: the workflow did not tell reviewers to use the reuse tools) - Section 4 names the reuse tools (`check_exists`, `record_search`, `fetch_similar` in Lupin) and gives their order: `check_exists( need, language, root )`, `record_search( receipt_id, extra_terms, root )`, read every candidate, write the `REUSE-OUTCOME` line citing both ids. `root` is the target repo's tree whenever the seat is not resident there. The prompt's steps 2 and 3 name the tools.

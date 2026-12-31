@@ -2,7 +2,48 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 247 (2026-12-08 about 19:40 to 20:20 EST, María 🌸 stable `f5e4a442`, manager; seats Pocholo and Sam, both reaped with verified mementos)**. Two P0s and three smaller rows merged; the full suite reads 1,497 passed. Next: the PR for this branch and a new branch tracking Lupin's v0.2.6 (P0 `bff9ae82`).
+`RESUME HERE`: **Session 251 (2026-12-31 from 11:26 EST, María 🌸 stable `d0bbf935`, manager)**. Rick's P0 and P1 are closed. **Next**: when Lupin pull request 27 (v0.2.6) merges, run this repo's pull request and open the branch tracking v0.2.8 (row `f9ddc0d7`). Then do the real code-health setup on this repo (row `fe75146b`).
+
+1. **Voice agent skill** (P0 `4e24a682`): the last corrections are merged in lupin as `f19d996db`, after Mr. Radio's review. The review document's last four differences are settled (`dd389f6`).
+2. **Onboarding guide** (P1 `3837dfc1`): Rick chose this repo for the test. Pocholo's dry run found 27 gaps (`7e2c75f`). John repeated it from the new text with no questions and found 18 more (`a1fede7`). 1,497 script tests pass. Nobody has run the steps after the dry run.
+3. **Rick's rulings**: do the real setup here once the Lupin pull request merges, with Markdown only warned about; the branch after this one tracks v0.2.8.
+4. **Setup tool** (row `06e56557`): safer defaults and a clearer dry run, being built by Pocholo in a lupin worktree.
+5. **Learned**: the setup tool turns paid jobs on and installs a blocking commit hook by default, so the guide passes flags against both until that row ships.
+
+**Files**: `workflow/code-health-onboarding.md` and its version history, `src/rnd/2026.12.17-voice-agent-skill-review.md`, `README.md`, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**: **Session 250 (2026-12-17 about 15:00 to 18:20 EST, María 🌸 stable `e8650500`, manager, no seats)**. Rick's voice-skill P0 (`4e24a682`) is two-thirds done: the rewritten skill is merged in lupin (`f2270042c`), and Mr. Radio's explainer job was built from it. **Next**: when Mr. Radio's preview job (`a91f1ad5`, lupin `00617023d`) merges, merge it into lupin worktree `maria-voice-skill-2`, add the four waiting fixes to `71efdf2fe`, run the guards, get a review, merge, close the P0. The onboarding row `3837dfc1` is chased 21 December.
+
+1. **Voice agent skill** (P0 `4e24a682`, Rick's voice ask): the review in `src/rnd/2026.12.17-voice-agent-skill-review.md` found eight broken instructions and eight missing policies. Rick ruled "rewrite", and that new agents start from a Claude session, with voice routing added later by him alone.
+2. **Rewrite and tests**: a trial agent built from the skill found six gaps; Mr. Radio's reviewer found sixteen more. All were fixed, and a guard test now checks every name the skill cites. Merged in lupin after 2,717 guards passed.
+3. **First real build**: the explainer's preview job, built from the skill. Of the builder's sixteen notes, eleven are fixed in `71efdf2fe` (unmerged), one misread the code, and four wait for that job's merge. The comparison is the review document's last section.
+4. **Onboarding and plan review**: the onboarding guide took five answers and two corrections, and now says listing a gate does not run it. `workflow/plan-review.md` §4 now says every ruling needs one SEARCHED line per compared candidate.
+5. **Global instructions** (P0 `19be0bae`, Rick's yes): the session-start line about owed work now says to query the store.
+6. **Learned**: speaking from a thread that runs a browser needs the job's own event loop, not `asyncio.run`. The orphan check counts an item-blocked row with no chase date as overdue, so set one.
+
+**Files**: `src/rnd/2026.12.17-voice-agent-skill-review.md`, `workflow/plan-review.md`, `workflow/code-health-onboarding.md`, their version-history files, `README.md`, `global/CLAUDE.md`, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**:  **Session 249 (2026-12-14 about 19:15 to 20:15 EST, María 🌸 stable `95d4b305`, no seats)**. Rick's P0 explainer is committed at `ee06c5c`, and its podcast job started on his yes. **Next**: check that the podcast finished. Then update section 1.5.5 now that both Lupin rows have shipped (P0 `11f0927b`), and fill steps 7 to 10 of the onboarding workflow (`3837dfc1`). The CLAUDE.md ask to Rick is chased 15 December at 10:00 (`19be0bae`).
+
+1. **Cascaded review explainer** (P0 `5cdc58de`, Rick's voice ask): `docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md` follows an invented snooze-button plan end to end. It closes with the time and attention principles, and has no measured figures.
+2. **Diagrams**: four diagrams, each in Mermaid for models and SVG for people, in `docs/explainer/svg/cascaded-review/`. I checked the SVGs with a local renderer, but it drew neither arrowheads nor emoji; I checked the Mermaid by eye only.
+3. **Rick's rulings**: a standalone document, an invented example, seats named by persona, role and lens together, and SVGs in their own subfolder.
+4. **Board**: I dropped the archived trust-gate rescue branch, because lupin `566afa257` already carries it with fixes. My first P2 copy of the row is held, and only Rick can drop it.
+5. **Learned**: a receipt's `doc_path` needs the repo scope as its first part, for example `planning-is-prompting/docs/...`. A P0 petition reached Rick and was approved within seconds.
+
+**Files**: `docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md`, `docs/explainer/svg/cascaded-review/`, `README.md`, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**: **Session 248 (2026-12-11 about 21:55 to 23:40 EST, María 🌸 stable `1478a920`, manager, no seats)**. Rick's two P0s are fixed here and committed at `0240524`. **Next**: ask Rick about one line in the global CLAUDE.md (row `19be0bae`, chase 12 December 10:00). Then update section 1.5.5 when the two Lupin rows ship (row `11f0927b`).
+
+1. **Promotion restarts on the test VM** (P0 `11f0927b`, Rick's ask): new section 1.5.5 in `workflow/cross-session-communication.md`. It says when to expect a restart and what to resend after it. Cheech reviewed it and Mr. Radio checked the facts.
+2. **Measured**: two restarts on 11 December took about 77 and 45 seconds. No seat heard the warning either time. The back-up message reached seats only after the shorter one.
+3. **Rick's rulings**: the promotion job warns seats two minutes ahead. A second back-up message goes only to seats that missed the first. Mr. Radio has both as Lupin rows `ef5023d9` and `1e539ec6`.
+4. **Owed work in TODO.md** (P0 `19be0bae`, Rick's ask): the cause was `workflow/session-end.md` Step 1.5, which never mentioned the store. It is fixed, and María on the test VM removed her pending and completed lists.
+5. **Learned**: a failed `dm_send` needs resending, but a failed `notify` is saved and retried. A card that times out is not an answer.
+
+**Files**: `workflow/cross-session-communication.md`, `workflow/session-end.md`, their two version-history files, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**: **Session 247 (2026-12-08 about 19:40 to 20:20 EST, María 🌸 stable `f5e4a442`, manager; seats Pocholo and Sam, both reaped with verified mementos)**. Two P0s and three smaller rows merged; the full suite reads 1,497 passed. **v0.2.3 released**: PR #9 squash-merged to main at `ef4d328`, tagged and released, old branch kept. Work now continues on `wip-v0.2.6-2026.12.08-tracking-lupin-v0.2.6`, which tracks Lupin's `wip-v0.2.6-2026.12.06-dev-to-test-integrations` (P0 `bff9ae82`).
 
 1. **Close the loop** (P0 `8df28f77`, Rick's ask; Pocholo): new `workflow/code-conventions.md` (verb-noun methods, fields named for their state, the style rules, each with how to check it). The SWE Reviewer runs an as-built review on every build: each plan requirement met, deviated or missing with file:line (`8cdc8a9`, `3c014c5`, `cc82ee4`, `6ac26bd`). First run: `src/rnd/2026.12.08-as-built-review-plan-stub-importer.md`.
 2. **Cascade reuse notice** (P0 `13eaa733`; Pocholo, `9836b94`): when the reuse tools cannot check a repo, the cascade tells the requesting manager and points to `workflow/code-health-onboarding.md`; it never reads as "no duplicates".
