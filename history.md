@@ -2,7 +2,17 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 250 (2026-12-17 about 15:00 to 18:20 EST, María 🌸 stable `e8650500`, manager, no seats)**. Rick's voice-skill P0 (`4e24a682`) is two-thirds done: the rewritten skill is merged in lupin (`f2270042c`), and Mr. Radio's explainer job was built from it. **Next**: when Mr. Radio's preview job (`a91f1ad5`, lupin `00617023d`) merges, merge it into lupin worktree `maria-voice-skill-2`, add the four waiting fixes to `71efdf2fe`, run the guards, get a review, merge, close the P0. The onboarding row `3837dfc1` is chased 21 December.
+`RESUME HERE`: **Session 251 (2026-12-31 from 11:26 EST, María 🌸 stable `d0bbf935`, manager)**. Rick's P0 and P1 are closed. **Next**: when Lupin pull request 27 (v0.2.6) merges, run this repo's pull request and open the branch tracking v0.2.8 (row `f9ddc0d7`). Then do the real code-health setup on this repo (row `fe75146b`).
+
+1. **Voice agent skill** (P0 `4e24a682`): the last corrections are merged in lupin as `f19d996db`, after Mr. Radio's review. The review document's last four differences are settled (`dd389f6`).
+2. **Onboarding guide** (P1 `3837dfc1`): Rick chose this repo for the test. Pocholo's dry run found 27 gaps (`7e2c75f`). John repeated it from the new text with no questions and found 18 more (`a1fede7`). 1,497 script tests pass. Nobody has run the steps after the dry run.
+3. **Rick's rulings**: do the real setup here once the Lupin pull request merges, with Markdown only warned about; the branch after this one tracks v0.2.8.
+4. **Setup tool** (row `06e56557`): safer defaults and a clearer dry run, being built by Pocholo in a lupin worktree.
+5. **Learned**: the setup tool turns paid jobs on and installs a blocking commit hook by default, so the guide passes flags against both until that row ships.
+
+**Files**: `workflow/code-health-onboarding.md` and its version history, `src/rnd/2026.12.17-voice-agent-skill-review.md`, `README.md`, `history.md`, `TODO.md`.
+
+**Previous `RESUME HERE`**: **Session 250 (2026-12-17 about 15:00 to 18:20 EST, María 🌸 stable `e8650500`, manager, no seats)**. Rick's voice-skill P0 (`4e24a682`) is two-thirds done: the rewritten skill is merged in lupin (`f2270042c`), and Mr. Radio's explainer job was built from it. **Next**: when Mr. Radio's preview job (`a91f1ad5`, lupin `00617023d`) merges, merge it into lupin worktree `maria-voice-skill-2`, add the four waiting fixes to `71efdf2fe`, run the guards, get a review, merge, close the P0. The onboarding row `3837dfc1` is chased 21 December.
 
 1. **Voice agent skill** (P0 `4e24a682`, Rick's voice ask): the review in `src/rnd/2026.12.17-voice-agent-skill-review.md` found eight broken instructions and eight missing policies. Rick ruled "rewrite", and that new agents start from a Claude session, with voice routing added later by him alone.
 2. **Rewrite and tests**: a trial agent built from the skill found six gaps; Mr. Radio's reviewer found sixteen more. All were fixed, and a guard test now checks every name the skill cites. Merged in lupin after 2,717 guards passed.

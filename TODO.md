@@ -1,6 +1,6 @@
 # TODO
 
-Last updated: 2026-12-17 (**Session 250**, María 🌸 stable `e8650500`). My owed work is in the store: `task_query( owner_persona="maria" )`.
+Last updated: 2026-12-31 (**Session 251**, María 🌸 stable `d0bbf935`). My owed work is in the store: `task_query( owner_persona="maria" )`.
 
 ## 📍 Resume Here
 
@@ -245,6 +245,14 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-31: The branch after v0.2.6 tracks Lupin v0.2.8 (Rick, voice; row `f9ddc0d7`)
+
+This repo's pull request follows as soon as Lupin's v0.2.6 merges, and the next branch is `wip-v0.2.8-<date>-tracking-lupin-v0.2.8`. Rick skipped v0.2.7 on purpose.
+
+### 2026-12-31: This repo gets the reuse search and code-health checks, with Markdown only warned about (Rick, card; row `fe75146b`)
+
+The setup starts after Lupin's v0.2.6 merges, because it changes Lupin's settings files. Strict Markdown checking was rejected: about 29,900 existing findings would refuse almost any edit to a workflow page.
 
 ### 2026-12-17: The voice agent skill is rewritten, and new agents start from a Claude session (Rick, two cards; row `4e24a682`)
 

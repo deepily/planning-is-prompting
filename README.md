@@ -7,6 +7,29 @@ Read the blog post: [Faster, Better, Morer: How to 5–10x Your Code Generation 
   <img src="images/benders.png" alt="Image of Bender, before and after using a planning-first agentic code generation strategy">
 </p>
 
+## What's New in v0.2.6
+
+Work between 2026-12-08 and 2026-12-31. The version number now matches the Lupin release this repo tracks, so v0.2.4 and v0.2.5 were skipped. The main change: **the code-health onboarding guide was tested by fresh sessions that had never seen it, and corrected from what stopped them**.
+
+### 🧰 Code-health onboarding, tested
+
+- **[code-health-onboarding.md](workflow/code-health-onboarding.md)**: two fresh workers followed the guide on this repo, one after the other, up to the setup tool's dry run. The first found 27 gaps. The second, on the corrected text, reached the end with no questions and found 18 more, mostly in later steps. All 45 are answered. The guide now gives safe defaults, a setup command that runs as pasted, and scripts that count the index and measure the documentation backlog
+- **Not yet run from this guide**: the steps after the dry run. The text marks what is unverified
+
+### 🎬 How a cascaded plan review works
+
+- **[Explainer](docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md)**: one invented plan followed from draft to approval, with four diagrams in `docs/explainer/svg/cascaded-review/` and a scene file for the narrated video
+
+### 🎙️ Voice agent skill review
+
+- **[Review](src/rnd/2026.12.17-voice-agent-skill-review.md)**: what Lupin's skill for building voice-driven agents said against what the code does. The skill was rewritten from it, and used for one real build
+
+### 🧭 Rules now in the text
+
+- **[cross-session-communication.md](workflow/cross-session-communication.md) §1.5.5**: what a session does when the message server restarts on its own, and what to send again afterwards
+- **[plan-review.md](workflow/plan-review.md) §4**: every reuse ruling needs one `SEARCHED` line for each candidate that was compared
+- **[session-end.md](workflow/session-end.md)**: owed work goes in the task store; `TODO.md` keeps decisions and backlog only
+
 ## What's New in v0.2.3
 
 127 commits between 2026-11-04 and 2026-12-08. The through-line: **the loop closes after the build, not only before it**. Finished code is now checked against its plan and its conventions, and a reuse lookup that could not run says so.
@@ -33,7 +56,7 @@ Read the blog post: [Faster, Better, Morer: How to 5–10x Your Code Generation 
 - **Merged branches are never deleted**, and nobody asks; the tag and release come right after the merge ([branch-pr-and-merge.md](workflow/branch-pr-and-merge.md) v1.7 and v1.8)
 - **No test or job touches a GPU** ([testing-baseline.md](workflow/testing-baseline.md)); green for the working branch means the unit tier and census guards for the files changed
 - **Answer data is not dropped between plans**: five methodology rules and four answer-signal post-game lessons; the brevity mandate names the thing, never its code; workers ask Rick directly only on speakerphone
-- **Explainers**: `docs/explainer/2026.12.14-how-a-cascaded-plan-review-works.md` (diagrams in `docs/explainer/svg/cascaded-review/`), `2026.11.30-cascaded-plan-review-primer-for-new-projects.md`, `2026.12.01-which-parts-work-with-any-harness.md`, `2026.11.07-live-repo-dynamic-equilibrium.md`, `2026.11.04-operator-attention-timeline.md`
+- **Explainers**: `docs/explainer/2026.11.30-cascaded-plan-review-primer-for-new-projects.md`, `2026.12.01-which-parts-work-with-any-harness.md`, `2026.11.07-live-repo-dynamic-equilibrium.md`, `2026.11.04-operator-attention-timeline.md`
 
 ## What's New in v0.2.2
 
