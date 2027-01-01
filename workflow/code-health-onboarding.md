@@ -116,46 +116,33 @@ Run it with a Python that imports `requests`, with `PYTHONPATH` naming Lupin's `
 Dry run first:
 
 ```bash
-cd "[LUPIN_ROOT]" && PYTHONPATH=src .venv/bin/python -m lupin_mcp.code_health_onboard [PROJECT] \
+cd "[LUPIN_ROOT]" && PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m lupin_mcp.code_health_onboard [PROJECT] \
     --owner <persona> --manager <persona> --jev-token-limit 1428571428 --ceiling 800 \
-    --set "merge gates=<gates>" --switches off --no-hooks --dry-run
+    --set "merge gates=<gates>" --dry-run
 ```
 
 | Argument | Why |
 |---|---|
 | `--jev-token-limit 1428571428` | The value the running repos use: $60 of Jev for this repo |
 | `--ceiling 800` | The value the running repos use: the most judge calls in one duplicate-check run |
-| `--switches off` | Without it the real run writes the duplicate-check and vector-refresh switches `true`, before anyone has decided who pays. A person switches them on in step 10 |
-| `--no-hooks` | Without it the real run links a blocking pre-commit hook now. Step 4 links it |
 
-**The dry run prints counts and `note:` lines only.** It shows no setting value and no switch, and its notes name the folders the index reads but not the files it skips. Check both yourself until the onboarder prints them (a Lupin code change):
+Every job switch is written `false` and no hook is installed. A person switches the jobs on in step 10, and step 4 links the hooks. `--switches on` and `--hooks` ask for either one earlier; neither belongs in this step.
 
-- **Values.** A key you did not `--set` is blank, except the four required ones, `path`, `allowed prefixes` (both kept when the repo is already registered) and the shadow-audit budgets, copied from lupin-mobile with the audit off. Read a running repo's values beside yours: `grep -E '^external repo lupin-mobile ' src/conf/lupin-app.ini`.
-- **What the index will read.** Run this count. `[SOURCE_DIRS]` and `[EXCLUDE_FILES]` take the values you pass to `--set`, or stay empty. It writes nothing and calls no model.
+**Read what the dry run prints.** It writes nothing and calls no model.
 
-```bash
-cd "[LUPIN_ROOT]" && PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python - "[CHECKOUT]" "[SOURCE_DIRS]" "[EXCLUDE_FILES]" <<'PY'
-import sys
-from cosa.repo.symindex import spec as sp, build as b
-root, dirs, globs = sys.argv[ 1 ], sys.argv[ 2 ], sys.argv[ 3 ]
-base  = sp.detected_spec( root )
-pick  = lambda found: [ base.root / d for d in dirs.split( "," ) ] if dirs else found
-s     = sp.IndexSpec( base.root, base.name, pick( base.py_roots ), pick( base.js_roots ), pick( base.dart_roots ), base.module_base,
-                      base.skip_parts, scopes=base.scopes, skip_globs=tuple( g for g in globs.split( "," ) if g ) )
-r     = b.collect( s )
-files = [ x[ "file" ] for x in r[ "symbols" ] ]
-print( "definitions", len( r[ "all_symbols" ] ), "public", len( files ), "files", len( set( files ) ), "calls", -( -len( files ) // 25 ) )
-print( "public in test_* files", sum( f.rsplit( "/", 1 )[ -1 ].startswith( "test_" ) for f in files ), "missing tools", r[ "missing" ] )
-PY
-```
+| Lines | What they show | Check |
+|---|---|---|
+| `key:` | Each per-repo key and the value the INI will hold; a key already there is marked kept | Compare with a running repo: `grep -E '^external repo lupin-mobile ' "[LUPIN_ROOT]/src/conf/lupin-app.ini"`. A key you did not `--set` is blank, except the four required ones, `path`, `allowed prefixes` and the shadow-audit budgets, copied from lupin-mobile |
+| `switch:` | Each job switch | All `false` |
+| `registry row:`, `mounted folder:` | The job rows and data folders the run adds | `not listed:` names what is left out |
+| `hooks:` | Whether the run installs them | `not installed` |
+| `index:` | All and public definitions, the files that hold a public one, the most purpose-line calls a first build can make, and the `test_*` files. A further line names a configured folder that does not exist, a missing tool, or files that do not parse | Set the `index` keys below until these are what you expect. `nothing was counted` is not a pass |
 
-It prints the definitions, the public ones (those get purpose lines), the files, and the most purpose-line calls a first build can make.
-
-**Check the test files.** The index skips only folders named `tests`. Tests that sit beside the code are indexed, so `public in test_* files` must read 0: set `index exclude files`. In planning-is-prompting, 1,390 of 1,807 public definitions were test functions before it was set.
+**Check the test files.** The index skips only folders named `tests`. Tests that sit beside the code are indexed, so the `index:` line must say `0 of those files are named test_*`: set `index exclude files`. In planning-is-prompting, 1,390 of 1,807 public definitions were test functions before it was set.
 
 **Set `index source dirs` unless everything in the tree is source.** With it blank, the index reads the whole tree, including untracked scratch files and any worktree inside it. `docstring-presence` (step 9) also refuses to run without it.
 
-Read the dry run's plan and **every `note:` line it prints**. Then, **only once step 0 names who pays**, run the same command without `--dry-run`. The notes warn about module names that start with `src.`, a wiki with no capability page and a reuse gate with no start commit. In order, the run writes the INI and splainer keys, copies lupin-mobile's job-registry rows, adds the compose mounts, makes the host data folders and seeds the Jev ledger (the onboarder's module docstring lists every step). It installs no cron lines, and with `--no-hooks` it prints the hook command; keep that line for step 4.
+Read the dry run's plan and **every `note:` line it prints**. Then, **only once step 0 names who pays**, run the same command without `--dry-run`. The notes warn about module names that start with `src.`, a wiki with no capability page and a reuse gate with no start commit. In order, the run writes the INI and splainer keys, copies lupin-mobile's job-registry rows, adds the compose mounts, makes the host data folders and seeds the Jev ledger (the onboarder's module docstring lists every step). It installs no cron lines, and it prints the hook command; keep that line for step 4.
 
 **On the dev server, commit what it wrote in the Lupin checkout**: `src/conf/lupin-app.ini`, `src/conf/lupin-app-splainer.ini`, `src/conf/job-registry.json` and `docker-compose.yml`. Agree the branch first with whoever holds Lupin's open work, above all while a release pull request is open.
 
@@ -216,14 +203,14 @@ docker exec lupin-rest-dev printenv LUPIN_REUSE_REVIEW_EXTRA_ROOTS              
 
 The onboarder's compose edit does not apply there: it edits only the dev host's `docker-compose.yml`. The settings reach the other host by a Lupin commit and a deploy, and the host's own part runs there afterwards. The kernel did it in this order (Lupin runbook `io/tmp/2026.12.05-uhw-reuse-a5-vm-host-runbook.md`, the "runbook" below).
 
-1. **Commit the settings from the dev host**, with every job switched off: `code_health_onboard [PROJECT] --part settings --switches off --checkout <path on the other host>`. The checkout need not exist on the dev host. Check three settings in the diff before committing:
+1. **Commit the settings from the dev host**, with every job switched off: `code_health_onboard [PROJECT] --part settings --checkout <path on the other host>`, with the owner, manager, limits and `--set` values of the command above. The checkout need not exist on the dev host. Check three settings in the diff before committing:
    - `model transport`: confirm whose account it bills first (step 0). The kernel's host took `agy` because its own `claude` bills per token (step 1, question 9), with `symindex purpose writer agy model` set to an exact id from `agy models` **on that host**. A model one host lists, another can refuse.
    - `index module base`: set it when the code sits below a folder that is not the repo root. Without it, `index source dirs = src/uhw_kernel` is refused, because every module name would start with `src`. The kernel sets `src`.
    - `index test dirs`: name the tests folder under that base. Detection looks only at the root's `tests` and `src/tests`.
 
    **Done when**: the commit is merged to the branch the host deploys from, with its unit tests green. Kernel: Lupin `aaad61428` (settings, 4 switches off, 4 registry rows), `e99e23308` and `9eda63844` (index module base), `6ea5d44ad` (test dirs).
 2. **Deploy to the host**, timed with whoever tests against it, and only when `venue_idle --port 8000` on that host reports idle (runbook §2, lines 53–68). **Done when**: the deploy's `/health` checks pass, the host's checkout names the merged sha, its `job-registry.json` holds the repo's rows, and `crontab -l` is unchanged.
-3. **Run the host part on the host**, dry run first, from a shell that has what a non-login SSH shell lacks: the Jev key sourced, `DEEPILY_DATA_DIR`, `LUPIN_CC_VENV`, `PATH` with `~/.local/bin`, and a Python that imports `numpy` and `requests` (runbook §3, lines 70–89). Pass `--no-hooks`, as in step 2; step 4 links them, in the repo's own planning session when the hooks belong to it. Read every `note:` line of this dry run: the settings part in item 1 prints none. **Done when**: the dry run names the ledger under the host's own data root, the real run exits 0, and the hooks and crontab are unchanged.
+3. **Run the host part on the host**, dry run first, from a shell that has what a non-login SSH shell lacks: the Jev key sourced, `DEEPILY_DATA_DIR`, `LUPIN_CC_VENV`, `PATH` with `~/.local/bin`, and a Python that imports `numpy` and `requests` (runbook §3, lines 70–89). It installs no hooks; step 4 links them, in the repo's own planning session when the hooks belong to it. Its dry run lists the committed keys and switches, which this part does not write, and counts the index on this host. Read every `note:` line of this dry run: the settings part in item 1 prints none. **Done when**: the dry run names the ledger under the host's own data root, the real run exits 0, and the hooks and crontab are unchanged.
 4. **Check the index layout builds** before any model call: `spec.spec_for( <checkout>, config=storage_paths.build_config() )` raises nothing, and prints the expected module base, source roots and a skip list containing `tests` (runbook §3b, lines 91–106). **Done when**: those three lines read as expected. A `CodeHealthSettingError` naming `index source dirs` means the `index module base` setting has not reached the host: stop before step 6.
 5. **Add the data folders to the host's compose files** by hand (`code-health`, `reuse-review`, `LUPIN_REUSE_REVIEW_EXTRA_ROOTS`), then recreate. The reuse tools that run on the host do not need this, only the server's own reuse endpoints (runbook, "Not in A5", line 146). If step 1 found the Jev key only in a shell profile, put it in the reuse tools' own server environment too; otherwise searches after step 6 can answer `KEY_UNREADABLE`. **Done when**: the recreated servers show the data folders and the variable.
 
@@ -232,7 +219,7 @@ A second host also needs the server mounts added by hand; Lupin's how-to has the
 Kernel:
 - Item 1: Lupin `6ea5d44ad` and the three commits before it.
 - Item 2: the VM was deployed to `6ea5d44ad` on 5 Dec; the post-deploy preflight showed 0 blocking (row `b6f06600`). **Unverified**: the registry rows and an unchanged crontab. The deploy's own report would confirm them.
-- Item 3: run on 6 Dec, exit 0. It made the data folder and the ledger and linked both git hooks (`BUILD.md`, entry 2026-12-06 12:52, row `6399b181`). It did not follow the runbook: it ran from a new Python 3.13 environment and did not pass `--no-hooks`.
+- Item 3: run on 6 Dec, exit 0. It made the data folder and the ledger and linked both git hooks (`BUILD.md`, entry 2026-12-06 12:52, row `6399b181`). It did not follow the runbook: it ran from a new Python 3.13 environment and did not pass `--no-hooks`, which the onboarder then needed to leave the hooks alone.
 - Item 4: **unverified**. The command output of the layout check would confirm it.
 - Item 5: the `:7999` server already mounted the clone. The `:8000` mounts for the clone and its call log landed in `98d34008b`, and were checked on the VM on 7 Dec (row `2f1c159e`). **Unverified**: the `code-health` mount. The recreated servers' mount list would confirm it.
 
@@ -240,7 +227,7 @@ Trust-gate: settings `7b83cfb3e` (all four job switches written false); mounts `
 
 ## Step 4: Check the hooks
 
-**Run this step after steps 5 and 7.** Run the hook command step 2 printed (`src/scripts/install-git-hooks.sh --target <checkout> --chain-dir <Lupin checkout>/src/code_health/hooks`). Tell every session that shares the checkout first: the hook applies to their next commit.
+**Run this step after steps 5 and 7.** Run the hook command step 2 printed (`src/scripts/install-git-hooks.sh --target <checkout> --chain-dir <Lupin checkout>/src/code_health/hooks`), or run the onboarder with `[PROJECT] --part host --checkout [CHECKOUT] --hooks`, which links them too. Tell every session that shares the checkout first: the hook applies to their next commit.
 
 It links the standard pre-commit and pre-push hooks. **The pre-push chain is a placeholder**: it prints that there is no pre-push gate and exits 0. Other hooks, such as a `reference-transaction` hook, are not part of this. A repo that tracks its own hooks folder is left alone: the installer prints the chain script (`src/code_health/hooks/pre-commit-chain.sh`) that the repo's own hook must call. Add that call in the target repo, in a commit of its own. lupin-mobile's start commit was the tip where it joined the standard hook set (commit `c4b38a1c8`).
 
@@ -325,28 +312,15 @@ Trust-gate (14 Dec, row `f61c8ead`): the build exited 0 with 7 rows, 7 purpose l
 
 Do this before the documentation gate blocks. Otherwise the first merge is refused for rules the builders were never told about.
 
-1. **Measure, on a named commit of the checkout the builders write in.** Lupin has no single command for this yet (a Lupin code change), so run this. It reports only, and writes nothing:
+1. **Measure, on a named commit of the checkout the builders write in.** This command writes nothing and calls no model:
 
 ```bash
-cd "[LUPIN_ROOT]" && PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python - "[CHECKOUT]" <<'PY'
-import ast, collections, io, json, sys
-from cosa.repo.doc_lint import cli, docstring_lint, md_lint
-root, words = sys.argv[ 1 ], "."
-def lint( suffix, linter ):
-    out = io.StringIO()
-    cli.run_linter( "backlog", ( suffix, ), linter.lint_source, [ "--repo-root", root, "--json" ], out, words_root=words )
-    return json.loads( out.getvalue() )
-for suffix, linter in ( ( ".py", docstring_lint ), ( ".md", md_lint ) ):
-    found = lint( suffix, linter )
-    found = found if isinstance( found, list ) else found[ "findings" ]
-    print( suffix, "findings", len( found ), "files", len( { f[ "path" ] for f in found } ), collections.Counter( f[ "rule" ] for f in found ).most_common() )
-kinds   = ( ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef )
-missing = [ p for p in cli.tracked_files( root, ( ".py", ) ) for n in ast.walk( ast.parse( open( f"{root}/{p}", encoding="utf-8" ).read() ) ) if isinstance( n, kinds ) and not ast.get_docstring( n ) ]
-print( "missing docstrings", len( missing ), "files", len( set( missing ) ) )
-PY
+cd "[LUPIN_ROOT]" && PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m cosa.repo.doc_lint.backlog "[CHECKOUT]"
 ```
 
-   - **Python** findings are docstring findings. **The linter cannot see a missing docstring**, so the script counts those with `ast`.
+   It prints the commit it measured (marked when tracked files have uncommitted changes), the docstring and Markdown findings by rule, and the number of missing docstrings. Exit 0 means measured; exit 2 means it could not measure.
+
+   - **Python** findings are docstring findings. **The linter cannot see a missing docstring**, so the command counts those separately.
    - **Markdown** counts too: at merge the documentation gate reads Markdown and Dart. It reads changed lines only, so an old finding blocks nothing until someone edits its line. The count ignores the scope file.
    - **Test files are outside the linter's scope** (`test_*`, `conftest.py`, and `tests` or `rnd` folders), so they are not in any count.
 
@@ -369,7 +343,7 @@ PY
 
 Lupin has these checks as modules, `src/cosa/repo/doc_lint/burn_down.py` and `burn_down_rewrite.py` (commit `7bd591eb4`), with a worked brief in `src/rnd/v0.2.6/2026.12.09-maria-agy-burn-down-brief-rev-2-3.md`.
 
-**Done when**: the script reports zero `.py` findings and zero missing docstrings at a named commit. Markdown is cleared, or classed `warn` in step 5. That commit is the natural start commit for step 9.
+**Done when**: the command reports zero docstring findings and zero missing docstrings at a named commit, with no `not counted` line. Markdown is cleared, or classed `warn` in step 5. That commit is the natural start commit for step 9.
 
 Kernel: done, but not by the brief. The builder's persona fixed the docstrings directly through AGY (`gemini-4-neon-low`), so the planned batches never ran (Lupin `history.md`, session of 12 Dec).
 - Package code: 633 fixed at `5e7b987`. The second pass found 18 real errors, fixed at `038a63c`.
@@ -416,7 +390,7 @@ For Python, also list the `docstring-presence` gate. At merge time `doclint` rea
 
 If step 2 listed only `doclint`, add `reuse` to `external repo [PROJECT] merge gates` in the same change that sets the start commit.
 
-**Make these later changes by hand.** The onboarder refuses a second run on an onboarded repo. In Lupin's `src/conf/lupin-app.ini`, edit `external repo [PROJECT] merge gates` and `external repo [PROJECT] reuse merge gate since`, and commit. `docstring-presence` also needs `index source dirs`; with it blank the gate refuses to run.
+**Make these later changes by hand.** The onboarder refuses to write the settings of an onboarded repo a second time. In Lupin's `src/conf/lupin-app.ini`, edit `external repo [PROJECT] merge gates` and `external repo [PROJECT] reuse merge gate since`, and commit. `docstring-presence` also needs `index source dirs`; with it blank the gate refuses to run.
 
 **Submit the gate job** from the Lupin checkout, with the test-account variables of step 6, once `venue_idle` allows. The `:8000` server reads the INI once per process, so after changing `merge gates`, restart it when idle. The start commit is read fresh by each gate run (both read from the code, not run):
 
@@ -462,7 +436,7 @@ Only a person switches a job on: a hook refuses a seat's edit (row `f61c8ead`). 
 
 - **Which config block each cron line reads.** Flip the switch in that block, or the job logs "switched off" (rows `4cd01b02`, `f61c8ead`).
 - **What the jobs need on the host.** The kernel's duplicate check needed a Python with `requests`, Node with `npm ci` in the Lupin checkout, an `agy` version Lupin has listed, and a judge model name `agy` knows (row `2f1c159e`).
-- **The wiki librarian needs a capability page.** Without one the onboarder writes its switch off.
+- **The wiki librarian needs a capability page.** Without one, a one-host run writes its switch off even with `--switches on`.
 
 **Done when**: the first duplicate-check run files rows, or files none and says why. Its rows land on the host's own task store, owned by step 0's triage owner.
 
