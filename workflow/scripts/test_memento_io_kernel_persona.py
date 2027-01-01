@@ -203,19 +203,19 @@ def test_the_mirror_variable_holds_the_repository_name_already( tmp_path ):
     """The record lands directly in the folder given, and nowhere else."""
     mirror = tmp_path / "kernel-mirror" / "repo"
 
-    assert write_record( tmp_path, persona_id=PERSONA_ID, mirror=mirror ).returncode == 0
+    assert write_record( tmp_path, mirror=mirror, bridge=True ).returncode == 0
 
-    assert ( mirror / f".claude-memento-john-{PERSONA_ID}.md" ).is_file()
+    assert ( mirror / f".claude-memento-john-{BRIDGE_8}.md" ).is_file()
     assert not default_mirror( tmp_path ).exists()
 
 
 def test_verify_and_waivers_read_the_mirror_the_variable_names( tmp_path ):
     """Every reader of the mirror follows the variable, not only the writer."""
     mirror = tmp_path / "kernel-mirror" / "repo"
-    assert write_record( tmp_path, persona_id=PERSONA_ID, mirror=mirror ).returncode == 0
+    assert write_record( tmp_path, mirror=mirror, bridge=True ).returncode == 0
 
     verify  = run_memento( tmp_path, "verify", mirror=mirror )
-    ( tmp_path / "repo" / f".claude-memento-john-{PERSONA_ID}.md" ).unlink()
+    ( tmp_path / "repo" / f".claude-memento-john-{BRIDGE_8}.md" ).unlink()
     waivers = run_memento( tmp_path, "waivers", mirror=mirror )
 
     assert verify.returncode == 0, verify.stdout + verify.stderr
@@ -228,6 +228,73 @@ def test_a_relative_mirror_is_refused( tmp_path ):
 
     assert result.returncode == 2, result.stderr
     assert "LUPIN_MEMENTO_MIRROR" in result.stderr
+
+
+def snapshot( folder ):
+    """
+    Read every file under a folder, `.git` apart.
+
+    Ensures:
+        - returns { relative path: bytes }, empty when the folder does not exist
+    """
+    return { str( path.relative_to( folder ) ) : path.read_bytes()
+             for path in sorted( folder.rglob( "*" ) ) if path.is_file() and ".git" not in path.parts }
+
+
+@pytest.mark.parametrize( "verb", [ "write", "amend", "adopt", "regenerate-pointer", "migrate" ] )
+def test_a_kernel_persona_never_writes_the_mirror( tmp_path, verb ):
+    """Only the kernel writes it, whether or not this seat could."""
+    mirror = tmp_path / "kernel-mirror" / "repo"
+    slot   = [ "--slot", "root", "--persona", "john" ]
+    first  = write_record( tmp_path, persona_id=PERSONA_ID, mirror=mirror )
+    assert first.returncode == 0, first.stderr
+
+    argv = { "write"              : None,
+             "amend"              : [ "amend", *slot ],
+             "adopt"              : [ "adopt", *slot, "--session-id", PERSONA_ID ],
+             "regenerate-pointer" : [ "regenerate-pointer", *slot ],
+             "migrate"            : [ "migrate", "--apply" ] }[ verb ]
+    result = first if argv is None else run_memento( tmp_path, *argv, persona_id=PERSONA_ID, mirror=mirror )
+
+    assert result.returncode == 0, result.stderr
+    assert snapshot( mirror ) == {}
+    assert "<!-- mirror:  not written; the kernel copies this record -->" in read_pointer( tmp_path )
+    if verb in ( "write", "amend", "adopt" ): assert "MIRROR   not written" in result.stdout
+
+
+def test_a_kernel_persona_preserves_a_bare_slot_without_mirroring_it( tmp_path ):
+    """Legacy content in the pointer's place is twinned in the repository only."""
+    mirror = tmp_path / "kernel-mirror" / "repo"
+    assert run_memento( tmp_path, "verify", mirror=mirror ).returncode is not None      # makes the repository
+    slot_dir = tmp_path / "repo" / "io" / "mementos"
+    slot_dir.mkdir( parents=True )
+    ( slot_dir / "john.md" ).write_text( "legacy record content\n" )
+
+    result = write_record( tmp_path, slot="io", persona_id=PERSONA_ID, mirror=mirror )
+
+    assert result.returncode == 0, result.stderr
+    assert [ path.read_text() for path in slot_dir.glob( "john-legacy-*.md" ) ] == [ "legacy record content\n" ]
+    assert snapshot( mirror ) == {}
+
+
+@pytest.mark.parametrize( "verb", [ "write", "amend", "adopt", "regenerate-pointer", "migrate" ] )
+def test_a_relative_mirror_writes_nothing_in_any_writing_verb( tmp_path, verb ):
+    """The value is judged before the first byte."""
+    slot  = [ "--slot", "root", "--persona", "john" ]
+    assert write_record( tmp_path, bridge=True ).returncode == 0
+    if verb in ( "adopt", "regenerate-pointer" ): ( tmp_path / "repo" / ".claude-memento-john.md" ).unlink()
+    before = snapshot( tmp_path / "repo" )
+
+    argv = { "write"              : [ "write", *slot, "--session-id", "99999999", "--allow-foreign-session-id" ],
+             "amend"              : [ "amend", *slot ],
+             "adopt"              : [ "adopt", *slot, "--session-id", BRIDGE_8 ],
+             "regenerate-pointer" : [ "regenerate-pointer", *slot ],
+             "migrate"            : [ "migrate", "--apply" ] }[ verb ]
+    result = run_memento( tmp_path, *argv, mirror="relative/folder", bridge=True )
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "LUPIN_MEMENTO_MIRROR" in result.stderr
+    assert snapshot( tmp_path / "repo" ) == before
 
 
 def block_mirror( tmp_path ):

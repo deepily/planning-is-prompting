@@ -7,7 +7,8 @@ Workflow: workflow/memento-management.md.
   * `write` makes the record, its mirror outside the repo and the pointer in one call
   * an existing record path is refused, so a record cannot be overwritten
   * the gitignore is repaired if a record would leak into git
-  * any failed leg exits non-zero, so a record never lands unmirrored
+  * any failed leg exits non-zero, so a record never lands unmirrored, except a kernel
+    persona's, whose mirror only the kernel writes
   * `write --slot root` refuses when a crew ran and no post-game exists;
     `--no-post-game <reason>` escapes and is recorded in the record
 
@@ -35,8 +36,7 @@ Exit codes:
 
 Under the kernel, `LUPIN_PERSONA_ID` is the id, ahead of the bridge, and the stamp reads
 `persona_id=` instead of `session_id=`. `LUPIN_MEMENTO_MIRROR` is the mirror folder of this
-repository. A kernel persona may not write there, so a mirror write that fails does not fail
-its record.
+repository. Only the kernel writes it: with `LUPIN_PERSONA_ID` set, no verb writes the mirror.
 """
 
 # Why nothing is left to memory: a written rule to archive a slot before overwriting it did not
@@ -559,7 +559,7 @@ def short_sid( session_id ):
 #     == the seat's TRANSIENT id -> REFUSED, exit 12, naming BOTH ids
 #     any other value            -> REFUSED, exit 12 -- the bridge cannot CONFIRM it
 #     passed, but no bridge      -> REFUSED, exit 12 -- there is nothing to confirm against
-#     omitted, and no bridge     -> REFUSED, exit 12 -- never a guess
+#     omitted, and no bridge     -> REFUSED, exit 13 -- never a guess
 #     --allow-foreign-session-id -> the ONLY way through, and it must be spelled out loud
 #
 # 🔴 THE THIRD AND FOURTH ROWS ARE MARÍA'S RULING OF 2026-09-05 15:17, AND THEY OVERRULED
@@ -1221,27 +1221,25 @@ def get_mirror_root( repo_root ):
 
 def write_mirror_copy( mir_abs, copy ):
     """
-    Write one mirror copy.
+    Write one mirror copy, unless this is a kernel persona.
 
     Requires:
         - copy() writes mir_abs, whose folder it may assume exists
 
     Ensures:
         - returns True when the copy was written
-        - returns False, with a notice on stderr, when it could not be and this is a
-          kernel persona, whose box may not write the mirror
+        - returns False, with a notice on stderr and nothing written, for a kernel persona
+          (LUPIN_PERSONA_ID set): only the kernel writes its mirror
 
     Raises:
-        - OSError when it could not be written and LUPIN_PERSONA_ID is unset
+        - OSError when the copy could not be written
     """
-    try:
-        mir_abs.parent.mkdir( parents=True, exist_ok=True )
-        copy()
-    except OSError as e:
-        if read_persona_id() is None: raise
-        print( f"NOTICE: the mirror was not written ({e}). The record stands; the kernel copies it.",
+    if read_persona_id() is not None:
+        print( "NOTICE: the mirror was not written. The record stands; the kernel copies it.",
                file=sys.stderr )
         return False
+    mir_abs.parent.mkdir( parents=True, exist_ok=True )
+    copy()
     return True
 
 
@@ -1799,7 +1797,7 @@ def cmd_write( args ):
           is written into the record, mirror and pointer
 
     Raises:
-        - SystemExit (non-zero) on any failed leg, so a record never lands unmirrored
+        - SystemExit (non-zero) on any failed leg; only a kernel persona's record lands unmirrored
     """
     repo_root = find_repo_root( args.repo or Path.cwd() )
     seat_root = find_seat_root( args.repo or Path.cwd() )   # the SEAT's own tree; the root slot lives here, never the main checkout (row 6c64d2f5)
@@ -2048,7 +2046,7 @@ def sync_record( repo_root, rec_abs, seat_root=None ):
         - rec_abs is an existing record inside repo_root
 
     Ensures:
-        - the mirror is byte-identical to the record
+        - the mirror is byte-identical to the record; for a kernel persona it is not written
         - the pointer carries the record's current content
 
     Raises:
@@ -2691,6 +2689,7 @@ def cmd_migrate( args ):
 
         Ensures:
             - returns True only if a new mirror was, or would be, written
+            - writes none for a kernel persona
         """
         nonlocal skipped_mirror
         src     = repo_root / rel
@@ -2698,10 +2697,11 @@ def cmd_migrate( args ):
         if mir_abs.exists() and sha256_of( mir_abs ) == sha256_of( src ):
             skipped_mirror += 1
             return False
+        if read_persona_id() is not None:
+            print( f"  MIRROR  {rel}  ->  {MIRROR_NOT_WRITTEN}" )
+            return False
         print( f"  MIRROR  {rel}  ->  {mir_abs}" )
-        if args.apply:
-            mir_abs.parent.mkdir( parents=True, exist_ok=True )
-            shutil.copy2( src, mir_abs )
+        if args.apply: write_mirror_copy( mir_abs, lambda: shutil.copy2( src, mir_abs ) )
         return True
 
     for rel in list( iter_repo_mementos( repo_root ) ):
@@ -3532,6 +3532,9 @@ def main():
     """Run the chosen subcommand and turn its refusals into exit codes."""
     args = build_parser().parse_args()
     try:
+        # A verb that writes judges the mirror variable before its first byte.
+        if args.func in ( cmd_write, cmd_amend, cmd_adopt, cmd_regenerate_pointer, cmd_migrate ):
+            get_mirror_root( Path.cwd() )
         return args.func( args )
     except PointerCollision as e:
         # Its own exit code and its message VERBATIM — a refusal that arrives as a generic
