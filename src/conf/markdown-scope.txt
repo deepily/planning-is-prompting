@@ -1,0 +1,15 @@
+# class  path
+warn     bug-fix-queue.md
+warn     .claude/
+warn     CLAUDE.md
+warn     docs/
+warn     global/
+warn     history/
+warn     history.md
+warn     README.md
+warn     scripts/
+warn     skills/
+warn     src/
+warn     todo-archive/
+warn     TODO.md
+warn     workflow/
