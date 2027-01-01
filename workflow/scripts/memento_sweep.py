@@ -1,36 +1,33 @@
 #!/usr/bin/env python3
 """
-memento_sweep.py — the session-end memento sweep (session-end.md step 1.7).
+Sweep a repo's old mementos into the trash at session end (session-end.md).
 
-Rick, row 5b29a807 (2026-09-23): mementos pile up in repo roots long after anyone reads them. At
-session end, summarize each day's mementos into that day's history entry as terse bullets, then
-sweep them into the trash.
+Mementos pile up in repo roots long after anyone reads them. At session end, each day's
+mementos are summarized into that day's history entry as terse bullets, then trashed.
 
-Three modes, in the order the step runs them:
+Three modes, in the order the step runs them. The first lists what would go, the second
+prints a digest of the last 2 days, and the third moves the files to the trash.
 
-    python3 memento_sweep.py --repo <root> [--repo <root> ...]                # list what would go
-    python3 memento_sweep.py --repo <root> --digest                           # digest of the last 2 days
-    python3 memento_sweep.py --repo <root> --keep <persona> ... --trash       # move them to the trash
+    python3 memento_sweep.py --repo <root> [--repo <root> ...]
+    python3 memento_sweep.py --repo <root> --digest
+    python3 memento_sweep.py --repo <root> --keep <persona> ... --trash
 
-THE POPULATION, stated so nobody mistakes it for "every memento on the machine":
-  - `<root>/.claude-memento*` files (the root slot, including the persona-less pointer
-    `.claude-memento.md` and `legacy-*` copies)
-  - every file under `<root>/io/mementos/` (the io slot)
-  Not searched: worktrees, `~/.claude/mementos/`, `/tmp`. Run it once per repo.
+Searched: `<root>/.claude-memento*` files (the root slot, with the persona-less pointer
+`.claude-memento.md` and `legacy-*` copies) and every file under `<root>/io/mementos/`
+(the io slot). Not searched: worktrees, `~/.claude/mementos/`, `/tmp`. Run it once per repo.
 
---keep <persona> spares the NEWEST file for that persona in EACH slot, so a seat that is live right
-now can still re-spin from its own record. A persona matches a file whose name, after the slot's
-prefix, starts with the slug followed by `-`, `.` or end of name (so `sam` does not keep `samuel`).
-The persona-less pointer `.claude-memento.md` is kept whenever any --keep is given, because
-`self_respin` reads it and nothing in its name says whose it is.
+--keep <persona> spares that persona's newest file in each slot, so a live seat can still
+re-spin from its own record. A file matches when its name, after the slot's prefix, is the
+slug followed by `-`, `.` or the end. So `sam` does not keep `samuel`. Any --keep also keeps
+the persona-less pointer: `self_respin` reads it, and its name does not say whose it is.
 
---digest covers only files modified in the last --digest-days days (default 2). Rick, 2026-09-23:
-"do not summarize 99% of the old mementos, only those from the last 2 days. Everything else is dead
-and unimportant." Older files are counted, not read.
+--digest covers only files modified in the last --digest-days days (default 2). Older files
+are counted, not read.
 
---trash moves files with `gio trash` (recoverable), never `rm`. If the trash command fails the
-sweep stops and says so; it does not fall back to deleting.
+--trash moves files with `gio trash` (recoverable), never `rm`. If the trash command fails,
+the sweep stops and says so. It does not fall back to deleting.
 """
+# Record: store row 5b29a807.
 
 import argparse
 import datetime
@@ -88,19 +85,17 @@ def persona_matches( slot, path, persona ):
 
 def pointer_target( slot, path ):
     """
-    The record a pointer file names, if this file is a pointer.
+    Return the record a pointer file names, if this file is a pointer.
 
     Requires:
         - ( slot, path ) is an entry of find_mementos
 
     Ensures:
-        - returns the absolute path named by a `<!-- current: … -->` line in the first five
-          lines, resolved against the REPO ROOT, which is what memento_io writes it relative
-          to in both slots (an io pointer reads `io/mementos/<persona>-<sid>.md`), or None
-          when the file names nothing or cannot be read
+        - reads a `<!-- current: … -->` line in the first five lines and returns its path
+          as an absolute path, resolved against the repo root
+        - memento_io writes that path relative to the repo root in both slots
         - an io pointer whose value only resolves against io/mementos still resolves there
-          (Tiffany, 2026-10-05: resolving io pointers against io/mementos first doubled the
-          folder, so no io record was ever kept)
+        - returns None when the file names nothing or cannot be read
     """
     try:
         with open( path, encoding="utf-8", errors="replace" ) as f:
@@ -138,14 +133,13 @@ def select_kept( mementos, keep_personas ):
     Ensures:
         - returns a set of paths: the newest file per ( persona, slot ), plus the
           persona-less pointer when keep_personas is non-empty
-        - 🔴 plus the exact root file .claude-memento-<persona>.md when it exists, whatever its
-          age (row 0214c6eb). self_respin reads that file, and a suffixed copy written seconds
-          later is the newest, so "newest per slot" alone swept the one file the seat reads
-        - 🔴 plus every record a kept POINTER names, followed transitively (row cb8f7757).
-          A pointer is rewritten on every save, so it is usually the NEWEST file for its
-          persona, and "newest per slot" kept it while trashing the older record it names.
-          The pointer then dangled, and the seat's next rehydrate read nothing
+        - plus the root file .claude-memento-<persona>.md when it exists, however old:
+          self_respin reads it, and a suffixed copy saved later is newer
+        - plus every record a kept pointer names, followed transitively: a pointer is
+          rewritten on every save, so keeping only the newest file would trash the record
+          it names and the seat's next rehydrate would read nothing
     """
+    # Record: store rows 0214c6eb, cb8f7757.
     kept = set()
     if not keep_personas: return kept
     for slot, path in mementos:
@@ -174,9 +168,7 @@ def select_kept( mementos, keep_personas ):
 
 
 def day_of( path ):
-    """
-    Return the local date a file was last modified, as yyyy.mm.dd.
-    """
+    """Return the local date a file was last modified, as yyyy.mm.dd."""
     return datetime.datetime.fromtimestamp( os.path.getmtime( path ) ).strftime( "%Y.%m.%d" )
 
 
@@ -226,6 +218,19 @@ def trash( paths, trash_cmd ):
 
 
 def main( argv=None ):
+    """
+    Parse the arguments, then list, digest or trash each repo's mementos.
+
+    Requires:
+        - argv is a list of arguments, or None for the process arguments
+
+    Ensures:
+        - returns 0 after every repo is handled
+
+    Raises:
+        - RuntimeError from trash when a move fails
+        - SystemExit from argparse for a bad argument
+    """
     parser = argparse.ArgumentParser( description="Summarize-then-trash sweep of repo mementos." )
     parser.add_argument( "--repo", action="append", required=True, help="repo root; repeatable" )
     parser.add_argument( "--keep", action="append", default=[], help="persona whose newest record per slot is spared" )

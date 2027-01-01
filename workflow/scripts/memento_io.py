@@ -1,171 +1,79 @@
 #!/usr/bin/env python3
 """
-memento_io.py — the memento WRITE/READ mechanism.
+Write and read mementos, so no step of saving one is left to an agent's memory.
 
-    A RULE ADDS A STEP. A MECHANISM REMOVES A DECISION.
+Workflow: workflow/memento-management.md.
 
-This script exists because `workflow/memento-management.md` used to ask the agent to
-*remember* to archive a slot before overwriting it. Sam had that rule written down and
-destroyed two irreplaceable records anyway. So nothing here is left to memory:
+  * `write` makes the record, its mirror outside the repo and the pointer in one call
+  * an existing record path is refused, so a record cannot be overwritten
+  * the gitignore is repaired if a record would leak into git
+  * any failed leg exits non-zero, so a record never lands unmirrored
+  * `write --slot root` refuses when a crew ran and no post-game exists;
+    `--no-post-game <reason>` escapes and is recorded in the record
 
-  * `write` performs the RECORD write, the OUT-OF-REPO MIRROR, and the POINTER refresh
-    in ONE call. They are not three steps an agent could do two of.
-  * The RECORD path is refused if it already exists. Overwrite is not spellable.
-  * The gitignore is repaired automatically if it would let a record leak into git.
-    (A committed memento is a memento written less honestly — Rick declined that trade.)
-  * Any failure of any leg fails LOUD and non-zero. A record never lands unmirrored.
-  * `write --slot root` REFUSES when a crew ran and no post-game exists (ruling R-1,
-    Rick 2026-07-16). Doctrine had said to run one; on 2026-07-16 it didn't fire and
-    Rick caught it by hand. The escape (`--no-post-game <reason>`) is always reachable
-    and is RECORDED in the record itself — an escape you can take silently is not a gate.
+The post-game gate does not cover every seat. A worktree-isolated or freshly cloned
+seat is ungated, so do not read its silence as coverage of crewed work. It only measures
+text, so any document of similar length passes. The source comments list the limits.
 
-WHAT THE POST-GAME GATE DOES NOT COVER — READ THIS BEFORE TRUSTING IT.
-
-Three holes are KNOWN and UNCLOSED, and two of them are larger than anything the gate catches.
-They are stated here, plainly and up front, rather than buried as caveats, because this item
-exists BECAUSE a docstring claimed more than it enforced and a reviewer had to run the thing to
-discover it. Closing that item with a file that repeats the habit would be the joke telling
-itself. If you are about to rely on this gate, rely on it for exactly what is listed as enforced
-above and nothing beyond it.
-
-  1. ~~THE GATE IS OPT-IN BY DEFAULT.~~ CLOSED 2026-07-21 (Rick's ruling; see `--slot` at the
-     bottom of this file). It still arms ONLY on `--slot root` — that scoping is BY DESIGN, since
-     a worker owes a retro DEPOSIT rather than a post-game, and it was never the defect. The
-     defect was that `--slot` DEFAULTED to `io`, so omitting it silently selected the ungated
-     path: the un-typed direction was the unprotected one, and a seat that omitted the flag was
-     not gated, was told nothing, and had no way to notice. `--slot` is now REQUIRED; a bare call
-     exits 2. Note the size of the real hole vs the size it was first filed at: every prescribed
-     call site already typed the slot, so the default was load-bearing for nobody and silent for
-     anyone who skipped it.
-
-  2. THE GATE'S EVIDENCE DOES NOT TRAVEL. Arming depends on other seats' records in
-     `io/mementos/`, which this script deliberately keeps GITIGNORED (see REQUIRED_IGNORES).
-     Gitignored files do not survive a clone or a `git worktree add`. Measured 2026-07-18: 25
-     records in the working repo, 0 in a fresh worktree of the same commit — so a worktree-
-     isolated or freshly cloned seat finds no crew, never arms, and writes its memento at exit 0
-     in silence. A crewed engagement is EXACTLY when seats work in isolated trees, so the gate is
-     weakest precisely where it was built to fire.
-
-     ⛔ STATED PLAINLY, BY RICK'S RULING 2026-07-21 — THIS HOLE IS OPEN AND IS NOT BEING FIXED:
-     **A WORKTREE-ISOLATED OR FRESHLY-CLONED SEAT IS UNGATED. Do not read this gate's silence as
-     coverage of crewed work.** The ruling is to say so rather than to build, so that nobody
-     infers protection that is not there.
-
-     Why not the obvious fix. The 2026-07-21 ruling first chose "read the evidence from the task
-     store instead of the filesystem" — the store being server-side, it travels to every worktree
-     by construction. THAT PREMISE WAS THEN MEASURED AND IS FALSE, before anything was built:
-     A POST-GAME LEAVES NO STORE ROW AT ALL. There is no `post_game` item_class, no correlation
-     convention, and no field a post-game writes by construction; `item_class="gate"` returns 8
-     rows, all USER-approval gates. The rows that mention a post-game are hand-titled free text in
-     at least three shapes, and a gate cannot query that. Measured against 22 post-game artifacts
-     on disk (2026.05.22 → 07.20) and 120 `plan` rows including terminal.
-     ⇒ The store cannot carry evidence it never receives, and THE FILESYSTEM WAS NEVER THE WRONG
-     CHOICE — it is the only surface that carries the artifact.
-     (Scope boundary: the `plan` project's rows and the `gate` class were measured; every
-     item_class store-wide was NOT enumerated, and another repo's post-game convention was not
-     checked. A post-game that reliably writes a queryable row would refute this — attack it there.)
-
-     The two rejected alternatives, recorded so they are not re-proposed as new: committing the
-     crew records would put every session's handoff notes in repo history permanently, against
-     this script's own REQUIRED_IGNORES; making a post-game ALSO file a store row puts a human
-     step in front of the evidence, which is the same class of failure this gate exists to catch.
-
-  3. THE CONTENT FLOOR CANNOT RECOGNISE A RETROSPECTIVE — IT ONLY MEASURES TEXT. Measured by
-     Rachel 2026-07-18 against this final code: a DESIGN DOC of 1,130 bytes / 19 non-blank lines
-     (Purpose / Background / Mechanism / Open questions / Alternatives / Rollout — zero
-     retrospective content) satisfies the gate, EXIT=0. The floor answers "is there enough text
-     here", while the gate is asking "was a post-game written". That is the same substitution as
-     presence-standing-in-for-a-gate, one level up, and it SURVIVES the 2026-07-18 fixes. No
-     cheap remedy is known: a required structural marker is guessable, a required section list
-     becomes boilerplate. So state the property honestly and do not over-trust it — THIS GATE
-     SEPARATES A WRITTEN RETRO FROM AN ABSENT ONE, AND CANNOT TELL A RETROSPECTIVE FROM ANY OTHER
-     DOCUMENT OF SIMILAR LENGTH.
-
-Note what 1 and 2 share, and how they differ from what the 2026-07-18 review repaired: the
-content floor and the git-clock fix are both on the EVIDENCE side — whether a retro that was
-found really counts. These are on the ARMING side — whether the gate ever asks the question. A
-gate can have flawless evidence handling and never fire. Neither is patched here; the arming
-question is Rick's to rule, not this script's to settle unilaterally.
-
-Provenance: the adversarial review that found and fixed the evidence-side defects is store row
-14b3951d (María author, Clayton reviewer, Rachel second seat). Holes 2 and 3 are Rachel's,
-found by running the gate rather than reading it — as were all four of the defects before them.
-Hole 2 is being filed as its own P1; if that row exists by the time you read this, its id
-belongs on this line. It was not yet visible in the store when this was written, and an
-unverified id is worse than none.
-
-Layout (per repo, `repo_root` = `git rev-parse --show-toplevel`):
-
-    slot=io    RECORD   io/mementos/<persona>-<sid8>.md          IMMUTABLE
-               POINTER  io/mementos/<persona>.md                 mutable, regenerable
-    slot=root  RECORD   .claude-memento-<persona>-<sid8>.md      IMMUTABLE
-               POINTER  .claude-memento-<persona>.md             mutable, regenerable
-               LEGACY   .claude-memento.md                       read-only, transitional
-
-    MIRROR     ~/.claude/mementos/<repo>/<record-path-relative-to-repo-root>
-
-The mirror preserves the repo-relative path, so a restore is a copy back to the same
-place — no mapping to remember, no basename collision between the two slots.
-
-The POINTER holds a full COPY of the current record's bytes behind a pointer header.
-Deliberately NOT a symlink: a write through a symlink lands on the record and destroys
-it, which would turn the pointer back into the destruction path this design removes.
-Deliberately NOT a one-line "current: <file>" stub either: that would make every naive
-reader (`seed_memento`, `cat`, an inherited "read the root pointer" instruction) fetch
-a useless one-liner unless it REMEMBERED to follow the pointer — a rule at the read end.
-A content-copy pointer is correct for the naive reader AND carries the `current:` line
-for a reader that wants the record's real path. Overwriting it destroys nothing.
-
-EXIT CODES — the table exists because there are ten of them and callers script this.
-Raised by Clayton 😎 reviewing 0124b22f9391, and he was right that it had grown past the
-point where a reader could hold it in their head: 14 numeric `sys.exit` sites, 10 distinct
-codes, and until now nothing said what any of them meant.
-
-    0   success
-    1   TWO MEANINGS — see below (adopt: misuse refusal; resolve: no record found)
-    3   write: a record already exists — records are IMMUTABLE
-    4   write: post-write verification found a divergent mirror
-    5   OVERLOADED — see below (sync failure, AND adopt mutating a record)
-    6   post-game gate owed (write, amend) — one condition, shared correctly
-    7   amend: --session-id does not own the resolved record
-    8   amend: no record of your own to amend — you have not written yet
-    9   amend: --allow-foreign-record does not apply on the `root` slot
-    10  adopt: would move the pointer BACKWARD to an older record
-    11  the pointer does not name the newest record for this persona
-    12  write, amend: the session id could not be CONFIRMED against the seat's bridge
-        (row 2dbf9618) — a disagreeing value, an unreadable bridge, or no id at all. One
-        condition, correctly shared by both verbs. --allow-foreign-session-id is the escape
-
-⚠️ SHARING A CODE IS FINE. COVERING TWO CONDITIONS WITH ONE CODE IS NOT — and my first cut
-of this table said all three shared codes were "the same thing wherever they fire" without
-checking. Clayton 😎 asked me to verify before writing a do-not-renumber directive. Reading
-all seven sites, that claim holds for ONE of the three:
-
-  exit 6  ✅ GENUINELY ONE CONDITION. `cmd_write` and `cmd_amend` both fire it from the same
-          post-game gate, via the same `print_post_game_refusal`. Sharing is correct here and
-          renumbering per-verb would be the mistake: a caller keying on 6 wants "post-game
-          owed", not "which verb asked".
-
-  exit 5  🔴 OVERLOADED — two different conditions, and one is far more serious.
-              write   : post-write verification found problems (missing pointer/mirror,
-                        mirror bytes != record, record not gitignored)
-              sync    : mirror bytes != record after sync
-              adopt   : ADOPT CHANGED THE RECORD'S BYTES
-          The first two are "the sync/verification failed". The third is a copy-only verb
-          having MUTATED an immutable record — a data-integrity violation, not a sync problem.
-          A caller cannot tell "re-run the sync" from "a record was just altered" and those
-          want opposite responses. This one deserves its own code.
-
-  exit 1  🔶 TWO MEANINGS, both mild.
-              adopt   : you passed a session-id with no record — a misuse refusal
-              resolve : no record found — a normal negative answer, like grep's 1, and
-                        `cmd_resolve`'s own docstring documents SystemExit(1) as its contract
-          Defensible as-is; resolve's is contractual and should not move.
-
-⇒ NOT CHANGED HERE. Renumbering is a caller-visible contract change and belongs in a
-deliberate commit, not a documentation pass. Recorded so the next person has the reading
-rather than my assertion.
+Exit codes:
+    0   success.
+    1   adopt: misuse refusal; resolve: no record found.
+    3   write: a record already exists, and records are immutable.
+    4   write: post-write verification found a divergent mirror.
+    5   write: verification found a problem; sync: the mirror differs;
+        adopt: the record's bytes changed, a data-integrity failure.
+    6   post-game gate owed (write, amend).
+    7   amend: --session-id does not own the resolved record.
+    8   amend: you have not written a record of your own yet.
+    9   amend: --allow-foreign-record does not apply on the `root` slot.
+    10  adopt: would move the pointer back to an older record.
+    11  the pointer does not name the newest record for this persona.
+    12  write, amend: the session id could not be confirmed against the seat's bridge;
+        --allow-foreign-session-id escapes.
 """
+
+# Why nothing is left to memory: a written rule to archive a slot before overwriting it did not
+# stop two irreplaceable records being destroyed. A committed memento is written less honestly,
+# so records stay out of git (Rick's decision).
+#
+# What the post-game gate does not cover. Rely on it for what the docstring lists and nothing more.
+#
+# 1. It arms only on `--slot root`. That is by design: a worker owes a retro deposit, not a
+#    post-game. `--slot` is required and a bare call exits 2, so the ungated slot is never
+#    selected by omission.
+# 2. Its evidence does not travel. Arming reads other seats' records in `io/mementos/`, which
+#    is gitignored (see REQUIRED_IGNORES), so a clone or `git worktree add` finds no crew, never
+#    arms and writes at exit 0 in silence. Measured 25 records in the working repo and none in a
+#    fresh worktree of the same commit. Rick's ruling: this hole is open and is not being fixed.
+#    Reading the task store instead does not work: a post-game leaves no queryable row. That was
+#    measured for the `plan` rows and the `gate` class, not every class or repo. Committing the
+#    crew records would put handoff notes in history for good. Having a post-game file a row puts
+#    a human step in front of the evidence, which is the failure the gate exists to catch.
+# 3. The content floor cannot recognise a retrospective. A 1,130-byte design doc with no
+#    retrospective content passes. A required marker is guessable and a required section list
+#    becomes boilerplate, so no cheap remedy is known.
+#
+# Points 2 and 3 are on different sides. Whether a found retro counts is an evidence question;
+# whether the gate asks at all is an arming question, and arming is Rick's to rule.
+#
+# Layout, per repo (`repo_root` is `git rev-parse --show-toplevel`):
+#
+#     slot=io    record   io/mementos/<persona>-<sid8>.md          immutable
+#                pointer  io/mementos/<persona>.md                 mutable, regenerable
+#     slot=root  record   .claude-memento-<persona>-<sid8>.md      immutable
+#                pointer  .claude-memento-<persona>.md             mutable, regenerable
+#                legacy   .claude-memento.md                       read-only, transitional
+#     mirror     ~/.claude/mementos/<repo>/<record path relative to the repo root>
+#
+# The mirror keeps the repo-relative path, so a restore is a copy back and the slots cannot
+# collide. The pointer is a full copy of the record behind a pointer header. It is not a symlink,
+# because a write through a symlink destroys the record. It is not a one-line stub, because a
+# plain reader (`seed_memento`, `cat`) would fetch a useless line. Overwriting it destroys nothing.
+#
+# Exit codes: exit 6 is one condition shared by `write` and `amend`, so do not renumber it per
+# verb. Exit 5 covers two unlike conditions ("re-run the sync" and "a record was altered") and
+# deserves its own code. Exit 1 for resolve is its documented contract, like grep's. Renumbering
+# is a caller-visible change and belongs in its own commit.
 
 import argparse
 import datetime
@@ -207,85 +115,56 @@ TMP_MEMENTO_FALLBACK = "/tmp/mementos"
 
 def tmp_memento_base():
     """
-    Ensures: the ephemeral memento base — $LUPIN_MEMENTO_DIR when set, else /tmp/mementos.
+    Return the ephemeral memento base folder.
 
-    Read PER CALL, not once at import: a module-level constant would freeze whatever the
-    environment was at import time, so it could not be redirected in-process (tests) nor pick
-    up an env change, and its value would depend on import order. This is the one honest place
-    the env is consulted.
+    Ensures:
+        - returns $LUPIN_MEMENTO_DIR when set, else /tmp/mementos
+
+    The variable is read on each call, so a test can redirect it in-process and a later
+    change is picked up. This is the one place the environment is consulted.
     """
     return Path( os.environ.get( "LUPIN_MEMENTO_DIR", TMP_MEMENTO_FALLBACK ) )
 
 
 def is_ephemeral_slot( slot ):
     """
-    Ensures: True iff `slot` writes outside the repo to the boot-wiped temp base (no mirror,
-             no gitignore guard). Currently only "tmp".
+    Say whether a slot writes outside the repo, to the boot-wiped temp base.
+
+    Ensures:
+        - True only for "tmp", which has no mirror and no gitignore guard
     """
     return slot == "tmp"
 
 
 def slot_base_dir( repo_root, slot, seat_root=None ):
     """
-    The directory a slot's RECORD and POINTER paths are relative to.
-
-    🔴 THE TWO SLOTS HAVE TWO READERS STANDING IN TWO PLACES, SO THEY TAKE TWO ROOTS.
-    This function used to answer `repo_root` for BOTH io and root, and that single line
-    is why no seat in a linked worktree could `self_respin` at all (row 6c64d2f5):
-
-      root / self_respin — read by THE SEAT ITSELF, rehydrating in its own tree. The
-                           reader is always standing in the worktree, so the record must
-                           be there.
-
-                           🔴 DO NOT RE-ADD A PARITY CLAIM HERE NAMING THE READER'S
-                           IMPLEMENTATION. This block used to assert that
-                           `lupin/src/lupin_mcp/memento_slot.py:239` resolves root with
-                           `--show-toplevel` "and the writer must agree." On 2026-09-04
-                           that reader was changed to collapse a worktree to the MAIN
-                           checkout — so the sentence went on vouching for behaviour that
-                           had stopped existing, in the file that warns about wrong
-                           reassurances, one paragraph above where it stopped being true.
-                           Found by john 🏄🏽 (row be452d5f) by running one `amend` twice
-                           with only `--slot` changed and watching the two land in
-                           different trees.
-                           ⇒ RULED 2026-09-05, María 🌸 + Mr. Radio 🦉: ROOT STAYS AT THE
-                           SEAT'S TREE. THE WRITER OWNS THE PATH AND THE READER FOLLOWS —
-                           moving root back to main would re-open the 6c64d2f5 outage,
-                           and a resolver that RAISES beats one that defaults silently.
-                           The reader is lupin's to fix; this file does not change.
-                           ⇒ A cross-repo parity claim cannot be kept true by a comment.
-                           If it needs proving, it needs a TEST THAT VARIES THE SLOT in a
-                           real linked worktree and asserts writer path == reader path.
-      io   / reap        — read by A MANAGER from the main checkout, about a seat that may
-                           already be dead and whose successor may live in a DIFFERENT
-                           worktree. The reader must find it without knowing the dead
-                           seat's tree, so repo-canonical is correct.
-
-    ⚠️ THIS PRESERVES ROW af0c5700, IT DOES NOT REVERT IT. That row measured the io/reap
-    case, where `find_repo_root`'s collapse to the main checkout is exactly right and its
-    in-line comment at `find_repo_root` explains why. The defect was GENERALISING a correct
-    io answer onto root. Do not read this change as a licence to make io per-seat.
-
-    ⚠️ AND THE MIRROR STAYS ON `repo_root` — see `mirror_path_for`. A root record living in
-    a prunable worktree is still durable because its mirror is out-of-tree and repo-keyed.
-    Making the mirror follow `seat_root` for symmetry would fragment it per worktree and
-    destroy that durability, which is the whole answer to the prunable-tree objection.
+    Return the folder a slot's record and pointer paths are relative to.
 
     Requires:
-        - repo_root is the REPO-canonical root (find_repo_root)
-        - seat_root is the tree the SEAT stands in (find_seat_root); REQUIRED for "root"
+        - repo_root is the repo's canonical root (find_repo_root)
+        - seat_root is the tree the seat stands in (find_seat_root); required for "root"
 
     Ensures:
-        - io    -> repo_root itself
-        - root  -> seat_root — the seat's own tree, which in the main checkout IS repo_root
-        - tmp   -> tmp_memento_base() / <repo-basename> (absolute, outside the repo)
+        - io   -> repo_root
+        - root -> seat_root, which in the main checkout is repo_root
+        - tmp  -> tmp_memento_base() / <repo basename>, absolute and outside the repo
 
     Raises:
         - ValueError on an unknown slot
-        - ValueError when slot is "root" and seat_root was not supplied — a caller that
-          forgets FAILS LOUDLY rather than silently falling back to repo_root, which is
-          exactly the bug this signature exists to close
+        - ValueError when slot is "root" and seat_root is missing, so a caller that forgets
+          fails loudly and never falls back to repo_root
     """
+    # Record: store rows be452d5f, af0c5700.
+    # The two slots have two readers standing in two places, so they take two roots.
+    #   root: the seat reads it while rehydrating in its own tree, so the record must be there.
+    #         The writer owns the path and the reader follows; moving root to the main checkout
+    #         would stop worktree seats self-respinning. Do not add a claim here about the reader's
+    #         code: a comment cannot keep cross-repo parity true, only a test that varies the slot
+    #         in a real linked worktree can.
+    #   io:   a manager reads it from the main checkout about a seat that may be dead, so the
+    #         repo-canonical folder is right. Do not make io per-seat.
+    # The mirror stays keyed on repo_root (see mirror_path_for), so a record in a prunable
+    # worktree stays durable. A per-worktree mirror would lose that.
     if slot == "io":   return repo_root
     if slot == "root":
         if seat_root is None:
@@ -301,8 +180,11 @@ def slot_base_dir( repo_root, slot, seat_root=None ):
 
 def _path_is_under( path, ancestor ):
     """
-    Ensures: True iff `path` is `ancestor` or lives beneath it (resolved), without raising —
-             the version-portable form of Path.is_relative_to.
+    Say whether `path` is `ancestor` or lies beneath it.
+
+    Ensures:
+        - both are resolved first, and nothing is raised
+        - the same answer as Path.is_relative_to, on any Python version
     """
     try:
         Path( path ).resolve().relative_to( Path( ancestor ).resolve() )
@@ -467,9 +349,10 @@ def run_git( repo_root, *args ):
 
     Requires:
         - repo_root is an existing directory
+
     Ensures:
-        - returns CompletedProcess with captured text stdout/stderr (never raises on
-          non-zero; callers inspect returncode)
+        - returns a CompletedProcess with captured text stdout and stderr
+        - never raises on a non-zero exit; callers inspect returncode
     """
     return subprocess.run(
         [ "git", "-C", str( repo_root ) ] + list( args ),
@@ -479,51 +362,29 @@ def run_git( repo_root, *args ):
 
 def find_repo_root( start ):
     """
-    Resolve the REPO root that owns `start` — the root whose `io/mementos/` is the
-    canonical slot, not merely the working tree `start` happens to sit in.
-
-    🔴 WHY THIS IS NOT `--show-toplevel` — row af0c5700, measured 2026-07-21.
-    `--show-toplevel` answers "which TREE am I standing in". In a linked worktree
-    that is the WORKTREE's own path, so every path built from it — record,
-    pointer, gitignore entry, mirror — pointed at `<worktree>/io/mementos/`. The
-    write SUCCEEDED and reported "written", at a slot no reader reads and no reap
-    verifies. Memento canonicality is a REPO question, and these are different
-    questions that agree everywhere except the case that bites.
-
-    NOT COSMETIC. On lupin the same day: six worktrees, TWO already `prunable`
-    and living under `/tmp/claude-1001/.../scratchpad/`. A memento written from
-    one of those is doomed twice over — worktree prune AND the tmp sweep — having
-    reported success both times. The record a successor was promised is gone, and
-    the reap that trusted it already happened.
-
-    THE DISCRIMINATOR IS `--git-dir` vs `--git-common-dir`, and the narrowness is
-    deliberate. They differ ONLY in a linked worktree; there and only there does
-    this take the common dir's parent. A plain repo, a SUBDIRECTORY of one, and a
-    NESTED repo all report them equal and keep `--show-toplevel` untouched.
-
-        plain repo        git-dir == common-dir       -> --show-toplevel
-        subdir of a repo  git-dir == common-dir       -> --show-toplevel
-        nested repo       git-dir == common-dir       -> ITS OWN root (correct:
-                                                         it is its own repo with
-                                                         its own canonical slot)
-        linked worktree   git-dir != common-dir       -> parent of common dir
-
-    ⚠️ A NESTED REPO IS NOT A WORKTREE, and hoisting its memento to the parent
-    would be a fresh bug wearing this fix's name: `src/lupin-mobile/io/mementos/`
-    holds 5 records that ARE canonically its own (nearly reported as misdirected
-    writes; Tiffany 💍 caught it). Deriving the root from the common dir
-    UNCONDITIONALLY would also break a true submodule, whose common dir is
-    `<parent>/.git/modules/<name>` — parent-of-that is not a working tree at all.
+    Resolve the repo root that owns `start`, whose `io/mementos/` is the canonical slot.
 
     Requires:
         - start is a path inside a git working tree
+
     Ensures:
         - returns an absolute Path to the repo root that owns `start`
-        - from a linked worktree, returns the MAIN repo root
-        - from a plain repo, a subdirectory, or a nested repo, unchanged behaviour
+        - from a linked worktree, returns the main repo root
+        - from a plain repo, a subdirectory or a nested repo, returns --show-toplevel
+
     Raises:
         - RuntimeError if start is not inside a git working tree
     """
+    # Record: store row af0c5700.
+    # --show-toplevel answers "which tree am I in". In a linked worktree that is the worktree,
+    # so a memento written there reported success and no reader or reap ever looked; a worktree
+    # prune or the tmp sweep then destroyed it.
+    # Only a linked worktree has --git-dir differing from --git-common-dir, and only then is the
+    # common dir's parent taken:
+    #     plain repo, subdirectory, nested repo   equal     -> --show-toplevel
+    #     linked worktree                         differ    -> parent of the common dir
+    # A nested repo owns its own slot. A submodule's common dir is <parent>/.git/modules/<name>,
+    # whose parent is not a working tree, so never derive the root from the common dir alone.
     result = subprocess.run(
         [ "git", "-C", str( start ), "rev-parse", "--show-toplevel" ],
         capture_output=True, text=True
@@ -548,28 +409,24 @@ def find_repo_root( start ):
 
 def find_seat_root( start ):
     """
-    Resolve the TREE the seat is standing in — the counterpart to `find_repo_root`.
+    Resolve the working tree the seat stands in.
 
-    🔴 THESE TWO ANSWER DIFFERENT QUESTIONS AND AGREE EVERYWHERE EXCEPT THE CASE THAT
-    BITES. `find_repo_root` asks "which REPO owns this work" and collapses a linked
-    worktree to the main checkout. This asks "which TREE am I in" and does not. In the
-    main checkout they return the same path — which is precisely why the disagreement
-    went unnoticed: managers work there and are immune, workers live in worktrees and
-    are not (row 6c64d2f5).
-
-    ⚠️ IT IS NOT A REPLACEMENT FOR `find_repo_root` AND MUST NOT BE USED FOR THE io SLOT.
-    Row af0c5700 measured what happens when the io slot follows the tree: the write
-    succeeds, reports "written", and lands where no reader reads and no reap verifies.
+    find_repo_root asks which repo owns this work and collapses a linked worktree to the
+    main checkout. This asks which tree the seat is in and does not. It is wrong for the
+    io slot: a write there would report success where no reader or reap looks.
 
     Requires:
         - start is a path inside a git working tree
+
     Ensures:
         - returns an absolute Path to the working tree containing `start`
-        - from a linked worktree, returns THE WORKTREE (not the main root)
-        - from the main checkout, returns the same path `find_repo_root` would
+        - from a linked worktree, returns the worktree, not the main root
+        - from the main checkout, returns the same path find_repo_root would
+
     Raises:
         - RuntimeError if start is not inside a git working tree
     """
+    # Record: store rows 6c64d2f5, af0c5700.
     result = subprocess.run(
         [ "git", "-C", str( start ), "rev-parse", "--show-toplevel" ],
         capture_output=True, text=True
@@ -581,15 +438,16 @@ def find_seat_root( start ):
 
 def _git_path( start, flag ):
     """
-    Resolve a single `git rev-parse <flag>` path answer to an absolute Path.
+    Resolve one `git rev-parse <flag>` path answer to an absolute Path.
 
     Requires:
         - start is a path inside a git working tree; flag is a rev-parse path flag
+
     Ensures:
-        - returns an absolute, symlink-resolved Path, resolving a relative answer
-          against `start` (the directory git answered from)
-        - returns None when git fails or answers empty — the caller then falls back
-          to today's behaviour rather than guessing a root
+        - returns an absolute, symlink-resolved Path, resolving a relative answer against
+          `start`, the folder git answered from
+        - returns None when git fails or answers empty, so the caller falls back rather
+          than guessing a root
         - never raises
     """
     result = subprocess.run(
@@ -609,16 +467,18 @@ def _git_path( start, flag ):
 
 def slugify( persona ):
     """
-    Slugify a persona name per PG-6 (lowercase, accents stripped, spaces to hyphens).
+    Slugify a persona name (PG-6): lowercase, accents stripped, spaces to hyphens.
 
     Requires:
         - persona is a non-empty string
+
     Ensures:
         - returns a lowercase hyphenated slug containing only [a-z0-9-]
-        - an accented display name lands on its canonical key's slug: "María" → "maria",
-          "Chloé" → "chloe". Before row bb1dcbfc the accent became a hyphen or vanished
-          ("mar-a", "chlo"), forking the memento chain away from the canonical name
+        - an accented display name gets its canonical key's slug: "María" -> "maria",
+          "Chloé" -> "chloe". Turning the accent into a hyphen would fork the memento
+          chain away from the canonical name
     """
+    # Record: store row bb1dcbfc.
     slug = unicodedata.normalize( "NFKD", persona.strip() )
     slug = "".join( c for c in slug if not unicodedata.combining( c ) ).lower()
     slug = re.sub( r"[^a-z0-9]+", "-", slug ).strip( "-" )
@@ -628,14 +488,16 @@ def slugify( persona ):
 
 def short_sid( session_id ):
     """
-    Normalize a session id to its 8-char short form.
+    Normalize a session id to its 8-character short form.
 
     Requires:
-        - session_id is a string of at least 8 chars whose first 8 are lowercase hex
+        - session_id is a string of at least 8 characters whose first 8 are lowercase hex
+
     Ensures:
-        - returns the 8-char short session id
+        - returns the 8-character short session id
+
     Raises:
-        - ValueError if the first 8 chars are not lowercase hex
+        - ValueError if the first 8 characters are not lowercase hex
     """
     sid = session_id.strip().lower()[ :8 ]
     if not SID_RE.match( sid ):
@@ -726,21 +588,19 @@ def short_sid( session_id ):
 
 def bridge_sessions_dir():
     """
+    Return the folder that holds the session bridge files.
+
     Ensures:
         - returns $LUPIN_HOOK_SESSIONS_DIR as a Path when set and non-empty
-        - else Path( ~/.claude/lupin-sessions ) — read at CALL time, so redirecting $HOME or
-          the variable inside a test is honoured without an import-order dance
+        - else ~/.claude/lupin-sessions, read at call time, so a test can redirect `$HOME`
+          or the variable
         - never raises
-
-    ⚠️ The variable is `LUPIN_HOOK_SESSIONS_DIR` and deliberately NOT `LUPIN_SESSIONS_DIR`.
-    The latter is pinned to the REAL directory by `tmux-server.service` and inherited by
-    every seat in the fleet, so honouring it would defeat redirection rather than provide
-    it. This mirrors lupin's `lupin_cli.claude_code.hooks.lib.sessions_dir`, whose module
-    docstring carries the measurement; the default folder mirrors lupin commit 75d9cda39
-    (22 Nov 2026), which moved the bridges from ~/.claude/sessions to
-    ~/.claude/lupin-sessions; it is copied rather than imported because this
-    script is repo-agnostic and runs where that package is not importable.
     """
+    # The variable is LUPIN_HOOK_SESSIONS_DIR, not LUPIN_SESSIONS_DIR: tmux-server.service pins
+    # the latter to the real folder in every seat, which would defeat redirection. This mirrors
+    # lupin's lupin_cli.claude_code.hooks.lib.sessions_dir, and the default mirrors lupin commit
+    # 75d9cda39. It is copied, not imported, because this script runs where that package is not
+    # importable.
     override = os.environ.get( "LUPIN_HOOK_SESSIONS_DIR" )
     if override:
         return Path( override )
@@ -749,13 +609,15 @@ def bridge_sessions_dir():
 
 def parent_pid_of( pid ):
     """
+    Return the parent process id of a process.
+
     Requires:
         - pid is an int
+
     Ensures:
-        - returns the parent pid read from /proc/<pid>/stat, or None when it cannot be
-          read or parsed
-        - parses past the LAST ')' so a comm containing spaces or parens cannot shift
-          the field offsets
+        - returns the parent pid from /proc/<pid>/stat, or None when it cannot be read or parsed
+        - parses past the last ')', so a command name with spaces or parens cannot shift
+          the fields
         - never raises
     """
     try:
@@ -768,25 +630,19 @@ def parent_pid_of( pid ):
 
 def read_seat_bridge():
     """
-    Read THIS seat's session bridge by walking the process tree upward.
+    Read this seat's session bridge by walking the process tree upward.
 
     Ensures:
-        - returns the parsed bridge dict of the nearest ancestor that has one, checking
-          the caller's PPID and then ITS parent — measured, a verb run from a seat's Bash
-          tool is `python3 -> bash -> claude`, so two levels is what the real call needs
-        - returns None when neither ancestor has a bridge, when the directory is absent,
-          or when the file will not parse
-        - reads only; never raises
-
-    🔴 NO CWD FALLBACK, AND THAT IS THE POINT. `session_bridge._find_session_file()` ends
-    by globbing `cc-*.json` and returning the newest bridge whose stored `cwd` matches the
-    caller's — which, for a process not nested under its own `claude`, selects THE MOST
-    RECENTLY ACTIVE PEER SEAT SHARING THAT DIRECTORY. Lupin's `sessions_dir` module
-    docstring records three live seats having their bridges overwritten that way. Here the
-    consequence would be stamping a PEER's session id into YOUR memento — this function's
-    own defect class, arriving through the back door. An unresolvable bridge must read as
-    unresolvable, and the caller must refuse rather than guess.
+        - returns the bridge dict of the nearest ancestor that has one, checking the caller's
+          parent and then its parent: a verb run from a seat's Bash tool is
+          python3 -> bash -> claude
+        - returns None when neither has a bridge, the folder is absent or the file does not parse
+        - reads only, and never raises
     """
+    # No fallback on the working directory, on purpose. Taking the newest bridge with a matching
+    # cwd would pick the most recently active peer seat in that folder and stamp the peer's
+    # session id into your memento. An unresolvable bridge must read as unresolvable, and the
+    # caller refuses rather than guesses.
     d = bridge_sessions_dir()
     if not d.is_dir():
         return None
@@ -806,14 +662,16 @@ def read_seat_bridge():
 
 def seat_session_ids( bridge=None ):
     """
+    Return this seat's stable and transient short session ids.
+
     Requires:
         - bridge is a parsed bridge dict, or None to read this seat's own
+
     Ensures:
-        - returns ( stable_sid8, transient_sid8 ); either may be None, and both are None
-          when no bridge resolves
-        - BOTH are normalised through `short_sid`, so no later comparison can disagree
-          with another on case or length — the two derivations die at this one boundary
-        - never raises: an id the bridge carries in an unexpected shape reads as None
+        - returns ( stable_sid8, transient_sid8 ); either may be None, and both are when
+          no bridge resolves
+        - both pass through short_sid, so later comparisons cannot differ on case or length
+        - never raises: an id of an unexpected shape reads as None
     """
     if bridge is None:
         bridge = read_seat_bridge()
@@ -821,6 +679,7 @@ def seat_session_ids( bridge=None ):
         return None, None
 
     def _norm( v ):
+        """Return an id's short form, or None when it is absent or malformed."""
         try:
             return short_sid( v ) if v else None
         except ValueError:
@@ -831,27 +690,26 @@ def seat_session_ids( bridge=None ):
 
 def resolve_session_id( passed, verb, allow_foreign=False ):
     """
-    Resolve the ONE session id this write will be stamped with (row 2dbf9618).
+    Resolve the one session id this write will be stamped with.
 
     Requires:
         - passed is the caller's --session-id, or None when the flag was omitted
-        - verb is "write" or "amend" — used only to spell the corrected command back
+        - verb is "write" or "amend", used only to spell the corrected command back
         - allow_foreign is the caller's --allow-foreign-session-id
+
     Ensures:
-        - returns an 8-char short session id
-        - flag omitted + bridge resolves -> the seat's STABLE id, announced on stderr
-        - flag agrees with the stable id  -> that id, announced on stderr
-        - flag is the seat's TRANSIENT id -> SystemExit(12), naming BOTH ids; this is the
-          measured defect and its refusal is written to be recognised
-        - ANY other value, INCLUDING when no bridge resolves -> SystemExit(12). The bridge
-          cannot confirm it, and an unconfirmable id is stamped only on purpose
-        - allow_foreign=True + a value -> that value, with a loud stderr banner — EXCEPT the
-          seat's own transient id, which refuses even so: the escape is for another seat's
-          fragment, and stamping your own dead id is never deliberate
-        - allow_foreign=True + NO value -> SystemExit(12): the flag waives a check on an id
-          the caller did not supply, which is a misuse rather than a permission
+        - returns an 8-character short session id
+        - flag omitted and the bridge resolves: the seat's stable id, announced on stderr
+        - flag agrees with the stable id: that id, announced on stderr
+        - flag is the seat's transient id: SystemExit(12), naming both ids
+        - any other value, or no bridge: SystemExit(12), since it cannot be confirmed
+        - allow_foreign with a value: that value, with a loud stderr banner, except the
+          seat's own transient id, which is still refused
+        - allow_foreign with no value: SystemExit(12), a misuse
         - writes nothing; the only side effect is stderr
     """
+    # The foreign escape is for another seat's fragment. Stamping your own dead id is never
+    # deliberate, and was the defect measured, so it refuses even with the escape.
     stable, transient = seat_session_ids()
 
     if passed is None:
@@ -966,17 +824,17 @@ def resolve_session_id( passed, verb, allow_foreign=False ):
 
 def sid_of_record( rec_abs ):
     """
-    Extract the SESSION ID a record's own filename declares.
+    Extract the session id a record's filename declares.
 
-    Both slots encode identity in the filename — `<persona>-<sid>.md` (io) and
-    `.claude-memento-<persona>-<sid>.md` (root) — so the record itself carries the
-    answer to "whose session wrote this?" without reading a pointer or a stamp.
+    Both slots put it in the filename, `<persona>-<sid>.md` (io) and
+    `.claude-memento-<persona>-<sid>.md` (root), so no pointer or stamp is read.
 
     Requires:
         - rec_abs is a Path to a record produced by record_rel_path()
+
     Ensures:
-        - returns the 8-char short session id encoded in the filename
-        - returns None when the name does not carry one (hand-made or legacy record)
+        - returns the 8-character short session id in the filename
+        - returns None when the name carries none (hand-made or legacy record)
     """
     m = re.search( r"-([0-9a-f]{8})$", Path( rec_abs ).stem )
     return m.group( 1 ) if m else None
@@ -984,14 +842,20 @@ def sid_of_record( rec_abs ):
 
 def sha256_of( path ):
     """
-    Ensures: returns the hex sha256 of the file at `path`.
+    Return the hex sha256 of the file at a path.
+
+    Ensures:
+        - returns the hex sha256 of the file at `path`
     """
     return hashlib.sha256( Path( path ).read_bytes() ).hexdigest()
 
 
 def mtime_stamp( path ):
     """
-    Ensures: returns the file's mtime as YYYY.MM.DD-HHMMSS (local time).
+    Return a file's modification time as a stamp.
+
+    Ensures:
+        - returns the mtime as YYYY.MM.DD-HHMMSS, local time
     """
     ts = datetime.datetime.fromtimestamp( Path( path ).stat().st_mtime )
     return ts.strftime( "%Y.%m.%d-%H%M%S" )
@@ -999,8 +863,10 @@ def mtime_stamp( path ):
 
 def record_rel_path( slot, persona_slug, sid ):
     """
-    Ensures: returns the repo-relative RECORD path for (slot, persona, session id).
-    Raises: ValueError on an unknown slot.
+    Return the repo-relative record path for (slot, persona, session id).
+
+    Raises:
+        - ValueError on an unknown slot
     """
     if slot == "io":   return Path( "io/mementos" ) / f"{persona_slug}-{sid}.md"
     if slot == "root": return Path( f".claude-memento-{persona_slug}-{sid}.md" )
@@ -1010,32 +876,23 @@ def record_rel_path( slot, persona_slug, sid ):
 
 def record_glob( slot, persona_slug ):
     """
-    The READER's glob pattern for (slot, persona), DERIVED from the WRITER's own naming.
-
-    WHY THIS EXISTS. `newest_record` used to hand-copy `record_rel_path`'s layout into a
-    glob — the reader's population restated in a second place. They agreed, so nothing was
-    broken; what was missing is any REASON they had to keep agreeing. Move the layout and the
-    reader globs the old directory, finds nothing, and returns None — which reads as "no
-    record exists". A SILENT ABSENCE, not an error.
-
-    🔴 THE IDENTICAL SHAPE ALREADY FIRED ONE BRANCH OVER — see the `else` branch of
-    `newest_record`, where a hardcoded `repo_root` diverged from a `seat_root` derivation in
-    every linked worktree and failed a write that was entirely correct. `io` is the branch
-    nobody threaded.
+    Return the reader's glob for (slot, persona), derived from the writer's naming.
 
     Requires:
         - slot is one of "io", "root", "tmp"
         - persona_slug is a non-empty persona slug
 
     Ensures:
-        - returns a glob PATTERN string, relative to slot_base_dir( repo_root, slot ), that
-          matches exactly the records `record_rel_path` writes for that (slot, persona)
-        - the pattern is derived by calling `record_rel_path` with "*" as the session id, so
-          it CANNOT drift from the writer — it is the same function, not the same shape
+        - returns a glob relative to slot_base_dir( repo_root, slot ) that matches exactly
+          the records record_rel_path writes for that (slot, persona)
+        - derived by calling record_rel_path with "*" as the session id, so it cannot drift
 
     Raises:
-        - ValueError on an unknown slot (propagated from record_rel_path)
+        - ValueError on an unknown slot (from record_rel_path)
     """
+    # A hand-copied glob would silently find nothing if the layout moved, which reads as "no
+    # record exists". The same drift already broke the other branch of newest_record, where a
+    # hardcoded repo_root differed from seat_root in every linked worktree.
     return str( record_rel_path( slot, persona_slug, "*" ) )
 
 
@@ -1074,22 +931,21 @@ PLACEMENT_UNKNOWN = "unknown"
 
 def classify_placement( rec_abs, repo_root, seat_root ):
     """
-    Name the slot a record's PATH actually represents, deriving it from the path alone.
+    Name the slot a record's path represents, from the path alone.
 
-    Deliberately does NOT consult the declared slot — a classifier that reads the claim it
-    is checking cannot disagree with it, and a guard deriving its answer from the thing
-    under test cannot tell a real placement from a broken one.
+    It ignores the declared slot: a check that reads the claim it is checking cannot
+    disagree with it.
 
     Requires:
         - rec_abs is the absolute path the record will land at
-        - repo_root is the main checkout; seat_root is the SEAT's own tree (they differ
-          in a worktree, which is the case this exists for)
+        - repo_root is the main checkout; seat_root is the seat's own tree
+
     Ensures:
-        - returns "tmp"  when the path is under the ephemeral base (outside the repo)
-        - returns "io"   when the path is <repo_root>/io/mementos/<file>
-        - returns "root" when the path is a record sitting AT the seat's own tree root
-        - returns PLACEMENT_UNKNOWN otherwise — including a root-shaped record that landed
-          in the MAIN checkout instead of the seat's tree, which is the defect this catches
+        - "tmp" when the path is under the ephemeral base, outside the repo
+        - "io" when the path is <repo_root>/io/mementos/<file>
+        - "root" when the path is a record at the seat's own tree root
+        - PLACEMENT_UNKNOWN otherwise, including a root-shaped record in the main checkout
+          instead of the seat's tree, which is the defect this catches
         - never raises
     """
     try:
@@ -1098,6 +954,7 @@ def classify_placement( rec_abs, repo_root, seat_root ):
         return PLACEMENT_UNKNOWN
 
     def _under( parent ):
+        """Say whether the record path lies under a parent folder."""
         if parent is None: return False
         try:
             rec_abs.relative_to( Path( parent ).resolve() )
@@ -1139,12 +996,13 @@ def classify_placement( rec_abs, repo_root, seat_root ):
 
 def slot_placement_warning( declared, rec_abs, repo_root, seat_root ):
     """
+    Return a warning when the declared slot disagrees with where the file lands.
+
     Ensures:
-        - returns None when the declared slot agrees with where the file is landing,
-          and when declared is "tmp" — EXEMPT by construction, rationale in the
-          THE WRITE-SIDE SLOT CHECK block above `classify_placement`, not here
-        - otherwise returns a warning string NAMING BOTH VALUES and the path
-        - NEVER refuses, never raises: the caller prints this and writes anyway
+        - returns None when they agree, and when declared is "tmp", which is exempt (see
+          the write-side slot check comment above classify_placement)
+        - otherwise returns a warning naming both values and the path
+        - never refuses or raises: the caller prints it and writes anyway
     """
     if declared == "tmp":
         return None
@@ -1163,57 +1021,37 @@ def slot_placement_warning( declared, rec_abs, repo_root, seat_root ):
 
 class PointerCollision( Exception ):
     """
-    A (slot, persona) whose POINTER path is byte-identical to some RECORD's path.
+    A (slot, persona) whose pointer path equals some record's path.
 
-    Carried as its own type, not a ValueError, so `main()` can give it a DEDICATED exit code
-    and print its message verbatim. A refusal that arrives as a generic ERROR line reads as a
-    bug in the script rather than as an instruction to the caller.
+    Its own type, not a ValueError. main() gives it its own exit code and prints
+    its message verbatim. A generic error line would read as a bug in the script.
     """
 
 
 def pointer_rel_path( slot, persona_slug ):
     """
-    Resolve the repo-relative POINTER path for (slot, persona) — and REFUSE when that path
-    would collide with a RECORD path.
+    Return the repo-relative pointer path for (slot, persona), refusing a collision.
 
-    THE DEFECT THIS REFUSES (F-1, Rio 2026-07-21, P1 — RECORD DESTRUCTION, reproduced twice).
-    `record_rel_path` emits `io/mementos/<slug>-<sid8>.md`. This function emitted
-    `io/mementos/<slug>.md` with NOTHING checking that <slug> was not itself record-shaped. So
-    a persona whose slug ENDS in `-<8 hex>` produced a pointer path structurally identical to
-    another persona's RECORD path — and the pointer write is UNCONDITIONAL. Measured:
-
-        write --persona "arnold"          --session-id 20260721   -> record, 238B of testimony
-        write --persona "arnold 20260721" --session-id aaaabbbb
-            POINTER io/mementos/arnold-20260721.md   <- THE VICTIM RECORD
-            sha d63100dfb6bd -> 6bf2de2bf6f8   238B -> 702B of pointer boilerplate.  EXIT 0.
-
-    Silent. Exit 0. Success banner. The immutability guard in `cmd_write` covers the RECORD
-    path (`if rec_abs.exists(): exit 3`) and NOTHING covered the POINTER path, so the one
-    overwrite this entire design exists to make unspellable was spellable through the pointer.
-    Layer 3 is structurally blind to it: this script writes with `open()` through Bash and
-    issues no Write/Edit tool call, so no PreToolUse hook ever fires.
-
-    WHY THE FIX IS HERE AND NOT AT A CALL SITE. `adopt` is where it was demonstrated, and
-    fixing `adopt` would have been fixing the DEMONSTRATION instead of the defect: `write`,
-    `amend` and `adopt` all route through `sync_record`, and the collision lives in the path
-    CONSTRUCTOR, not in any caller. A 33-file rescue batch was queued as 33 `write` calls —
-    i.e. 33 unconditional pointer writes — and a call-site fix on `adopt` would have left it
-    fully loaded. One choke point, every verb, no verb able to opt out.
+    A persona whose slug ends in `-<8 hex>` would give a pointer path that is another
+    persona's record path. The pointer write is unconditional, so it would destroy that
+    record silently at exit 0.
 
     Requires:
         - slot is "io" or "root"; persona_slug is a slugified persona
+
     Ensures:
-        - returns the repo-relative POINTER path for (slot, persona)
-        - the returned path is NEVER a valid RECORD path
-        - slot="root" -> `.claude-memento-<slug>.md`, PER-PERSONA as of row 8f5dc4df.
-          This clause used to read "slot='root' cannot collide by construction: its
-          pointer is the fixed name" — true only while no persona appeared in that
-          name, and false the moment one does.
+        - returns the repo-relative pointer path for (slot, persona)
+        - the returned path is never a valid record path
+        - slot "root" gives `.claude-memento-<slug>.md`, one per persona
+
     Raises:
-        - PointerCollision if ANY slot's pointer path would BE a record path — root
-          included, as of row 8f5dc4df
+        - PointerCollision if the pointer path would be a record path, in any slot
         - ValueError on an unknown slot
     """
+    # The fix lives here and not at a call site: write, amend and adopt all route through
+    # sync_record, and a verb that skipped this could not be stopped by any hook, because the
+    # script writes with open() through Bash, which no PreToolUse hook sees. Reproduced twice:
+    # write --persona "arnold 20260721" overwrote the record of "arnold" under session 20260721.
     # io and tmp share a pointer SHAPE — a flat `<slug>.md` beside `<slug>-<sid8>.md` records —
     # so they share the F-1 collision guard: a persona slug ending in 8 hex would give the
     # pointer a record's exact path, and the pointer is rewritten unconditionally on every write.
@@ -1241,19 +1079,21 @@ def pointer_rel_path( slot, persona_slug ):
 
 def _refuse_if_record_shaped_pointer( persona_slug, pointer_display ):
     """
-    Raise PointerCollision when a flat-pointer slot's persona slug ends in 8 hex — i.e. when the
-    pointer path this persona produces IS some other persona's RECORD path. Shared by ALL THREE
-    branches of `pointer_rel_path` as of row 8f5dc4df — root used to be exempt because its pointer
-    was a fixed persona-less name that could not collide with anything, and making that pointer
-    per-persona is what ended the exemption.
+    Raise PointerCollision when a persona slug ends in 8 hex characters.
+
+    Its pointer path would then be another persona's record path. All three branches of
+    pointer_rel_path use this. The root slot is included because its pointer is per persona.
 
     Requires:
-        - persona_slug is a slugified persona; pointer_display is the pointer path to name in the error
+        - persona_slug is a slugified persona; pointer_display is the path to name in the error
+
     Ensures:
         - returns None when persona_slug does not end in a record's 8-hex suffix
+
     Raises:
-        - PointerCollision, verbatim guidance, when it does
+        - PointerCollision, with guidance, when it does
     """
+    # Record: store row 8f5dc4df.
     if not HEX8_SUFFIX_RE.search( persona_slug ): return
     raise PointerCollision(
         f"REFUSED: persona {persona_slug!r} would give this pointer a RECORD's path.\n"
@@ -1284,8 +1124,10 @@ def _refuse_if_record_shaped_pointer( persona_slug, pointer_display ):
 
 def mirror_path_for( repo_root, rel_path ):
     """
-    Ensures: returns the out-of-repo mirror path, preserving the repo-relative path
-             under ~/.claude/mementos/<repo-basename>/ (restore == copy back).
+    Return the mirror path outside the repo, preserving the repo-relative path.
+
+    Ensures:
+        - the path is under ~/.claude/mementos/<repo basename>/, so a restore is a copy back
     """
     return MIRROR_HOME / repo_root.name / rel_path
 
@@ -1294,19 +1136,20 @@ def mirror_path_for( repo_root, rel_path ):
 
 def ensure_gitignored( repo_root, rel_path, apply_fix=True, verbose=True ):
     """
-    Guarantee that `rel_path` is ignored by git, repairing .gitignore if it is not.
+    Make git ignore a path, repairing .gitignore if needed.
 
-    A memento that lands in `git status` is a memento someone commits, and a memento
-    that will be committed is written less honestly. Rick declined that trade, so this
-    is enforced by the writer rather than asked of the writer.
+    A memento in `git status` gets committed, and a memento that will be committed is written
+    less candidly, so the writer enforces this.
 
     Requires:
         - repo_root is a git repo root; rel_path is repo-relative
+
     Ensures:
-        - returns True iff rel_path is ignored by git after this call
+        - returns True only if git ignores rel_path after this call
         - appends any missing REQUIRED_IGNORES patterns to .gitignore when apply_fix
     """
     def is_ignored():
+        """Say whether git ignores the path."""
         return run_git( repo_root, "check-ignore", "-q", str( rel_path ) ).returncode == 0
 
     if is_ignored(): return True
@@ -1334,15 +1177,14 @@ SELF_RESPIN_NONCE_PREFIX = "SELF-RESPIN-NONCE:"
 
 def atomic_write_text( path, text ):
     """
-    Write `text` to `path` so no reader can ever observe a partial file.
+    Write `text` to `path` so no reader ever sees a partial file.
 
     Requires:
         - path's parent directory exists
 
     Ensures:
         - a reader sees either the previous contents or the complete new contents
-        - the temp file lives in the SAME directory as the target, so the rename is
-          within one filesystem and therefore atomic
+        - the temp file is in the target's folder, so the rename is atomic
         - the temp file is removed if anything fails before the rename
     """
     tmp = path.with_name( path.name + f".tmp.{os.getpid()}" )
@@ -1362,15 +1204,13 @@ def build_self_respin_nonce_line( nonce_uuid, written_at ):
     """
     Produce the freshness stamp `self_respin` reads back before it clears a seat.
 
-    The format is NOT ours to choose — it mirrors `build_nonce_line()` in
-    `lupin/src/lupin_mcp/self_respin_core.py:111`, and the verb's reader
-    (`verify_memento_content`) matches on the literal prefix, the exact uuid, and a
-    parseable AWARE timestamp within its cycle window (300s by default).
+    The format mirrors build_nonce_line() in lupin/src/lupin_mcp/self_respin_core.py. The
+    reader (verify_memento_content) matches the literal prefix, the exact uuid and a
+    parseable aware timestamp within its cycle window (300s by default).
 
     Requires:
-        - nonce_uuid is the uuid the caller generated THIS cycle
-        - written_at is an aware ISO-8601 string — a naive stamp is rejected by the
-          verb as unparseable, which reads as "stale write" rather than "bad format"
+        - nonce_uuid is the uuid the caller generated this cycle
+        - written_at is an aware ISO-8601 string; a naive one is rejected as a stale write
 
     Ensures:
         - returns exactly one line: "SELF-RESPIN-NONCE: <uuid> @ <iso_ts>"
@@ -1381,28 +1221,24 @@ def build_self_respin_nonce_line( nonce_uuid, written_at ):
 def stamp_header( body, persona, sid, slot, written_at, no_post_game_reason=None,
                   correlation=None, self_respin_nonce=None ):
     """
-    Guarantee the record carries its own provenance (element-1: session_id + written_at).
+    Give the record its own provenance: session_id and written_at.
 
-    The machine-readable comment is ALWAYS line 1 — provenance must not depend on the
-    author having remembered the markdown header. It is the ONLY identity the writer
-    emits (ruling (a), 2026-09-06): no `**Written**` / `**Written by**` body lines.
+    The machine-readable comment is always line 1, so provenance does not depend on the
+    author remembering a header. It is the only identity the writer emits.
 
     Requires:
-        - body is the memento markdown as written by the session
+        - body is the memento markdown as the session wrote it
+
     Ensures:
-        - returned text begins with a `<!-- memento-record: ... -->` line carrying
-          persona, session_id, written_at and slot
-        - no `**Written**:` / `**Written by**:` line is ADDED; any the author wrote survive
-        - when `correlation` is given, the returned text carries it as its own machine line
-          (547f6565 H3 — see POST_GAME_CORRELATION_STAMP: the stamp is the reader the
-          waiver never had)
-        - when `self_respin_nonce` is given, the returned text carries the freshness
-          stamp `self_respin` verifies before clearing a seat. It goes LAST, after the
-          body, deliberately: the verb treats a missing nonce as "partial write" and
-          refuses, so a stamp written at the end proves the whole record landed. A
-          nonce at the top would survive a truncated write and green-light a clear
-          into half a memento.
+        - the text begins with a `<!-- memento-record: ... -->` line carrying persona,
+          session_id, written_at and slot
+        - no `Written:` or `Written by:` line is added; any the author wrote survive
+        - a given `correlation` goes on its own machine line (see POST_GAME_CORRELATION_STAMP)
+        - a given `self_respin_nonce` goes last, after the body: the verb refuses a missing
+          nonce as a partial write, so a stamp at the end proves the whole record landed. At
+          the top it would survive truncation and clear a seat into half a memento
     """
+    # Record: store row 547f6565.
     machine = ( f"<!-- memento-record: persona={persona} session_id={sid} "
                 f"written_at={written_at} slot={slot} -->" )
     if no_post_game_reason is not None:
@@ -1444,71 +1280,41 @@ def stamp_header( body, persona, sid, slot, written_at, no_post_game_reason=None
 
 def restamp_header_written_at( text, new_written_at ):
     """
-    Move the machine header's `written_at` claim forward to `new_written_at`.
-
-    The `<!-- memento-record: ... written_at=<iso> ... -->` header is the field the reap
-    verb parses to prove a memento is fresh (lupin/src/lupin_mcp/reap_memento.py:250).
-    written_at is a claim about the record's CONTENT, not the file's birthday — so any
-    operation that rewrites the body (amend) must move it, or a memento that IS current
-    reads as stale and the reap declares a good record missing (bug 69c3829d). The more
-    dangerous direction that row names — a header NEWER than its content — cannot arise
-    here: amend only ADDS content, so re-stamping to now never over-states freshness.
+    Move the header's `written_at` claim forward to `new_written_at`.
 
     Requires:
-        - new_written_at is an aware ISO-8601 string (the reap verb rejects a naive stamp)
+        - new_written_at is an aware ISO-8601 string (the reap verb rejects a naive one)
+
     Ensures:
-        - returns text with the FIRST memento-record header's written_at token set to
-          new_written_at; only that token changes
-        - returns text UNCHANGED when it carries no memento-record header, or when that
-          header carries no written_at token (an orphan / hand-made record is adopt's
-          concern, not amend's — there is nothing to re-stamp)
+        - only the written_at token of the first memento-record header changes
+        - returns text unchanged when it has no such header or token; an orphan record is
+          adopt's concern, not amend's.
     """
+    # Record: store row 69c3829d.
+    # The reap verb (lupin/src/lupin_mcp/reap_memento.py) parses this field to prove a memento
+    # is fresh. It is a claim about the content, not the file's birthday, so an operation that
+    # rewrites the body (amend) must move it, or a current memento reads as stale. Amend only
+    # adds content, so stamping now never overstates freshness.
     def _sub( m ):
+        """Rewrite the written_at token of one matched header."""
         return re.sub( r"(written_at=)\S+", r"\g<1>" + new_written_at, m.group( 0 ), count=1 )
     return re.sub( r"<!--\s*memento-record:.*?-->", _sub, text, count=1 )
 
 
 def authored_at( repo_root, path, now ):
     """
-    Best available answer to "when was this file last actually WRITTEN?"
+    Return when a file was last actually written, as best git and the disk know.
 
     Ensures:
-        - for a TRACKED file: returns the AUTHOR timestamp of its last commit — when the work
-          was written, as distinct from when the commit object was last rebuilt
-        - for an UNTRACKED or dirty-in-worktree file: returns its mtime — for something git
-          has never seen, mtime is the only clock there is, and it has not been restamped
-          by a git operation precisely BECAUSE git does not manage it
+        - a tracked clean file: the author time of its last commit
+        - an untracked or dirty file: its mtime
         - returns None when the file does not exist
-
-    WHY NOT JUST mtime (defect 1, Clayton 2026-07-18): this function used to be a one-line
-    mtime read whose docstring called mtime "HOST TRUTH ... it cannot be hand-written wrong."
-    That is true and it is beside the point. mtime cannot be hand-written, but git REWRITES IT
-    WHOLESALE on checkout, clone, `worktree add`, rebase and stash-pop. Measured: a retro last
-    committed 2026-06-30 presented an mtime of 2026-07-18 11:05:07 inside a freshly created
-    worktree, and satisfied a 24h window by 17 days. mtime answers "when did this file last
-    appear on this disk", and the gate needs "when did someone last write this".
-
-    A tracked file that is dirty in the worktree reads as mtime (uncommitted edits are real
-    work in progress, and git's clock has not caught up to them yet) — this is why the check
-    is `git log` FIRST with an mtime fallback, rather than a choice between them.
-
-    WHY %at AND NOT %ct (found by Rachel, 2026-07-18, reviewing the fix for defect 1 — the fix
-    ITSELF shipped the defect class it was repairing, and got exactly one review away from
-    landing): the first version of this function read `%ct`, the COMMITTER date. Committer date
-    is restamped to now by any operation that REPLAYS a commit — rebase, reword, amend,
-    cherry-pick, squash-before-merge. Those are on the very list of operations that broke mtime.
-    Measured: a retro correctly refused at exit 6 was accepted at exit 0 roughly twenty seconds
-    later, content byte-identical, after `git rebase -i --root` reworded its commit message;
-    author date read 2026-06-30, committer date read 2026-07-18. Swapping mtime for %ct changed
-    the instrument and kept the flaw. `%at` — author date — survived that rewrite verbatim.
-    (Narrower than "any rebase": git skips commits it finds unchanged, so only a replay that
-    actually rebuilds the commit restamps it. Narrower, still routine.)
-
-    WHAT THIS IS NOT: %at is settable via GIT_AUTHOR_DATE, so this is defeat-proof against
-    ORDINARY operations — the bar defect 1 actually set — and it is NOT tamper-proof against a
-    seat that means to lie. Stated flatly rather than implied, because a docstring claiming more
-    than it enforced is the reason this whole gate needed a second review.
     """
+    # mtime alone is not enough: git rewrites it on checkout, clone, worktree add, rebase and
+    # stash pop, so a retro committed weeks earlier satisfied a 24h window in a fresh worktree.
+    # The author time (%at), not the committer time (%ct): rebase, reword, amend, cherry-pick
+    # and squash restamp the committer date, which let a refused retro pass 20 seconds later.
+    # Not tamper-proof: GIT_AUTHOR_DATE can set %at. It only survives ordinary operations.
     if not path.exists(): return None
 
     rel    = str( path.relative_to( repo_root ) )
@@ -1531,10 +1337,11 @@ def authored_at( repo_root, path, now ):
 
 def within_window( path, now, hours=ENGAGEMENT_WINDOW_HOURS, repo_root=None ):
     """
-    Ensures: True iff `path` was last WRITTEN no longer than `hours` before `now`, where
-             "written" is git's committer time for a clean tracked file and mtime otherwise
-             (see `authored_at` — and see defect 1 there for why mtime alone was not enough).
-             Passing repo_root=None falls back to mtime, for callers with no repo in hand.
+    Say whether a file was last written no longer than `hours` before `now`.
+
+    Ensures:
+        - "written" is as authored_at defines it; git's author time for a clean tracked file
+        - repo_root=None falls back to mtime, for callers with no repo
     """
     if repo_root is None:
         try:
@@ -1550,18 +1357,14 @@ def within_window( path, now, hours=ENGAGEMENT_WINDOW_HOURS, repo_root=None ):
 
 def is_substantive_post_game( path ):
     """
-    Does this artifact contain a retrospective, or merely exist?
+    Say whether an artifact holds a retrospective or merely exists.
+
+    A gate that a zero-byte or heading-only file passes only checks existence. An
+    interrupted /plan-post-game leaves exactly that. cmd_write refuses an empty body too.
 
     Ensures:
-        - returns (bool, detail) where detail explains a rejection in the caller's words
-        - True iff the file clears BOTH the byte floor and the non-blank-line floor
-
-    WHY THIS EXISTS (defect 2, Clayton 2026-07-18): `touch io/post-games/x.md` satisfied this
-    gate. So did a heading-only stub, which is what an interrupted /plan-post-game leaves on
-    disk — the realistic case, not the adversarial one. A gate that a zero-byte file walks
-    through is an existence check wearing a gate's clothes, and ruling R-3 names that defect
-    class by name. cmd_write has always refused an empty memento BODY for exactly this reason;
-    this applies the same standard to the EVIDENCE.
+        - returns (bool, detail), where detail explains a rejection in the caller's words
+        - True only when the file clears both the byte floor and the non-blank line floor
     """
     try:
         text = path.read_text( errors="replace" )
@@ -1579,26 +1382,20 @@ def is_substantive_post_game( path ):
 
 def crew_records( repo_root, persona_slug, now ):
     """
-    Evidence that an ENGAGEMENT happened: io-slot RECORDS written by OTHER personas,
-    recently, in this repo.
+    List the recent io-slot records of other personas, as evidence an engagement happened.
 
     Requires:
-        - persona_slug is the writing seat's slug (its own records never count as crew)
-    Ensures:
-        - returns the sorted list of repo-relative record paths that qualify
-        - pointers are excluded (a pointer is not a seat)
-        - RESCUED/unknown records are excluded — see below
-        - returns [] when io/mementos/ does not exist
+        - persona_slug is the writing seat's slug; its own records never count
 
-    On the exclusions, because the first dogfood run found them and they are the whole
-    reason this function is not a one-line glob: `io/mementos/` also holds records a
-    RESCUE wrote (`rescued-maria-*`, `rescued-unknown-*`). A rescue stamps its OWN clock
-    onto a fragment that may be weeks old — on 2026-07-16 it stamped `written_at` and
-    mtime alike onto records whose originals were 553 hours old. So NEITHER mtime NOR
-    the header distinguishes "a seat ran tonight" from "someone copied a file tonight",
-    and a rescue would otherwise make this gate fire forever, on every seat, from files
-    nobody wrote. A rescue artifact is not a seat, and it is not testimony.
+    Ensures:
+        - returns the sorted repo-relative paths of qualifying records
+        - pointers are excluded, since a pointer is not a seat
+        - rescued and unknown records are excluded
+        - returns [] when io/mementos/ does not exist
     """
+    # A rescue stamps its own clock on an old fragment (one was 553 hours old), so neither
+    # mtime nor the header tells a seat that ran tonight from a file copied tonight. Counting
+    # `rescued-*` records would fire this gate on every seat forever.
     out = []
     for p in sorted( ( repo_root / "io" / "mementos" ).glob( "*.md" ) ):
         if not HEX8_SUFFIX_RE.search( p.stem ):                   continue  # pointer, not a record
@@ -1612,23 +1409,19 @@ def crew_records( repo_root, persona_slug, now ):
 
 def post_game_artifacts( repo_root, now ):
     """
-    Ensures: returns (accepted, rejected) — repo-relative paths of post-game artifacts
-             written inside the engagement window that also clear the content floor, and
-             a list of (path, reason) for those that matched the globs but did NOT qualify.
+    List the post-game artifacts that count for this engagement, and those that do not.
 
-    THE REJECTED LIST IS NOT DECORATION. A seat that wrote a stub, or whose retro is a
-    checkout away from looking fresh, must be TOLD which file was found and why it did not
-    count — otherwise the refusal reads as "the gate is broken" and the next move is to
-    reach for the escape hatch instead of finishing the retro.
-
-    Two things are enforced here, and the docstring is deliberately limited to them:
-      - RECENCY, measured with `authored_at` (git's clock for clean tracked files, mtime
-        otherwise). Not mtime alone — see defect 1 in `authored_at`.
-      - SUBSTANCE, a byte/line floor. Not a quality judgement — see `is_substantive_post_game`.
-    What is NOT enforced, stated plainly so no future reader over-trusts this: nothing here
-    reads the retro. A file of 1,000 bytes of lorem ipsum passes. This separates a written
-    retrospective from an absent or stubbed one; it cannot separate a good one from a bad one.
+    Ensures:
+        - returns (accepted, rejected): repo-relative paths written inside the engagement
+          window that also clear the content floor, and (path, reason) pairs for files that
+          matched the globs but did not qualify
+        - recency is measured with authored_at, not mtime alone
+        - substance is a byte and line floor, not a quality judgement; nothing reads the
+          retro, so 1,000 bytes of filler passes
     """
+    # The rejected list is reported so a seat with a stub, or a retro that looks stale, learns
+    # which file was found and why. Otherwise the gate reads as broken and the next move is
+    # the escape hatch.
     accepted, rejected = [], []
     for pattern in POST_GAME_GLOBS:
         for p in sorted( repo_root.glob( pattern ) ):
@@ -1649,16 +1442,16 @@ def post_game_artifacts( repo_root, now ):
 
 def qualifies_for_post_game( repo_root, persona_slug, slot, now ):
     """
-    Does THIS write owe a post-game?
+    Say whether this write owes a post-game.
 
     Requires:
         - slot is "io" or "root"
+
     Ensures:
-        - returns (bool, evidence) where evidence is the crew records that fired it
-        - slot="io" ALWAYS returns (False, []) — a reaped worker owes a retro DEPOSIT
-          (memento element 9), not a post-game. The harvest belongs to the seat that
-          survives the engagement, and that seat writes to the root slot.
-        - a solo run (no other seat's record inside the window) returns (False, [])
+        - returns (bool, evidence), where evidence is the crew records that fired it
+        - slot "io" always returns (False, []): a reaped worker owes a retro deposit, and
+          the post-game belongs to the surviving seat, which writes to the root slot
+        - a solo run, with no other seat's record inside the window, returns (False, [])
     """
     if slot != "root": return False, []
     evidence = crew_records( repo_root, persona_slug, now )
@@ -1721,14 +1514,14 @@ POST_GAME_CORRELATION_STAMP = "<!-- post-game-correlation:"
 
 def seat_tokens( evidence ):
     """
-    The naming vocabulary of the crew that armed this gate.
+    Return the names of the crew that armed this gate.
 
     Requires:
-        - evidence is the list of repo-relative crew record paths from crew_records()
+        - evidence is the list of repo-relative record paths from crew_records()
+
     Ensures:
-        - returns (slugs, sids) — the persona slugs and 8-hex session ids those records carry
-        - a record filename that does not carry the `-<8hex>` suffix contributes nothing
-          (crew_records() already excludes those, so this is belt-and-braces, not a filter)
+        - returns (slugs, sids): the persona slugs and 8-hex session ids in those records
+        - a filename without the `-<8hex>` suffix contributes nothing
     """
     slugs, sids = set(), set()
     for rel in evidence:
@@ -1741,19 +1534,19 @@ def seat_tokens( evidence ):
 
 def post_game_correlation( repo_root, retros, evidence ):
     """
-    Does the accepted retrospective NAME the seats it retrospects?
+    Say whether the accepted retrospective names the seats it looks back on.
 
     Requires:
-        - retros is the accepted post-game list from post_game_artifacts()
+        - retros is the accepted list from post_game_artifacts()
         - evidence is the crew record list that armed the gate
+
     Ensures:
-        - returns (correlated, detail) where `correlated` is True iff at least ONE accepted
-          retro names at least ONE arming seat (persona slug or that seat's session id)
-        - detail is a list of (retro_rel, sorted matched-seat tokens) for every accepted retro,
-          INCLUDING the ones that matched nothing — a per-artifact zero is the finding, and a
-          function that reports only its hits cannot be distinguished from one that found none
-        - an unreadable retro contributes no matches and is not an error: this observes, it
-          does not gate, so it must never turn a readable-file problem into a refused write
+        - returns (correlated, detail); correlated is True only when an accepted retro names
+          an arming seat, by persona slug or session id
+        - detail lists (retro_rel, sorted matched tokens) for every accepted retro, with
+          zero matches included, so a miss is visible
+        - an unreadable retro contributes no match and is not an error: this observes, it
+          does not gate
     """
     slugs, sids = seat_tokens( evidence )
     detail      = []
@@ -1771,8 +1564,10 @@ def post_game_correlation( repo_root, retros, evidence ):
 
 def correlation_stamp( correlated, detail ):
     """
-    Ensures: returns the machine-readable correlation comment for the record header,
-             or None when there is nothing to say (no gated write happened)
+    Return the correlation comment for the record header.
+
+    Ensures:
+        - returns the machine-readable comment, or None when no gated write happened
     """
     if not detail: return None
     named = sorted( { m for _, ms in detail for m in ms } )
@@ -1782,11 +1577,10 @@ def correlation_stamp( correlated, detail ):
 
 def print_correlation_disclosure( correlated, detail, evidence ):
     """
-    Ensures: prints the correlation result to stderr — the ACCEPT path's one disclosure
+    Print the correlation result to stderr, on the accept path.
 
-    This is not a warning that gates anything. It says what the gate can and cannot tell,
-    at the moment a seat is looking at it, so an uncorrelated retro is visible rather than
-    silently equivalent to a correlated one.
+    It gates nothing. It says what the gate can and cannot tell, so an uncorrelated retro
+    is visible and not silently equal to a correlated one.
     """
     if not detail: return
     if correlated:
@@ -1809,13 +1603,11 @@ POST_GAME_VERB_GERUND = { "write": "writing", "amend": "amending" }
 
 def print_post_game_refusal( evidence, near_misses, verb ):
     """
-    Ensures: prints the exit-6 refusal for `write`/`amend` to stderr — one message, one place.
+    Print the exit-6 refusal for write and amend to stderr.
 
-    The NEAR-MISS block is the part that earns its keep. A seat that just wrote a stub, or
-    whose retro is one checkout away from looking stale, can SEE a post-game file sitting on
-    disk; if the refusal does not name that file and say why it did not count, the refusal
-    reads as a broken gate and the honest next move looks like reaching for --no-post-game.
-    Telling it exactly what fell short turns a wall into an instruction.
+    It names any near-miss file and why it did not count. Without that, a seat holding a
+    stub or a stale-looking retro reads the refusal as a broken gate and reaches for
+    --no-post-game.
     """
     print(  "REFUSED: this engagement owes a POST-GAME and none exists.", file=sys.stderr )
     print( f"         {len( evidence )} other seat(s) wrote records here in the last "
@@ -1840,10 +1632,12 @@ def print_post_game_refusal( evidence, near_misses, verb ):
 
 def pointer_text( record_rel, mirror_abs, record_body ):
     """
-    Ensures: returns the POINTER file's contents — a pointer header naming the current
-             record (+ its mirror), followed by a verbatim copy of the record body, so
-             a naive reader gets the right content with ZERO extra action and a
-             following reader gets the record's real path.
+    Return the pointer file's contents.
+
+    Ensures:
+        - a header names the current record and its mirror, followed by a verbatim copy of
+          the record body
+        - a plain reader gets the right content and a following reader gets the real path
     """
     # mirror_abs is None for the ephemeral tmp slot — it writes no mirror by design (see
     # is_ephemeral_slot). Say "none (ephemeral slot)" rather than the literal "None".
@@ -1863,22 +1657,24 @@ def pointer_text( record_rel, mirror_abs, record_body ):
 
 def cmd_write( args ):
     """
-    Write a memento: RECORD (immutable) + MIRROR (out-of-repo) + POINTER (regenerable).
+    Write a memento: record, mirror outside the repo and regenerable pointer.
 
     Requires:
         - cwd (or --repo) is inside a git working tree
-        - --persona is supplied; --session-id is optional and omitted, so the bridge
-          resolves the session's own id (memento-management.md §3.1)
+        - --persona is given; --session-id may be omitted, so the bridge resolves the
+          session's own id (memento-management.md §3.1)
         - content arrives on stdin or via --content-file
+
     Ensures:
-        - all THREE files exist on success, and record bytes == mirror bytes
-        - the record path was NOT overwritten (exit 3 if it already existed)
-        - the record path is gitignored (exit 4 if it cannot be made so)
-        - a crewed engagement (slot=root, other seats' records inside the window) does
-          NOT land a memento unless a post-game exists or --no-post-game gives a reason
-          (exit 6) — and that reason is written INTO the record, mirror and pointer
+        - on success all three files exist and the record bytes equal the mirror bytes
+        - an existing record is never overwritten (exit 3)
+        - the record path is gitignored (exit 4 if it cannot be)
+        - a crewed engagement (slot root, other seats' records in the window) lands no
+          memento without a post-game or a --no-post-game reason (exit 6), and the reason
+          is written into the record, mirror and pointer
+
     Raises:
-        - SystemExit(non-zero) on any failed leg — a record NEVER lands unmirrored
+        - SystemExit (non-zero) on any failed leg, so a record never lands unmirrored
     """
     repo_root = find_repo_root( args.repo or Path.cwd() )
     seat_root = find_seat_root( args.repo or Path.cwd() )   # the SEAT's own tree; the root slot lives here, never the main checkout (row 6c64d2f5)
@@ -2055,9 +1851,9 @@ def cmd_write( args ):
 
 def newest_record( repo_root, slot, persona_slug, seat_root=None ):
     """
-    Ensures: returns the newest RECORD path for (slot, persona), or None if there is none.
-             Used only to REGENERATE a lost pointer — never on the normal read path,
-             where the pointer already carries the answer.
+    Return the newest record path for (slot, persona), or None.
+
+    Used only to regenerate a lost pointer, never on the normal read path.
     """
     if slot == "io":
         # DERIVED, not hand-copied (row 2f430ee8). This line used to restate
@@ -2087,14 +1883,13 @@ def newest_record( repo_root, slot, persona_slug, seat_root=None ):
 
 def resolve_record( repo_root, slot, persona_slug, quiet=False, seat_root=None ):
     """
-    Resolve the CURRENT record for (slot, persona) by FOLLOWING the pointer.
+    Resolve the current record for (slot, persona) by following the pointer.
 
     Ensures:
         - returns the absolute Path of the record the pointer names, when it exists
-        - falls back to newest-by-mtime ONLY when the pointer is missing or names a
-          vanished record, and says so loudly (that fallback is the RULE this design
-          removed — it must never run silently)
-        - returns None when there is no record at all
+        - falls back to newest by mtime only when the pointer is missing or names a
+          vanished record, and says so loudly; that fallback must never run silently
+        - returns None when there is no record
     """
     base    = slot_base_dir( repo_root, slot, seat_root )
     ptr_abs = base / pointer_rel_path( slot, persona_slug )
@@ -2117,14 +1912,15 @@ def resolve_record( repo_root, slot, persona_slug, quiet=False, seat_root=None )
 
 def sync_record( repo_root, rec_abs, seat_root=None ):
     """
-    Re-mirror a record and refresh the pointer that names it. The two things that MUST
-    happen after a record's bytes change, and that no human should have to remember.
+    Re-mirror a record and refresh the pointer that names it.
 
     Requires:
         - rec_abs is an existing record inside repo_root
+
     Ensures:
-        - the out-of-repo mirror is byte-identical to the record
+        - the mirror is byte-identical to the record
         - the pointer carries the record's current content
+
     Raises:
         - SystemExit(5) if the mirror does not match the record afterwards
     """
@@ -2172,25 +1968,22 @@ def sync_record( repo_root, rec_abs, seat_root=None ):
 
 def cmd_amend( args ):
     """
-    APPEND a stamped amendment to the current record — and re-sync the mirror and pointer
-    in the SAME call, or fail loud.
+    Append a stamped amendment to the current record and re-sync it, or fail loudly.
 
-    This exists because the doc used to say "need to amend a record? use `Edit`" — which
-    handed the author a raw tool and asked them to REMEMBER to re-sync afterwards. That is
-    a rule. It drifted the mirror the very first time its own author followed it.
-
-    APPEND-ONLY, deliberately: a record is immutable, so an amendment ADDS testimony under
-    a stamped header rather than rewriting history. A correction that erases what it
-    corrects is not a correction — it is the destruction this whole design exists to stop.
+    It is append-only: a correction that erased what it corrects would destroy the
+    testimony. The mirror and pointer are re-synced in the same call. Editing
+    with a plain tool drifted the mirror the first time its author tried it.
 
     Requires:
-        - a record already exists for (slot, persona)
+        - a record exists for (slot, persona)
         - amendment text arrives on stdin or via --content-file
+
     Ensures:
-        - record, mirror and pointer all carry the amendment when this returns 0
+        - on exit 0 the record, mirror and pointer all carry the amendment
         - sha256(record) == sha256(mirror)
+
     Raises:
-        - SystemExit(non-zero) if there is no record to amend, or any leg fails
+        - SystemExit (non-zero) if there is no record to amend, or any leg fails
     """
     repo_root = find_repo_root( args.repo or Path.cwd() )
     seat_root = find_seat_root( args.repo or Path.cwd() )   # the SEAT's own tree; the root slot lives here, never the main checkout (row 6c64d2f5)
@@ -2401,20 +2194,18 @@ def cmd_amend( args ):
 
 def current_pointer_record( repo_root, slot, persona_slug, seat_root=None ):
     """
-    What record does the POINTER for (slot, persona) name RIGHT NOW?
+    Return the record the pointer for (slot, persona) names right now.
 
-    Distinct from `resolve_record`, which falls back to newest-by-mtime when the pointer is
-    missing or dangling. This one answers only the literal question — what is written in the
-    pointer — because a caller deciding whether it is about to REGRESS the pointer must not
-    have the answer quietly repaired underneath it.
+    Unlike resolve_record it never falls back to newest by mtime. A caller checking
+    whether it would move the pointer backward must not have the answer repaired.
 
     Requires:
         - slot is "io" or "root"; persona_slug is a slugified persona
+
     Ensures:
-        - returns the absolute Path the pointer's `current:` line names
-        - returns None when there is no pointer, or it carries no `current:` line
-        - the returned path MAY NOT EXIST — a dangling pointer is a real state, and callers
-          check for themselves rather than being handed a silent substitution
+        - returns the absolute Path on the pointer's `current:` line
+        - returns None when there is no pointer or no `current:` line
+        - the path may not exist; a dangling pointer is a real state for the caller to check
     """
     base    = slot_base_dir( repo_root, slot, seat_root )
     ptr_abs = base / pointer_rel_path( slot, persona_slug )
@@ -2428,52 +2219,29 @@ def current_pointer_record( repo_root, slot, persona_slug, seat_root=None ):
 
 def assert_pointer_names_newest( repo_root, slot, persona_slug, deliberate_older=False, seat_root=None ):
     """
-    THE INVARIANT, asserted at the seam every write crosses: after any verb touches a persona's
-    surfaces, that persona's POINTER names that persona's NEWEST record.
+    Check that a persona's pointer names that persona's newest record.
 
-    WHY AN INVARIANT AND NOT A THIRD GUARD (Rio and Rachel, converging independently 2026-07-21).
-    Three separate routes were found in one afternoon that all end at the same place — `resolve`
-    naming an older record while newer state sits unreachable on disk, i.e. a seat detached from
-    its own latest memento:
-
-        F-1              the pointer path IS a record path -> the record is destroyed
-        adopt backward   the pointer is moved to an OLDER record, exit 0
-        persona fork     `--persona "arnold reviewer"` forks `arnold.md` -> `arnold-reviewer.md`
-
-    Three guards can each be individually correct and still leave a FOURTH route open. One
-    invariant asserted where all of them cross cannot — and it makes the next route fail loudly
-    instead of being found by a fourth person on a fourth afternoon.
-
-    THIS DOES NOT REPLACE THE F-1 CONSTRUCTOR GUARD, and reading it that way would be a real
-    mistake: F-1 DESTROYS BYTES. This check would observe the consequence after the record is
-    already gone. Destruction is guarded at the constructor; this is the net underneath.
-
-    WHAT IT DOES NOT COVER — said out loud so no reader assumes it covers the family. THE PERSONA
-    FORK PASSES THIS CHECK. `--persona "arnold reviewer"` is a DIFFERENT persona slug with its own
-    pointer, and that pointer correctly names its own newest record — the invariant holds for both
-    personas while `arnold`'s state is split across two. Measured, and it is why the fork is filed
-    separately (persona-overload / `--label`, Rio's checklist section 5.2) rather than treated as
-    fixed here:
-
-        write --persona "arnold"          --session-id 11111111  -> pointer arnold.md
-        write --persona "arnold reviewer" --session-id 22222222  -> pointer arnold-reviewer.md
-        resolve --persona "arnold"                               -> arnold-11111111.md  (STALE)
-
-    The fork and the two routes above share a CAUSE, not a SIGNATURE: `is_record_path` returns
-    False for `arnold-reviewer.md` — a forked pointer is a perfectly ordinary pointer name — so
-    the F-1 guard is structurally blind to it and so is this.
+    Called after any verb touches a persona's files. It catches, loudly, every route to a
+    seat reading an older memento than its latest. It does not replace the guard in
+    pointer_rel_path: that stops a destroying write, and this would only see it afterwards.
 
     Requires:
         - slot is "io" or "root"; persona_slug is a slugified persona
-        - called AFTER the record, mirror and pointer have all been written
+        - the record, mirror and pointer have all been written
+
     Ensures:
-        - returns silently when the pointer names the newest record for this persona
-        - returns silently when deliberate_older is set (the caller passed --allow-older and
-          the divergence is a recorded choice, not a defect)
+        - returns silently when the pointer names the newest record
+        - returns silently when deliberate_older is set (the caller passed --allow-older)
         - returns silently when there is no pointer and no record to compare
+
     Raises:
-        - SystemExit(11) naming both records when the invariant does not hold
+        - SystemExit(11) naming both records when the check fails
     """
+    # It does not cover the persona fork. `--persona "arnold reviewer"` is another slug with its
+    # own pointer, which rightly names its own newest record, so both personas pass while
+    # arnold's state is split and `resolve --persona arnold` is stale. Both the fork and the two
+    # routes this does catch (a pointer path that is a record path; adopt moving a pointer back)
+    # were found on one afternoon. is_record_path is False for a forked pointer name.
     if deliberate_older: return
 
     newest = newest_record( repo_root, slot, persona_slug, seat_root=seat_root )
@@ -2497,66 +2265,37 @@ def assert_pointer_names_newest( repo_root, slot, persona_slug, deliberate_older
 
 def cmd_adopt( args ):
     """
-    ADOPT an ORPHAN record — mirror it and re-point at it, in ONE call. Copy-only.
+    Adopt an orphan record: mirror it and point at it. Copy only.
 
-    AN ORPHAN IS WHAT A RAW `Write` LEAVES BEHIND. The record is on disk and the two surfaces
-    that make it findable are not: no out-of-repo MIRROR (so `git clean -xdf` takes it and
-    nothing else has a copy) and no POINTER (so `resolve` and every naive reader still name the
-    PREVIOUS record). It is gitignored, so `git status` says nothing either. It looks written.
-
-    WHAT THIS VERB REPLACES, and why the replacement is the whole point (F4, re-cut by Mr. Radio
-    2026-07-21 on María's objection). The documented repair recipe was `cp` -> rebuild -> `rm` ->
-    `write`, and the first draft of this fix made that recipe into a `repair` verb: back up,
-    verify, REPLACE. The destructive leg never needed to exist. An orphan does not need its bytes
-    changed — it needs its MIRROR and its POINTER, which `sync_record()` already writes in one
-    call and already verifies by sha256. So the fix is to EXPOSE what is already there, not to
-    mint a new destructive path. The objection that ended `repair`: a "replace" leg would have
-    made the overwrite of an immutable record SPELLABLE, inside the one script whose entire
-    thesis is that it is not — and invisible to the Layer-3 guard, because this script runs
-    through Bash and issues no Write/Edit tool call.
-
-    TARGETING: `--session-id` names the record's OWN session (it is in the filename), and adopt
-    resolves the path FROM identity rather than by following the pointer. That is deliberate and
-    it is why there is no foreign-record hazard here: `amend` had one precisely BECAUSE it
-    resolved via the pointer and could append to whoever wrote last (store eda57c05, fixed
-    2026-07-18). A verb that derives its target from the identity you assert cannot land on a
-    record that identity does not name. The check below enforces that the derived path is a
-    record and exists — it never widens to "whatever the pointer says".
+    The path comes from (slot, persona, --session-id), never from the pointer, so adopt
+    cannot land on a record that identity does not name.
 
     Requires:
-        - a record already exists at the path (slot, persona, session-id) derives
+        - a record exists at the path (slot, persona, session id) derives
+
     Ensures:
-        - the record's BYTES ARE NOT TOUCHED — this verb only ever copies and re-points
-        - the out-of-repo mirror is byte-identical to the record when this returns 0
-        - the pointer for (slot, persona) names and carries this record
-        - re-running is a no-op — adopting an already-adopted record is safe and idempotent
-        - the pointer only ever moves FORWARD (to a record at least as new as the one it
-          already names) unless --allow-older is passed
+        - the record's bytes are not touched
+        - on return 0 the mirror is byte-identical and the pointer names and carries it
+        - re-running is a no-op
+        - the pointer only moves to a record at least as new, unless --allow-older
+
     Raises:
         - SystemExit(1) if no record exists at the derived path
         - SystemExit(5) if the mirror does not match the record afterwards
         - SystemExit(9) if the pointer path would collide with a record path
-        - SystemExit(10) if this would regress the pointer to an older record
-
-    A VERB PROVEN SAFE IN THE DIRECTION ITS AUTHOR IMAGINED (Finding 3, Rachel 2026-07-21).
-    `test_adopt_repairs_a_stale_pointer` proved the pointer moves FORWARD — a stale pointer
-    naming an older record gets corrected to the newer one. Nothing tested the REVERSE, and the
-    reverse was exit 0, silent, on both streams: adopting an older record re-pointed to it and
-    left the newer record on disk and unreachable. That is the same "on disk and invisible to
-    the mechanism that reads mementos" failure this verb exists to REPAIR, reached through the
-    safe verb. The gap was not in the care taken; it was in the SHAPE of the test — one call,
-    one direction exercised.
-
-    It matters because `adopt` is about to be the BULK path: a 33-file orphan sweep runs it in
-    a loop over records whose relative age nothing checks, for personas whose live seats may
-    have written since — so a re-spun seat would inherit an older memento, silently.
-
-    ORDERING IS BY MTIME, and that is honest here specifically: io-slot records are gitignored
-    (REQUIRED_IGNORES), so git never manages them and never restamps their mtime. This is the
-    same reasoning `authored_at` uses to prefer mtime for untracked files — for something git
-    has never seen, mtime is the only clock there is, and it has not been rewritten by a
-    checkout precisely BECAUSE git does not manage it.
+        - SystemExit(10) if this would move the pointer back to an older record
     """
+    # Record: store row eda57c05.
+    # An orphan is what a raw Write leaves behind: a record with no mirror, so `git clean -xdf`
+    # takes the only copy, and no pointer, so readers still name the previous record. It is
+    # gitignored, so `git status` shows nothing either.
+    # There is no "repair" verb that replaces bytes, on purpose: an orphan needs a mirror and a
+    # pointer, which sync_record already writes and checks by sha256. A replace leg would make
+    # overwriting an immutable record possible, unseen by any PreToolUse hook.
+    # The backward check exists because only the forward direction was first tested, and adopting
+    # an older record silently hid the newer one at exit 0. A bulk sweep runs adopt in a loop over
+    # records of unchecked age, so a re-spun seat would inherit an older memento.
+    # Ordering is by mtime: io records are gitignored, so git never restamps them.
     repo_root = find_repo_root( args.repo or Path.cwd() )
     seat_root = find_seat_root( args.repo or Path.cwd() )   # the SEAT's own tree; the root slot lives here, never the main checkout (row 6c64d2f5)
     persona   = slugify( args.persona )
@@ -2640,12 +2379,13 @@ def cmd_adopt( args ):
 
 def cmd_resolve( args ):
     """
-    Print the path of the CURRENT record for (slot, persona) — by FOLLOWING the pointer.
+    Print the path of the current record for (slot, persona), following the pointer.
 
     Ensures:
         - prints the absolute record path on success
+
     Raises:
-        - SystemExit(1) if no record can be found at all
+        - SystemExit(1) if no record can be found
     """
     repo_root = find_repo_root( args.repo or Path.cwd() )
     seat_root = find_seat_root( args.repo or Path.cwd() )   # the SEAT's own tree; the root slot lives here, never the main checkout (row 6c64d2f5)
@@ -2660,11 +2400,11 @@ def cmd_resolve( args ):
 
 def cmd_regenerate_pointer( args ):
     """
-    Rebuild a POINTER from the records on disk.
+    Rebuild a pointer from the records on disk.
 
     Ensures:
-        - the pointer is rewritten to point at (and carry a copy of) the newest record
-        - destroying a pointer is therefore always free — this recomputes it
+        - the pointer names and copies the newest record, so destroying a pointer is free
+
     Raises:
         - SystemExit(1) if there is no record to point at
     """
@@ -2686,8 +2426,10 @@ def cmd_regenerate_pointer( args ):
 
 def iter_repo_mementos( repo_root ):
     """
-    Ensures: yields every memento-ish file in the repo as a repo-relative Path —
-             everything under io/mementos/ plus every repo-root .claude-memento*.md.
+    Yield every memento file in the repo as a repo-relative Path.
+
+    Ensures:
+        - covers everything under io/mementos/ and every root .claude-memento*.md
     """
     mem_dir = repo_root / "io" / "mementos"
     if mem_dir.is_dir():
@@ -2699,17 +2441,17 @@ def iter_repo_mementos( repo_root ):
 
 def is_bare_slot( repo_root, rel_path ):
     """
-    Ensures: returns True iff rel_path is an OVERWRITABLE bare slot holding LEGACY RECORD
-             content — i.e. a stable, derivable-from-persona path, with no session id and
-             no date in its name, that is NOT already a pointer.
+    Say whether a path is an overwritable bare slot holding legacy record content.
 
-             The pointer check comes FIRST and is decided by the file's OWN first line, not
-             by its path: a pointer is a derived copy of a record that is already mirrored,
-             so twinning one mints a junk "record" that is really a copy of a copy. (It did
-             exactly that on 2026-07-13 before this guard existed — caught by using the
-             tool, not by reading it.) Already-unique names (dated, or session-id-suffixed)
-             are records already; twinning them would be noise.
+    A bare slot has a stable path derivable from the persona. It has no session id or date
+    in its name, and is not already a pointer.
+
+    Ensures:
+        - returns True only for such a path
     """
+    # The pointer check comes first and reads the file's first line, not its path. Twinning a
+    # pointer makes a junk record that is a copy of a copy, which happened once. Dated or
+    # session-suffixed names are already records.
     if is_pointer_file( repo_root / rel_path ): return False
 
     stem = rel_path.stem
@@ -2722,23 +2464,21 @@ def is_bare_slot( repo_root, rel_path ):
 
 def preserve_bare_slot( repo_root, ptr_rel ):
     """
-    Twin a bare-slot LEGACY RECORD sitting at a pointer path, before anything clobbers it.
+    Copy a legacy record sitting at a pointer path, before anything overwrites it.
 
     Requires:
         - repo_root is a git working tree root
         - ptr_rel is the repo-relative pointer path about to be written
 
     Ensures:
-        - no-op (returns None) when the path is empty, or already holds a real pointer
-        - otherwise COPIES the content to an immutable record name and mirrors it, then
-          returns that record's repo-relative path — nothing is moved and nothing is deleted
-        - the twin name is derived, never invented: <stem>-legacy-<YYYYMMDD-HHMMSS><suffix>,
-          which cannot collide with a session-id record name
-        - idempotent in effect: a second call finds a pointer, not a bare slot, and no-ops
+        - returns None when the path is empty or already holds a real pointer
+        - otherwise copies the content to <stem>-legacy-<YYYYMMDD-HHMMSS><suffix>, mirrors
+          it and returns that path; nothing is moved or deleted
+        - the name cannot collide with a session-id record name
+        - a second call finds a pointer and does nothing
 
     Raises:
-        - SystemExit when the twin lands but its mirror does not — a record must NEVER be
-          left unmirrored, which is the whole failure this function exists to end
+        - SystemExit when the copy lands but its mirror does not
     """
     ptr_abs = repo_root / ptr_rel
     if not ptr_abs.exists():                       return None
@@ -2766,20 +2506,16 @@ def preserve_bare_slot( repo_root, ptr_rel ):
 
 def bare_slot_twin_for( repo_root, rel_path ):
     """
-    Find the surviving twin of a bare slot's CONTENT, if one exists.
+    Return the surviving copy of a bare slot's content, if one exists.
 
     Ensures:
-        - returns the repo-relative path of a `-legacy-<stamp>` sibling whose bytes are
-          IDENTICAL to rel_path's AND which is itself mirrored, else None
-        - compares CONTENT, never names: a twin whose stem matches but whose bytes have since
-          diverged is not this slot's twin, and saying otherwise would retire a live risk
+        - returns a `-legacy-<stamp>` sibling with identical bytes that is itself mirrored,
+          else None
+        - compares content, not names: a diverged twin is not this slot's twin
         - never raises
-
-    WHY CONTENT AND THE MIRROR, BOTH. The claim this function licenses is "clobbering this slot
-    loses nothing", and that claim needs the copy to survive two different accidents: the
-    pointer write (answered by the in-repo twin) and `git clean -xdf` (answered by the mirror).
-    A name match alone answers neither.
     """
+    # The claim "overwriting this slot loses nothing" needs both: the in-repo copy survives the
+    # pointer write and the mirror survives `git clean -xdf`.
     try:
         src_sha = sha256_of( repo_root / rel_path )
         for cand in sorted( ( repo_root / rel_path ).parent.glob( f"{rel_path.stem}-legacy-*{rel_path.suffix}" ) ):
@@ -2795,21 +2531,18 @@ def bare_slot_twin_for( repo_root, rel_path ):
 
 def cmd_migrate( args ):
     """
-    Migrate a repo's existing mementos. NON-DESTRUCTIVE, IDEMPOTENT — it only ever COPIES.
+    Copy a repo's existing mementos into safety. It only copies and can be re-run.
 
-    Two independent jobs:
-      (1) TWIN   — every overwritable bare slot gets an immutable `-legacy-<mtime>` twin,
-                   so the bare slot may be clobbered forever after without loss.
-      (2) MIRROR — EVERY memento (bare, dated, session-id'd, root-slot) is copied
-                   out-of-repo. This is the only half that survives `git clean -xdf`,
-                   which takes the whole directory in one routine keystroke.
+    It twins every overwritable bare slot as `-legacy-<mtime>`, and it mirrors every
+    memento outside the repo, which alone survives `git clean -xdf`.
 
     Requires:
         - --repo (or cwd) is inside a git working tree
+
     Ensures:
-        - no file is moved, renamed, or removed — a copy cannot lose what a rename can
-        - re-running is a no-op (existing twins/mirrors with matching bytes are skipped)
-        - without --apply, nothing is written (dry run)
+        - no file is moved, renamed or removed
+        - re-running skips twins and mirrors whose bytes already match
+        - without --apply nothing is written
     """
     repo_root = find_repo_root( args.repo or Path.cwd() )
     mode      = "APPLY" if args.apply else "DRY-RUN (nothing written; pass --apply)"
@@ -2819,8 +2552,10 @@ def cmd_migrate( args ):
 
     def mirror_one( rel ):
         """
-        Ensures: copies repo_root/rel out-of-repo unless a byte-identical mirror is
-                 already there; returns True iff a new mirror was (or would be) written.
+        Mirror one file outside the repo unless an identical mirror exists.
+
+        Ensures:
+            - returns True only if a new mirror was, or would be, written
         """
         nonlocal skipped_mirror
         src     = repo_root / rel
@@ -2874,9 +2609,10 @@ def cmd_migrate( args ):
 
 def is_pointer_file( path ):
     """
-    Ensures: returns True iff the file identifies ITSELF as a pointer on its first line.
-             Identity comes from the file's own header, not from a guess about its path —
-             a pointer says what it is, so nothing has to infer it.
+    Say whether a file identifies itself as a pointer on its first line.
+
+    Ensures:
+        - identity comes from the file's own header, never from its path
     """
     try:
         with Path( path ).open() as fh:
@@ -2927,18 +2663,22 @@ VERIFY_STALE_SECONDS = 72 * 3600              # ruled by Mr. Radio 🦉 2026-07-
 
 def verify_receipt_path( repo_root ):
     """
-    Ensures: returns the out-of-repo path where `verify` records that it ran for this repo —
-             beside the mirror it audits, never in the tree (a receipt in the tree would be
-             gitignored, would not survive a clone, and would tempt someone to commit it).
+    Return where `verify` records that it ran for this repo.
+
+    Ensures:
+        - the path is outside the repo, beside the mirror it audits: a receipt in the tree
+          would be gitignored, would not survive a clone and would tempt a commit
     """
     return MIRROR_HOME / repo_root.name / VERIFY_RECEIPT_NAME
 
 
 def stamp_verify_receipt( repo_root ):
     """
-    Ensures: records that `verify` ran, best-effort. A receipt that cannot be written must
-             never fail the audit — the audit's answer is the product and the receipt is
-             bookkeeping — so the error is swallowed deliberately rather than by accident.
+    Record that `verify` ran, best-effort.
+
+    Ensures:
+        - a receipt that cannot be written never fails the audit; the error is swallowed
+          since the audit's answer is the product
     """
     path = verify_receipt_path( repo_root )
     try:
@@ -2950,36 +2690,24 @@ def stamp_verify_receipt( repo_root ):
 
 def verify_staleness( repo_root, now=None ):
     """
-    Answer "how long since `verify` last ran against this repo?"
+    Say how long since `verify` last ran against this repo.
 
-    THIS IS THE ANTI-FLIP MECHANISM AND IT IS THE POINT OF ROW 1dd41cde.
-
-    `verify` gets called by a SessionStart hook. That hook lives in `~/.claude/settings.json` —
-    user-scope, outside every repo, invisible to every test suite, one edit from gone. If the
-    caller disappears the checker goes quiet, and the quiet reads as health: precisely the
-    failure that cost eight days of silent mirror staleness in row a18bfec9.
-
-    A second caller cannot fix that — answering "what if the caller vanishes" with another
-    caller is the original defect with extra steps. So the assertion moves OUT of configuration
-    and INTO code that is already tested and already run: `write` is the verb every seat
-    executes at every re-spin, and it reports the checker's silence.
-
-    ⇒ deleting the hook buys a banner within ONE re-spin instead of silence for eight days,
-      and deleting the banner reddens a test.
-
-    ⚠️ ITS LIMIT, STATED RATHER THAN BURIED: a determined edit removes both. This is not
-      tamper-proofing and does not claim to be. It converts SILENT decay into LOUD decay.
+    `verify` is called by a SessionStart hook in ~/.claude/settings.json, outside every
+    repo and test suite. If that caller disappears the checker goes quiet and the quiet
+    reads as health, so `write`, which every seat runs, reports the silence.
 
     Requires:
         - repo_root is a resolved repo root
+
     Ensures:
-        - returns (is_stale, human_age); human_age is None when there is no usable receipt
-        - returns (True, None) when the receipt is MISSING — never-verified is the worst case,
-          not an exempt one
-        - returns (False, None) on an unreadable or garbled receipt, and on clock skew: those
-          are bugs in the receipt, and crying wolf over them would train the reader to skip
-          the banner that matters
+        - returns (is_stale, human_age); human_age is None without a usable receipt
+        - returns (True, None) when the receipt is missing: never verified is the worst case
+        - returns (False, None) on an unreadable or garbled receipt or clock skew, which are
+          receipt bugs that should not train a reader to skip the banner
     """
+    # A second caller cannot fix a vanished caller. Deleting the hook now buys a banner within
+    # one re-spin, and deleting the banner reddens a test. It is not tamper-proofing: a
+    # determined edit removes both. The silence once cost eight days of stale mirrors.
     path = verify_receipt_path( repo_root )
     if not path.exists(): return ( True, None )
 
@@ -2998,10 +2726,12 @@ def verify_staleness( repo_root, now=None ):
 
 def print_verify_staleness_banner( repo_root ):
     """
-    Ensures: prints the staleness banner to stderr when `verify` has not run recently, and
-             prints NOTHING when it has. Reports; never refuses. A memento write must always
-             be allowed to proceed — refusing one to complain about an audit would trade a
-             record for a nag, which is the wrong trade in the direction that loses data.
+    Print a banner to stderr when `verify` has not run recently.
+
+    Ensures:
+        - prints nothing when it has run recently
+        - reports and never refuses: a memento write must always proceed, or a record is
+          lost to a nag
     """
     stale, human = verify_staleness( repo_root )
     if not stale: return
@@ -3023,25 +2753,18 @@ def print_verify_staleness_banner( repo_root ):
 
 def linked_worktrees( repo_root ):
     """
-    Enumerate this repo's linked worktrees — the ones `git` knows about, wherever they live.
+    List this repo's linked worktrees, wherever they live.
 
-    ⚠️ WHY THIS IS NOT A DIRECTORY WALK, AND THE CORRECTION IS CLAYTON'S (2026-07-21). The
-    first design for the misdirected sweep was `**/io/mementos/*.md` from the repo root. That
-    is a TREE WALK ANSWERING A REPO QUESTION — the same category error as resolving canonicality
-    with `--show-toplevel`, one layer up. It would find worktrees that happen to sit under the
-    repo directory and MISS every one that does not. Measured on lupin the same day: 6
-    worktrees, and 2 of them live under `/tmp` — both already `prunable`, so a memento written
-    there is destroyed twice over having reported success both times.
-
-    ⇒ the search space is what `git` says it is, not what the filesystem layout suggests.
+    It asks git, not the filesystem: a walk from the repo root misses worktrees outside
+    it, and two of six on lupin lived under /tmp.
 
     Requires:
         - repo_root is a resolved repo root
+
     Ensures:
-        - yields absolute Paths of LINKED worktrees only (the main tree is excluded — it is the
-          canonical slot, not a misdirection target)
-        - yields nothing when git is unavailable, times out, or reports nothing; the caller
-          states the boundary of its own null rather than presenting an empty result as proof
+        - yields absolute Paths of linked worktrees only; the main tree is the canonical slot
+        - yields nothing when git is unavailable, times out or reports nothing; the caller
+          states the boundary of that empty result
     """
     try:
         result = subprocess.run( [ "git", "-C", str( repo_root ), "worktree", "list", "--porcelain" ],
@@ -3058,37 +2781,24 @@ def linked_worktrees( repo_root ):
 
 def out_of_scope_slots( repo_root ):
     """
-    Enumerate the record populations `iter_repo_mementos` does NOT cover, so verify can NAME
-    them instead of silently omitting them.
+    List the records iter_repo_mementos does not cover, so verify can name them.
 
-    🔴 WHY THIS EXISTS, AND WHY IT IS NOT A WIDENING OF `iter_repo_mementos` (María 🌸's ruling,
-    2026-09-04, on Tiberius 👑's finding). That function is REPO-scoped and the name says so;
-    broadening it would misrepresent what it is. But a reader of `verify` cannot tell
-    "repo-scoped by design" from "the checker did not look", because BOTH print as an absence.
-
-    TWO populations sit outside the repo scan, for two different reasons:
-
-      root-slot records in LINKED WORKTREES — since `cd1c67d` a seat's root memento lives in
-          its OWN tree, which is exactly where a repo-scoped walk cannot see it. Reported as
-          an ORPHAN MIRROR before this: the mirror is repo-keyed and the record is not in the
-          repo, so the correctly-placed memento of every live worktree seat read as damage.
-      the `tmp` base — ephemeral by construction, outside the repo, no mirror and no gitignore.
-          It was never in scope and never will be; what was missing is SAYING so.
-
-    ⚠️ THIS IS READ-ONLY AND IT DOES NOT CREATE FINDINGS. Naming an out-of-scope population is
-    a scope statement, not a judgement about it — the same discipline `find_misdirected_mementos`
-    already applies when it returns `searched` alongside an empty hit list.
+    Two populations sit outside the repo scan. One is root-slot records in linked worktrees,
+    which live in the seat's own tree. The other is the `tmp` base, which is ephemeral with no
+    mirror and no gitignore.
 
     Requires:
         - repo_root is a resolved repo root
+
     Ensures:
-        - returns ( worktree_records, tmp_records, searched ) where the first two are lists of
-          absolute Paths and `searched` describes the space covered
-        - `searched` is returned even when both lists are empty, because a null that does not
-          name its boundary reads as "nothing is wrong" when it may only mean "I did not look"
-        - never raises: an unreadable worktree or a missing tmp base contributes nothing and
-          is named in `searched` rather than swallowed
+        - returns ( worktree_records, tmp_records, searched ): two lists of absolute Paths
+          and a description of the space covered
+        - `searched` is returned even when both lists are empty, so a null names its boundary
+        - read only, and creates no findings
+        - never raises: an unreadable worktree or a missing tmp base is named in `searched`
     """
+    # Do not widen iter_repo_mementos to cover these; its name says it is repo-scoped. Before
+    # this, a correctly placed worktree record read as an orphan mirror.
     worktree_records = []
     trees            = list( linked_worktrees( repo_root ) )
     for wt in trees:
@@ -3112,45 +2822,34 @@ def out_of_scope_slots( repo_root ):
 
 def find_misdirected_mementos( repo_root ):
     """
-    Find memento records that landed somewhere a reader will never look.
+    Find memento records that landed where no reader will look.
 
-    TWO SEARCH SPACES, BECAUSE THERE ARE TWO WAYS TO MISS THE CANONICAL SLOT and neither
-    covers the other:
-
-      (a) IN-REPO DECOY DIRECTORIES — `<repo>/src/cosa/rest/io/mementos/` and friends. A
-          RELATIVE write from a subdirectory creates its own parents and succeeds at a real
-          sibling directory (store row af0c5700). Only a tree walk finds these.
-      (b) LINKED WORKTREES — a seat working in a worktree whose `io/mementos/` is NOT the
-          canonical slot. Only `git worktree list` finds these, and it finds them wherever
-          they live. See linked_worktrees().
+    A tree walk finds decoy `io/mementos/` folders made by a relative write from a
+    subdirectory. Only `git worktree list` finds a linked worktree's slot (linked_worktrees).
 
     Requires:
         - repo_root is a resolved repo root
+
     Ensures:
-        - returns (hits, searched) where hits is a list of absolute Paths and `searched` is a
-          human description of the SPACE that was covered
-        - the canonical slot itself is never a hit
-        - `searched` is returned even when hits is empty, because a null that does not name its
-          search space reads as "nothing is wrong" when it may only mean "I did not look there"
+        - returns (hits, searched): absolute Paths and a description of the space covered
+        - the canonical slot is never a hit
+        - `searched` is returned even when hits is empty, so a null names its boundary
     """
+    # Record: store row af0c5700.
     canonical = ( repo_root / "io" / "mementos" ).resolve()
     hits      = []
 
     def is_misdirected( p ):
         """
-        Ensures: True iff `p` is off the canonical slot AND belongs to THIS repo.
+        Say whether `p` is off the canonical slot and belongs to this repo.
 
-        ⚠️ THE NESTED-REPO EXCLUSION IS NOT AN EDGE CASE — WITHOUT IT THIS SWEEP IS 100% FALSE
-        POSITIVES ON LUPIN. The first version flagged all five records in
-        `src/lupin-mobile/io/mementos/`. That directory sits under the lupin tree, so a path
-        comparison calls it misdirected — but `lupin-mobile` is a NESTED REPO with its own git
-        toplevel, so that IS its canonical slot and those records are exactly where they belong.
-        (Established earlier the same day while answering Clayton on af0c5700, and then very
-        nearly re-broken here by a predicate that only looked at path shape.)
-
-        ⇒ canonicality is a question for the file's OWN repo — the same lesson as
-          `--show-toplevel` vs `--git-common-dir`, arrived at from the opposite direction.
+        Ensures:
+            - a record in a nested repo is not misdirected: it has its own git toplevel
+              and that is its canonical slot
         """
+        # Record: store row af0c5700.
+        # Without the nested-repo exclusion the sweep was all false positives on lupin: the five
+        # records in src/lupin-mobile/io/mementos/. Ask the file's own repo, not the path shape.
         if p.parent.resolve() == canonical: return False
         try:
             top = subprocess.run( [ "git", "-C", str( p.parent ), "rev-parse", "--show-toplevel" ],
@@ -3178,13 +2877,12 @@ def find_misdirected_mementos( repo_root ):
 
 def iter_mirror_mementos( repo_root ):
     """
-    Ensures: yields every mirrored memento as a path RELATIVE TO THE MIRROR ROOT, i.e. in the
-             same coordinate space `iter_repo_mementos` yields — so the two sets are directly
-             comparable and an ORPHAN MIRROR (a mirror whose in-repo record is gone) is a set
-             difference rather than a guess.
+    Yield every mirrored memento as a path relative to the mirror root.
 
-             Yields nothing when the mirror root does not exist; "this repo has never been
-             mirrored" is a finding for the caller to name, not an exception to raise here.
+    Ensures:
+        - the paths compare directly with iter_repo_mementos', so an orphan mirror is a
+          set difference
+        - yields nothing when the mirror root does not exist; naming that is the caller's job
     """
     mir_root = MIRROR_HOME / repo_root.name
     if not mir_root.is_dir(): return
@@ -3203,11 +2901,12 @@ CORRELATION_RE = re.compile(
 
 def unrepr( raw ):
     """
+    Decode the string a `reason=` field holds as repr().
+
     Ensures:
-        - returns the string a `reason=` field's `repr()` encoded, when it decodes
-        - returns the RAW text unchanged when it does not — a reason that cannot be
-          decoded is still reported, because dropping it would make the escape silent
-          again in exactly the case where the record is malformed
+        - returns the decoded string
+        - returns the raw text unchanged when it does not decode, so a malformed record's
+          escape is still reported
     """
     try:
         import ast
@@ -3219,17 +2918,16 @@ def unrepr( raw ):
 
 def escapes_in( text ):
     """
-    Every recorded ESCAPE in one memento's text.
+    Return every recorded escape in one memento's text.
 
     Requires:
         - text is a memento record's full contents
+
     Ensures:
-        - returns ( waivers, correlations ) where waivers is a list of
-          { by, session_id, at, reason } and correlations a list of
-          { correlated: bool, retros: int, seats: str }
-        - finds EVERY occurrence, not the first: `amend` appends its waiver into each
-          amendment block, so a record that waived four times holds four stamps and a
-          reader that stopped at one would under-report by design
+        - returns ( waivers, correlations ): waivers are { by, session_id, at, reason },
+          correlations are { correlated: bool, retros: int, seats: str }
+        - finds every occurrence: amend appends a waiver per amendment, so one record can
+          hold several
         - a malformed stamp contributes nothing and raises nothing
     """
     waivers = [ { "by"         : m.group( "by" ),
@@ -3246,57 +2944,31 @@ def escapes_in( text ):
 
 def cmd_waivers( args ):
     """
-    READ the escapes. This verb exists because nothing did.
+    Print the recorded post-game escapes, so they get read.
 
-    WHY THIS EXISTS (store row `2df66816`, consolidated into `547f6565`). The R-1 post-game
-    gate has always had an escape — `--no-post-game "<reason>"` — and the escape has always
-    been RECORDED: a machine comment plus a visible `**POST-GAME WAIVED**` paragraph, in the
-    record, the mirror and the pointer. That was the design's answer to "an escape you can
-    take silently is not a gate."
 
-    It was half an answer. **A WAIVER WAS WRITTEN AND NEVER READ.** Nothing enumerated waiver
-    reasons, so the escape was auditable in principle and unaudited in fact — and both live
-    instances were taken by the gate's own authors, who were also the only people who would
-    have known where to look. A record nobody queries is a record in the same epistemic
-    position as a warning printed to stderr: it exists, and it informs no one.
-
-    ⇒ Written into the SAME module as the gate, deliberately. An audit verb in a separate
-    script is one more thing to remember, and this file's stated premise is that a rule adds
-    a step while a mechanism removes a decision.
-
-    IT READS BOTH ESCAPES, NOT JUST THE WAIVER. The H3 correlation stamp
-    (`POST_GAME_CORRELATION_STAMP`) was justified on the grounds that it "has a reader by
-    construction" — that after N engagements, promoting correlation to a refusal becomes a
-    query instead of a guess. **That claim was owed a query and did not have one.** This is
-    it. An `correlated=false` stamp is the second escape: the retro cleared the content floor
-    while naming none of the seats that armed the gate.
-
-    IT SCANS THE MIRROR TOO, and that is not thoroughness for its own sake. `io/mementos/` is
-    gitignored, so it does not survive a clone, and a clobbered in-repo record leaves its only
-    surviving copy in `~/.claude/mementos/`. An auditor that read only the repo would report
-    zero waivers for exactly the records whose loss made the audit matter.
-
-    ⚠️ A SCAN OF NOTHING MUST NOT LOOK LIKE A CLEAN SCAN — `cmd_verify`'s third gap, and the
-    reason this reports SCANNED COUNTS on every run and exits 4 on an empty scan set. "No
-    waivers among 41 records" and "no waivers because I read no records" are opposite facts,
-    and a lone `0 waivers` cannot tell them apart. A wrong `--repo`, a fresh clone, or a
-    renamed directory all produce the second one wearing the first one's face.
-
-    IT IS NOT A GATE AND HAS NO OPINION. A waiver is a legitimate, authorized act; finding one
-    is not a failure and does not change the exit code. This verb makes the escapes COUNTABLE.
-    Judging them is a human's job, and giving this command a red would convert a recorded
-    decision into a standing accusation.
+    It is not a gate. A waiver is an authorized act, and finding one leaves the exit code
+    unchanged. Judging them is a person's job.
 
     Requires:
         - --repo (or cwd) is inside a git working tree
+
     Ensures:
-        - prints every WAIVER (by / session / at / reason) and every UNCORRELATED post-game,
-          grouped per record, in-repo first then mirror-only records
-        - prints the scanned counts on EVERY run, findings or not
-        - writes nothing, moves nothing, deletes nothing: this verb is READ-ONLY
-        - exit 0 whenever at least one memento file was scanned — including with findings
-        - exit 4 when the scan set was EMPTY (nothing to be clean about)
+        - prints each `--no-post-game` waiver (by, session, at, reason) and each post-game
+          stamped `correlated=false`, which named no seat that armed the gate,
+          grouped per record, in-repo records first, then mirror-only ones
+        - prints the scanned counts on every run
+        - read only: writes, moves and deletes nothing
+        - exit 0 when at least one memento file was scanned, findings included
+        - exit 4 when nothing was scanned, since "no waivers" would then mean nothing
     """
+    # Record: store row 2df66816.
+    # It scans the mirror too: a clobbered record's only copy may be there.
+    # Both waivers then on record were taken by the gate's own authors, the only people who
+    # would have known where to look. The counts are printed because a wrong --repo, a fresh
+    # clone or a renamed folder would otherwise print a clean-looking zero. The correlation
+    # stamp was justified as having a reader, and this is that reader. The verb lives beside the
+    # gate because an audit script elsewhere is one more thing to remember.
     repo_root = find_repo_root( args.repo or Path.cwd() )
     mir_root  = MIRROR_HOME / repo_root.name
 
@@ -3382,56 +3054,31 @@ def cmd_waivers( args ):
 
 def cmd_verify( args ):
     """
-    Audit a repo's memento surface and make every divergence LOUD.
+    Audit a repo's mementos and report every divergence.
 
-    WHY THIS GREW (store row a18bfec9, Tiffany 💍 2026-07-21). A memento hand-written to the
-    BARE derivable slot `io/mementos/<persona>.md` lands a RECORD at a POINTER path: no
-    pointer header, and — the part that cost eight days — NO MIRROR UPDATE. Measured on
-    2026-07-21: the lupin mirror still held a *different, older* bare-slot record from
-    2026-07-13. Two in-repo overwrites went unmirrored and NOTHING REPORTED IT.
-
-    The earlier `verify` was not absent and it was not broken — run by hand it DID flag those
-    slots. It had three gaps, and they are what this rewrite closes:
-
-      1. IT COULD NOT NAME THE CAUSE. A bare-slot record read out as a bare `DRIFTED`,
-         indistinguishable from any other stale mirror, so the line carried no remedy and the
-         reader had to re-derive the mechanism from the filename.
-      2. IT COULD ONLY LOOK ONE WAY. It walked the repo and asked "is this mirrored?" — never
-         the mirror, asking "does this still exist in the repo?" An ORPHAN MIRROR is the
-         signature of a record that was clobbered or deleted in-repo, i.e. exactly the damage
-         the mirror exists to survive, and it was invisible.
-      3. A SCAN OF NOTHING LOOKED LIKE A CLEAN SCAN. `0/0 records mirrored` exited 0, the same
-         green as `217/217`. A wrong --repo, a fresh clone (the directory is GITIGNORED, so it
-         does not survive one), or a renamed directory all reported success. That is the
-         guard-certifying-itself shape and it is now exit 4.
-
-    WHAT IT DELIBERATELY DOES NOT DO — RANK THE TWO COPIES. When repo and mirror disagree, this
-    prints both digests and REFUSES to say which is newer, because neither available timestamp
-    means what a reader assumes:
-        · the `Written:` header is stamped by `stamp_header` AT WRITE TIME, so a record
-          promoted today from yesterday's content carries today's date over yesterday's words
-          (measured: `tiffany-7341227d.md`). It dates the WRITE, never the AUTHORSHIP.
-        · mtime dates the last COPY — `shutil.copy2` propagates it, a rescue rewrites it.
-    A checker that picked a winner from either would resolve divergences confidently and
-    sometimes backwards. Naming the disagreement is the honest ceiling; the human reads both.
-
-    Pointers are excluded from the mirror requirement and that is still not an oversight: a
-    pointer is a derived copy of a record that IS mirrored, regenerable from the directory at
-    any time, so demanding a mirror for one would raise a failure that isn't one.
+    It ranks neither copy when repo and mirror disagree: the header dates the write, not
+    the authorship, and mtime dates the last copy. It prints both digests for a person.
+    Pointers need no mirror, being regenerable copies of mirrored records.
 
     Requires:
         - --repo (or cwd) is inside a git working tree
+
     Ensures:
-        - prints one classified line per FINDING: BARE-SLOT / UNMIRRORED / DRIFTED
-        - prints ORPHAN MIRRORS as a NOTICE with a count on every run — visible always, fatal
-          never, because the mirror is an archive and an orphan's only "remedy" is deleting it
-        - prints the CLEAN cases too — the scanned counts always, and every clean record under
-          --show-ok — so "all consistent" can never be mistaken for "scanned nothing"
-        - writes nothing, moves nothing, deletes nothing: this verb is READ-ONLY
-        - exit 0 iff at least one memento file was scanned and no finding was raised
+        - prints one classified line per finding: BARE-SLOT, UNMIRRORED or drifted
+        - prints orphan mirrors as a notice with a count on every run, never fatal, since
+          the mirror is an archive and the only remedy would be deletion
+        - prints the scanned counts always, and every clean record under --show-ok
+        - read only: writes, moves and deletes nothing
+        - exit 0 only when at least one memento file was scanned and nothing was found
         - exit 1 when any finding was raised
-        - exit 4 when the repo's scan set was EMPTY (nothing to be clean about)
+        - exit 4 when the repo's scan set was empty
     """
+    # Record: store row a18bfec9.
+    # A hand-written bare slot `io/mementos/<persona>.md` is a record at a pointer path with no
+    # mirror update, which went unnoticed for eight days. The earlier verify had three gaps: it
+    # could not name that cause (it read as an ordinary stale mirror); it never asked of the
+    # mirror whether the repo record still exists, which is the sign of a clobbered record; and
+    # a scan of nothing (`0/0`) exited 0. A gitignored io folder does not survive a clone.
     repo_root = find_repo_root( args.repo or Path.cwd() )
     mir_root  = MIRROR_HOME / repo_root.name
 
@@ -3642,14 +3289,13 @@ def cmd_verify( args ):
 # ---------------------------------------------------------------- cli
 
 def build_parser():
-    """
-    Ensures: returns the argparse parser for every subcommand.
-    """
+    """Return the argparse parser for every subcommand."""
     p   = argparse.ArgumentParser( prog="memento_io.py", description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter )
     sub = p.add_subparsers( dest="cmd", required=True )
 
     def common( sp ):
+        """Add the arguments every subcommand shares."""
         sp.add_argument( "--repo", type=Path, default=None, help="repo path (default: cwd)" )
         # NO DEFAULT, BY RULING (Rick 2026-07-21, /plan-decide D4). The gate arms only on
         # `root` — BY DESIGN, since a worker owes a retro DEPOSIT, not the engagement's
@@ -3748,6 +3394,7 @@ def build_parser():
 
 
 def main():
+    """Run the chosen subcommand and turn its refusals into exit codes."""
     args = build_parser().parse_args()
     try:
         return args.func( args )
