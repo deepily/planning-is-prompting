@@ -1,96 +1,46 @@
 #!/usr/bin/env python3
 """
-orphaned_head_sweep.py — REPORT work that no LIVE SEAT is behind, in two categories.
+Report work that no live seat is behind, in two categories.
 
-Ruled by María 2026-09-05 21:42 EDT, and scoped by her again at 21:45: **it REPORTS, it never
-RESCUES.** Origin: row d2dd3ee3 (closed, receipts `f004ec9e` + `a38532c`), which established that
-`committed -> merged -> respawned -> cache-busted` is a delivery CHAIN and that a closed row with
-a commit receipt does not mean anyone has the fix.
+It reports and never rescues.
 
-=== WHY THIS EXISTS BESIDE `undelivered_column.py` AND NOT INSIDE IT ===
+`committed -> merged -> respawned -> cache-busted` is a delivery chain: a closed row with a
+commit receipt does not mean anyone has the fix. `undelivered_column.py` reports on live
+seats, keyed by `tmux_session`. A reaped seat leaves no such line, so its commits leave
+every surface a manager reads. This reports what the dead left behind.
 
-The column resolves a seat's worktree BY CONSTRUCTION from the `tmux_session` the context tick
-already holds. That is the right key — a persona OUTLIVES its seats, and name-keying was measured
-misattributing two of six live seats the same day.
+Category (i), unreachable: a detached worktree HEAD contained by no branch. The worktree
+is the only anchor: `git worktree remove` or `prune` takes it away, and gc then takes the
+commits. Allowed to be loud; it is normally zero.
 
-🔴 AND THAT SAME CHOICE IS EXACTLY WHY THE COLUMN IS BLIND HERE. No live seat means no
-`tmux_session`, which means no line to hang a column on. Reap a seat, remove its worktree, and its
-commits leave every surface a manager reads. **The column reports on the living; this reports on
-what the dead left behind.** They key on different things and must stay two files.
+Category (ii), abandoned: ahead of the target with no live seat behind it. Safe, but
+nobody owns it, so it wants a human decision, never an alarm. It is large, so it is a list
+read at session-end, ordered so the top is worth reading.
 
-=== THE PREDICATE, AND WHY IT IS NOT "NOT AN ANCESTOR OF THE TARGET" ===
+A rescue moves an item from (i) to (ii): the loss hazard becomes a delivery hazard. Say so
+when reporting; a clean (i) does not mean delivered.
 
-Measured on lupin, 2026-09-05 ~21:47 EDT, 200 worktrees / 96 detached entries / 57 distinct
-detached HEAD shas:
+"Contained by no branch" is tested, not "not an ancestor of the target": the latter
+reports deliberate checkouts (baselines, probes, review trees) that lose nothing.
 
-    predicate A   HEAD contained by NO branch          0 live   (7 before María's 21:23 rescue)
-    predicate B   HEAD not an ancestor of the target  13
+The count is `rev-list <sha> --not --branches --remotes`, which matches an empty
+`git branch --all --contains <sha>` and also gives the size. A commit anchored only by a
+tag or note would be reported.
 
-**B over-reports by construction and A does not.** B's 13 are a superset of A's 7; the six it adds
-are `*-baseline`, `*-probe`, `*-mergeprobe`, `*-moveprobe`, `*-review-*` and a scratchpad tree —
-deliberate checkouts at existing commits, doing exactly what they were made to do. One of them
-carries **+1625** commits and is an abandoned baseline, not stranded work.
-
-⇒ A fires on IMMINENT LOSS. B fires on UNDELIVERED WORK. Both are real questions and only A has no
-  false-positive cost, which is the same standard that turned the alert into a column.
-
-⚠️ SO THE TWO ARE NOT REDUNDANT, AND RESCUING SILENCES A WITHOUT MOVING B. Once a `rescued/*`
-branch exists the sha is contained forever, so A goes quiet — while the work is still undelivered
-and now sits in the collision population instead. **A rescue converts a loss hazard into a
-delivery hazard.** Say that when reporting; do not let a green A read as "delivered".
-
-=== WHAT "ORPHANED" MEANS PRECISELY — THE ANCHOR IS THE WORKTREE, AND IT IS MORTAL ===
-
-git will not collect a commit reachable from a worktree's HEAD, so nothing here is at risk TODAY.
-That protection is the worktree itself. `git worktree remove` (or `prune` on a deleted directory)
-takes the anchor away, and then the only thing that ever reached those commits is gone.
-
-⇒ This reports work whose SOLE anchor is a worktree HEAD. Not "about to be lost" — "one ordinary
-  cleanup command from being lost, with nothing warning whoever types it".
-
-=== THE COUNT IS `rev-list <sha> --not --branches --remotes` ===
-
-Boolean-equivalent to `git branch --all --contains <sha>` being empty — verified both directions
-on this repo — and it additionally gives the MAGNITUDE, which is what makes a report actionable: a
-1-commit orphan and a 40-commit one want different urgency.
-
-⚠️ It counts against branches and remotes only, so a commit anchored ONLY by a tag or a note would
-be reported. No such case exists on this repo today; that is a census, not a property, and the
-narrower claim is the honest one.
-
-=== WIDENED 2026-09-05 21:58 — MARÍA KILLED HER OWN HANDOFF AND RULED ONE TOOL, TWO CATEGORIES ===
-
-The first cut of this file handed rescued work to `undelivered_column.py` and said so in its own
-report. **That was wrong, and it was measured wrong before it could ship**: the column is
-SEAT-KEYED, and 0 of the 7 rescued seats had a live tmux session — so it has no quiet line for
-them, it has NO LINE. A handoff whose receiving instrument cannot see the case being handed to it
-does not move the item; it drops it.
-
-⇒ María's ruling, 21:54: widen THIS tool rather than add a third. The two instruments then
-  PARTITION the space instead of leaving a hole at the join — **a commit is either behind a live
-  seat (the column) or it is not (this file), and nothing falls between.**
-
-    CATEGORY (i)   UNREACHABLE — no branch contains it
-                   🔴 about to be LOST. gc takes it the moment the worktree goes. Allowed to be
-                   loud; it was SEVEN tonight and is normally zero.
-
-    CATEGORY (ii)  ABANDONED — ahead of the target, and NO LIVE SEAT is behind it
-                   Safe, but nobody owns it. Wants a human decision, never an alarm.
-
-**A rescue moves an item from (i) to (ii).** That is a real de-escalation — and it happens INSIDE
-this file, which is exactly the part the handoff design got wrong.
-
-⚠️ (ii) IS LARGE BY CONSTRUCTION AND MUST NEVER BE AN ALERT. Twenty-three of thirty-one branches
-fired on the earlier >=6h threshold: that is the wall of corpses that killed the alert version of
-the column. It is a LIST a human reads once at session-end, and it is ordered so the top of it is
-worth reading even when the bottom is not.
-
-🔴 AND (ii) REFUSES TO ANSWER WITHOUT A LIVE-SEAT ROSTER — the whole category is defined by the
-absence of a live seat, so an empty or missing roster would mark EVERY branch abandoned and print
-the largest, most alarming, most confident wall this tool could produce. An empty roster is not
-evidence that no seat is live; it is evidence that we did not look. A report is printed BY a live
-seat, so at least one always exists. It returns None, and the renderer says so.
+(ii) refuses to answer without a live-seat roster. An empty or missing roster would mark
+every branch abandoned, and means we did not look: the seat printing this is always live.
 """
+# Ruled by María 2026-09-05 21:42 EDT and scoped again at 21:45: it reports, it never rescues. Origin:
+# row d2dd3ee3 (receipts f004ec9e and a38532c). The column derives a seat's worktree from tmux_session
+# because name-keying misattributed two of six live seats that day.
+# Measured on lupin 2026-09-05 about 21:47 EDT: 200 worktrees, 96 detached, 57 distinct detached shas.
+# "Contained by no branch" gave 0 live (7 before María's 21:23 rescue); "not an ancestor of the target"
+# gave 13, a superset, the extra six being *-baseline, *-probe, *-mergeprobe, *-moveprobe, *-review-*
+# and a scratchpad tree, one carrying +1625 commits. Only the first has no false-positive cost.
+# Widened 21:58: the first cut handed rescued work to the column, which was wrong. The column is
+# seat-keyed and 0 of the 7 rescued seats had a live tmux session, so a handoff would have dropped them.
+# María, 21:54: widen this tool, do not add a third, so the two partition the space.
+# 23 of 31 branches fired on the earlier >=6h threshold, which is what killed the alert form of the column.
 
 import datetime as dt
 import os
@@ -101,19 +51,21 @@ UNKNOWN = "?"      # we could not look. NEVER rendered as "nothing to report".
 
 
 def _git( repo, *args, timeout=20 ):
+    """Run git in repo and return the completed process."""
     return subprocess.run( [ "git", "-C", repo, *args ],
                            capture_output=True, text=True, timeout=timeout )
 
 
 def parse_worktree_list( porcelain_text ):
     """
-    Requires:  porcelain_text is stdout of `git worktree list --porcelain`
+    Return ( path, head_sha ) for the detached worktrees, in listed order.
+
+    Requires:
+        - porcelain_text is stdout of `git worktree list --porcelain`
+
     Ensures:
-        - returns a list of ( path, head_sha ) for DETACHED entries only, in listed order
-        - a branch-attached worktree is skipped: its commits are anchored by a branch, which is
-          the whole thing this sweep is looking for the absence of
-        - returns [] when nothing parses, so a caller can distinguish "no detached worktrees"
-          from a crash by the exception it did not get
+        - skips a branch-attached worktree, whose commits a branch already anchors
+        - returns [] when nothing parses, so "no detached worktrees" differs from a crash
     """
     out  = []
     path = None
@@ -130,12 +82,12 @@ def parse_worktree_list( porcelain_text ):
 
 def unanchored_commit_count( repo_root, sha ):
     """
-    How many commits reachable from `sha` are reachable from NO branch and NO remote.
+    How many commits reachable from `sha` are reachable from no branch and no remote.
 
     Requires:  repo_root is a git repo; sha is a full or abbreviated commit id
     Ensures:
         - returns a non-negative int: 0 means some branch already contains it
-        - returns None when git could not answer — a FAILURE TO LOOK, which the caller must
+        - returns None when git could not answer — a failure to look, which the caller must
           render differently from 0. An empty result and an unasked question print the same
           otherwise, and this repo has paid for that confusion more than once
     """
@@ -150,15 +102,18 @@ def unanchored_commit_count( repo_root, sha ):
 
 def sweep( repo_root ):
     """
-    Requires:  repo_root is a path to a git repo (main checkout or any worktree of it)
+    Find detached worktree heads that no branch contains.
+
+    Requires:
+        - repo_root is a git repo path, main checkout or any worktree of it
+
     Ensures:
-        - returns ( findings, scanned ) where `scanned` is the number of DETACHED worktrees
-          examined and `findings` is a list of dicts, worst first, each:
-              { "path", "sha", "lost", "subject" }   lost is an int, or None for UNKNOWN
-        - a detached HEAD that some branch contains is NOT a finding
-        - `scanned` is returned even when findings is empty, so a caller can tell an EMPTY
-          POPULATION from a CLEAN one. A zero without its denominator is not a measurement
-        - raises nothing; a repo it cannot read yields ( [], 0 )
+        - returns ( findings, scanned ), scanned being the detached worktrees examined
+        - findings are worst first: { "path", "sha", "lost", "subject" }, lost an int or None
+        - a detached HEAD that some branch contains is not a finding
+        - `scanned` is returned even with no findings: a zero without its denominator is
+          not a measurement
+        - raises nothing; an unreadable repo yields ( [], 0 )
     """
     try:
         listing = _git( repo_root, "worktree", "list", "--porcelain" )
@@ -184,9 +139,11 @@ def sweep( repo_root ):
 
 def live_tmux_sessions():
     """
+    Return the live tmux session names.
+
     Ensures:
-        - returns a list of live tmux session names, or None when tmux could not be asked
-        - None and [] are DIFFERENT: None is "we did not look", [] is "tmux answered, nothing runs"
+        - returns None when tmux could not be asked: "we did not look"
+        - returns [] when tmux answered and nothing runs
     """
     try:
         res = subprocess.run( [ "tmux", "list-sessions", "-F", "#{session_name}" ],
@@ -199,18 +156,18 @@ def live_tmux_sessions():
 
 def live_seat_worktrees( repo_root, live_sessions ):
     """
-    The worktree paths a LIVE seat occupies, derived by `undelivered_column.worktree_path_for`'s
-    OWN construction — `<repo parent>/<repo name>-wt-<tmux_session>`.
+    Return the worktree paths live seats occupy.
 
-    Requires:  live_sessions is a list of tmux session names, or None
+    Requires:
+        - live_sessions is a list of tmux session names, or None
+
     Ensures:
         - returns a set of absolute paths, or None when live_sessions is None
-        - reuses the column's key rather than inventing a second one. Two instruments deciding
-          "which seat is this" by two different routes coincide until the day they do not, and
-          the day they do not is the day a live seat's work is reported as abandoned
-
-    ⚠️ It takes the roster; it never guesses one. A persona OUTLIVES its seats, so a name match is
-       not a seat match — the constraint that made the column right and is inherited here.
+        - paths are `<repo parent>/<repo name>-wt-<tmux_session>`, as
+          `undelivered_column.worktree_path_for` builds them: two routes to "which seat is
+          this" would one day disagree and report a live seat's work as abandoned
+        - it takes the roster and never guesses one: a persona outlives its seats, so a
+          name match is not a seat match
     """
     if live_sessions is None: return None
     repo_root = os.path.abspath( repo_root.rstrip( "/" ) )
@@ -220,7 +177,7 @@ def live_seat_worktrees( repo_root, live_sessions ):
 
 
 def _checked_out_refs( repo_root, paths ):
-    """Ensures: the set of branch refs checked out in any of `paths`; [] paths gives an empty set."""
+    """Return the branch refs checked out in any of `paths`; an empty set for no paths."""
     out = set()
     try:
         listing = _git( repo_root, "worktree", "list", "--porcelain" )
@@ -238,21 +195,21 @@ def _checked_out_refs( repo_root, paths ):
 
 def abandoned_branches( repo_root, target_branch, live_sessions ):
     """
-    CATEGORY (ii): branches ahead of the target with NO LIVE SEAT behind them.
+    category (ii): branches ahead of the target with no live seat behind them.
 
     Requires:  repo_root is a git repo; target_branch names a ref in it
     Ensures:
         - returns a list of { "ref", "ahead", "last_ts", "tip", "live" } sorted by last_ts,
-          OLDEST FIRST — the top of a long list is then the part most worth reading
-        - ONE ROW PER REF, NEVER PER TIP. Two refs at one tip ARE two branches and a human may
-          want to delete both, so deduping here would HIDE a stale ref. The redundancy is made
-          VISIBLE by the report instead (see render_report), which is the same choice the rescue
+          oldest first — the top of a long list is then the part most worth reading
+        - one row per ref, never per tip. Two refs at one tip are two branches and a human may
+          want to delete both, so deduping here would hide a stale ref. The redundancy is made
+          visible by the report instead (see render_report), which is the same choice the rescue
           path makes: report the problem, leave the decision.
         - the target itself is never a finding, and neither is a branch a live seat has checked out
-        - 🔴 returns None when `live_sessions` is None OR EMPTY. The category is DEFINED by the
+        - returns None when `live_sessions` is None or empty. The category is defined by the
           absence of a live seat, so a missing roster would mark every branch abandoned and print
           the most alarming wall this tool can produce, confidently and wrongly. A report is
-          printed BY a live seat, so at least one always exists: an empty roster means we failed
+          printed by a live seat, so at least one always exists: an empty roster means we failed
           to look, not that nothing is running
         - no silent age filter. A falling number reads as progress, and an earlier instrument on
           this exact question dropped 129 branches in eighteen minutes with nothing delivered
@@ -287,12 +244,13 @@ def abandoned_branches( repo_root, target_branch, live_sessions ):
 
 def rescue_command( finding ):
     """
-    Ensures: returns the ONE command a human runs to anchor this finding — never run here.
+    Return the one command a human runs to anchor this finding; it is never run here.
 
-    María 2026-09-05 21:45: "auto-rescue hides the behaviour it is measuring. Report makes the
-    problem visible and the fix one command." Creating a branch is nearly free and non-destructive
-    — which is the argument for a human typing it, not for a script deciding to.
+    A script that rescued on its own would hide the behaviour it measures. Creating a
+    branch is nearly free and harmless, which argues for a human typing it.
     """
+# María, 2026-09-05 21:45: "auto-rescue hides the behaviour it is measuring. Report makes the problem
+# visible and the fix one command."
     leaf = os.path.basename( finding[ "path" ].rstrip( "/" ) )
     for prefix in ( "lupin-wt-", "planning-is-prompting-wt-", "wt-" ):
         if leaf.startswith( prefix ):
@@ -303,19 +261,17 @@ def rescue_command( finding ):
 
 def render_report( findings, scanned, repo_root, abandoned=None, target_branch=None ):
     """
+    Return the report as a string; prints nothing.
+
     Ensures:
-        - CATEGORY (i) prints first and is allowed to be loud — it is the one that gets LOST
-        - CATEGORY (ii) prints as a LIST, oldest first, explicitly marked as wanting a decision
-          rather than an action. It is large by construction and must never read as an alarm
-        - 🔴 IT NAMES ITS REFS **AND** ITS DISTINCT TIPS WHEN THEY DIFFER, and marks the sharers
-          with ≡. A sweep that prints the same work twice under two names trains its reader to
-          stop reading it, and an ignored report is a report that is not installed. The rows are
-          NOT deduped: two refs at one tip are two branches, and hiding one hides the stale one
-        - a CLEAN category names its DENOMINATOR — an empty population and a healthy one print
-          identically otherwise, and a zero nobody stated the denominator of is a rumour
-        - `abandoned is None` renders as REFUSED-TO-LOOK, never as "none". The category is defined
-          by the absence of a live seat, so a missing roster would print every branch
-        - returns a string; prints nothing
+        - category (i) prints first and may be loud, since it is what gets lost
+        - category (ii) is a list, oldest first, marked as wanting a decision, never an alarm
+        - names refs and distinct tips when they differ and marks sharers with ≡, without
+          deduplicating: two refs at one tip are two branches, and hiding one hides the
+          stale one
+        - a clean category names its denominator
+        - `abandoned is None` renders as refused-to-look, never "none": without a roster
+          every branch would print
     """
     lines = [ f"orphaned-head sweep · {repo_root}", "" ]
 
@@ -367,19 +323,16 @@ def render_report( findings, scanned, repo_root, abandoned=None, target_branch=N
 
 def main( argv=None ):
     """
+    Print the report and return an exit code.
+
     Ensures:
-        - prints the report, and returns one of THREE exit codes so that two failure modes
-          wanting opposite remedies never share one:
-              0  both categories computed, nothing found
-              1  something found — NEVER A FAILURE AND IT MUST NOT BLOCK ANYTHING
-              2  a category could NOT be computed — part of this report is missing
-        - 🔴 `1` is the ordinary case. 67 abandoned branches existed the day this shipped, so a
-          caller that treats 1 as an error fails for every seat on its first run and gets
-          switched off — which is the not-installed failure this whole line of work is about.
-          Report and name. Never block.
-        - 🔴 `2` is the one that means something is wrong: the sweep could not see its
-          population. Surface it as loudly as a finding, never as a clean run.
+        - 0: both categories computed, nothing found
+        - 1: something found; never a failure and it must not block anything
+        - 2: a category could not be computed, so part of the report is missing; surface
+          it as loudly as a finding
     """
+# 1 is the ordinary case: 67 abandoned branches existed the day this shipped, so a caller treating 1 as an
+# error would fail for every seat and get switched off.
     import sys
     argv = sys.argv[ 1: ] if argv is None else argv
     repo_root = argv[ 0 ] if argv else os.getcwd()

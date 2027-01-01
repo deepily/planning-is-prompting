@@ -1,142 +1,65 @@
 #!/usr/bin/env python3
 """
-sweep_verdict_guard.py — the mechanical half of Rick's 2026-07-26 ruling on row `3984b196`.
-
-    A SWEEP WHOSE METHOD IS QUOTING THE ROW CANNOT DETECT THAT THE ROW IS WRONG.
-
-THE DEFECT THIS EXISTS FOR, stated as mechanism rather than as a lesson:
-
-    The task store models BLOCKERS — edges between rows — and fires `blocker_terminal` when a
-    blocking ROW closes. It models nothing at all for CLAIMS: the assertions a row makes about
-    an artifact. So a fix landing under row A has NOTHING that re-tests row B's claim, and row
-    B goes on asserting a fact that stopped being true, indefinitely, with no event anywhere.
-
-Five instances landed in one session on 2026-07-26 (`3984b196`); three were María's. Two of them
-cost more than time:
-
-  · `11461241` precondition 3 — a 9-day-stale measurement was put in front of Rick and he RULED
-    on it, choosing a hand-maintained root list with a named silent-omission failure mode, to fix
-    a reach problem that had been fixed nine days earlier. **A stale row extracted a user decision
-    on a false premise.**
-
-  · `ab721143` — swept at 00:18 with the verdict *"KEEP. Not done, not overtaken."* That verdict
-    was reached by QUOTING THE ROW'S LAST WORD and never opening the document, which had been
-    fixed eleven days before. **The audit inherited the defect it existed to catch.**
-
-Rick's ruling (option c, `ask_multiple_choice`, `answered=true`, `default_used=false`):
-
-    Build the re-measure step into the sweep ritual, WITH A MECHANICAL GATE — a KEEP verdict
-    that cites only the row's own words is REFUSED.
-
-THE CON THE ROW NAMED IS THE WHOLE BUILD. Option (c)'s stated cost, in the row's own words, was
-*"prose again — unless the ritual's own gate refuses a KEEP with no artifact citation."* A sweep
-instruction reading "re-measure before you verdict" is this defect wearing the cure's clothes:
-`76f26f9b` already established that such a rule is **prose whose runtime is the agent
-remembering**, and the agent who wrote that finding forgot it inside 24 hours. So the deliverable
-is this file, not a paragraph.
-
-WHAT THE GATE ACTUALLY TESTS — and why resolvability, not novelty
------------------------------------------------------------------
-A verdict PASSES iff it carries at least one **citation that resolves**: a commit that exists in
-the repo, or a path that exists on disk. Resolution is the discriminator.
-
-The obvious alternative — "the citation must not already appear in the row body" — was designed,
-then REFUTED before it was written:
-
-    A re-measure that CONFIRMS the row's claim cites the SAME commit the row cites. Under a
-    novelty rule that honest, correct, expensive verification is REFUSED, while a lazy verdict
-    naming any unrelated sha passes. The rule would invert its own intent, punishing exactly the
-    diligence it exists to produce.
-
-Recorded here rather than silently dropped, because the refutation is the more useful artifact:
-the intuitive predicate for "did you look outside the row" is *novelty*, and novelty is wrong.
-
-⚠️ THE RESIDUAL HOLE, NAMED RATHER THAN PAPERED OVER
------------------------------------------------------
-A sweeper can copy a sha out of the row body without opening anything, and this gate will pass
-it — the sha resolves. **This gate cannot prove someone looked; it can only prove that what they
-cited is real.** That narrows the hole from "any assertion" to "an assertion naming a real
-artifact," and it makes the omission LOUD, which was the ruling's stated goal. It does not close
-it.
-
-So `citations_all_lifted_from_row` is REPORTED on every result. It is deliberately NOT a refusal:
-making it one would re-import the novelty bug through the back door. It is the signal a reviewer
-reads when a verdict smells thin.
-
-WHICH WAY THIS INSTRUMENT LIES — and the scope that must travel with the sentence
-----------------------------------------------------------------------------------
-⚠️ **This section was WRONG in v1 (commit `011c32f`) and the correction is the larger half of
-the fix.** v1 said: *"Toward PASS. Every ambiguous arm … returns PASS."* That is a conclusion
-about THIS gate, stated as a universal — and it survived unexamined precisely because it read
-like a principle. It was refuted the same day by Mr Radio, who tested his own code to do it.
-
-The rule this gate actually inherits, with its scope attached in the same breath:
-
-    For THIS gate, the author reasoned once about THIS hazard and concluded: **unresolvable
-    citations most often mean a WRONG VENUE, and the work underneath can be entirely sound** —
-    so refusing is crying wolf, and this gate passes with the gap named. A different gate over
-    a different hazard will reason to the opposite answer and be right. The question is not
-    re-evaluated at runtime; it is INHERITED.
-
-The counter-example belongs beside it, because a rule without its refutation regenerates:
-`lupin/src/scripts/preflight-vm.sh:586` BLOCKS on an unreadable `LUPIN_ENV` — and that is
-CORRECT, because a deploy that cannot read its environment may hit the wrong database. There the
-ambiguity IS the hazard. **Same polarity, opposite correctness, both right.**
-
-⚠️ **"Does not-knowing make the action unsafe?" is a DESIGN-TIME question for the author, not a
-runtime predicate.** Answered once, by a human, about one named hazard. A gate cannot evaluate it
-while running; code that tries to assess its own safety gets it wrong — which is this file's
-original defect, one level up. (Mr Radio refuted his own replacement rule, unprompted, for
-exactly this reason, ten minutes after offering it.)
-
-So the two arms are NOT symmetric, and the asymmetry is the whole design:
-
-  · **ZERO citation-shaped tokens ⇒ REFUSE.** Venue-independent: there is nothing here that a
-    wrong `repo_root` could have mis-answered. The verdict's only evidence is the row's own
-    words, which is the defect this file exists for. The remedy is reachable in one step — cite
-    the commit you read — so this arm needs no escape hatch.
-  · **Tokens present but none resolve ⇒ PASS, loudly.** The gate genuinely cannot distinguish a
-    fabricated citation from a correct one read in the wrong venue, and the inherited answer
-    above resolves that tie toward PASS. Reported via `unresolved_citations`, never swallowed.
-
-A caller who genuinely wants the strict arm passes `strict_citation_resolution=True`. It is
-opt-in so the strict arm is never the only path — *a blocking arm with no override is the
-unreachable-remedy trap* (Mr Radio, and his own blocking arm is affordable only because
-`LUPIN_SKIP_PREFLIGHT=1` exists).
-
-THE MEASUREMENT THAT FORCED THIS — row `485c0b0f`, 2026-07-26T17:40Z
----------------------------------------------------------------------
-v1, given a verdict citing TWO real artifacts (`011c32f`, `workflow/push-to-completion.md`):
-
-    correct repo        refused=False   resolved=[both]
-    WRONG repo (lupin)  refused=TRUE    unresolved=[both]
-    /tmp                refused=TRUE    unresolved=[both]
-
-`os.path.isdir()` caught only a *nonexistent* directory. `/tmp` exists, cleared the guard, then
-resolved nothing — and v1 read "nothing resolved" as "the citations are fake." **A venue mismatch
-is the most ambiguous arm there is, and v1 made it REFUSE**, in the one direction its own
-docstring forbade. Found by running this gate against a defect shape a peer found in an unrelated
-repo (a negative control whose falsity was venue-dependent); the cross-repo transfer took two
-minutes and is the receipt.
+Refuse a sweep's keep verdict that cites nothing outside the row it judges.
 
 Requires:
-    - verdict_text is a str (the sweep ruling's prose, e.g. a `task_amend` note)
+    - verdict_text is a str (the sweep ruling, e.g. a `task_amend` note)
     - row_body is a str (the swept item's body at sweep time)
-    - repo_root is a path to an existing directory, or None to disable path/commit resolution
-    - strict_citation_resolution is a bool (opt-in: refuse when citations resolve to nothing)
+    - repo_root is an existing directory, or None to disable resolution
+    - strict_citation_resolution is a bool
 
 Ensures:
-    - returns a SweepVerdictResult, never raises on ordinary input
-    - result.refused is True when the verdict asserts a KEEP-class outcome AND carries zero
-      citation-shaped tokens — regardless of repo_root, which cannot affect that question
-    - a KEEP verdict whose citations are present but unresolvable PASSES, with them reported,
-      unless strict_citation_resolution=True
-    - a verdict asserting no KEEP-class outcome is never refused (this gate governs survivors)
-    - every refusal carries a human-readable reason naming what was missing
+    - returns a SweepVerdictResult and never raises on ordinary input
+    - refused is True when a keep verdict has no citation-shaped token, whatever repo_root
+    - a keep verdict with unresolvable citations passes, reported, unless strict
+    - a non-keep verdict is never refused
+    - every refusal carries a readable reason naming what was missing
 
 Raises:
     - TypeError if verdict_text or row_body is not a str
 """
+# A sweep whose method is quoting the row cannot detect that the row is wrong. The task store models
+# blockers between rows but nothing about claims: a fix under one row re-tests no claim in another. So a
+# sweep must re-measure, and this is its mechanical gate, since a written instruction to re-measure is
+# prose the agent must remember.
+#
+# A verdict passes if at least one citation resolves: a commit in the repo or a path on disk. Novelty is
+# not required: a re-measure that confirms a claim cites the commit the row cites, and a novelty rule
+# would refuse it while passing a lazy unrelated sha. `citations_all_lifted_from_row` is reported on
+# every result, never used to refuse. The hole: a sweeper can copy a sha without opening anything. The
+# gate proves a citation is real, not that someone looked.
+#
+# The two arms differ: zero citation-shaped tokens refuse, whatever the venue, and the remedy is to cite
+# what you read. Tokens that none resolve pass, loudly, in `unresolved_citations`, since a wrong repo
+# looks the same as a fabricated citation. `strict_citation_resolution=True` opts into refusing the
+# second, so it is never the only path.
+#
+# The mechanical half of Rick's 2026-07-26 ruling on row 3984b196 (option c, ask_multiple_choice,
+# answered=true, default_used=false): "Build the re-measure step into the sweep ritual, with a mechanical
+# gate: a keep verdict that cites only the row's own words is refused." The stated cost of that option was
+# "prose again unless the ritual's own gate refuses a KEEP with no artifact citation". 76f26f9b had
+# established such a rule is prose whose runtime is the agent remembering, and its author forgot it within
+# 24 hours.
+# The store fires blocker_terminal when a blocking row closes, and models nothing for claims.
+# Five instances landed on 2026-07-26, three María's. Two cost more than time: 11461241 precondition 3, a
+# nine-day-stale measurement put before Rick, who ruled on it (a hand-maintained root list with a silent
+# omission mode, to fix a reach problem fixed nine days earlier); and ab721143, swept 00:18 as "KEEP. Not
+# done, not overtaken" by quoting the row's last word without opening a document fixed eleven days before.
+#
+# Which way it lies. v1 (commit 011c32f) said "toward PASS, every ambiguous arm returns PASS", a conclusion
+# about this gate stated as a universal, refuted the same day by Mr Radio testing his own code. The rule
+# with its scope: for this gate, unresolvable citations most often mean a wrong venue with sound work under
+# it, so refusing is crying wolf. A different gate over a different hazard will rightly answer the other
+# way: lupin/src/scripts/preflight-vm.sh:586 blocks on an unreadable LUPIN_ENV, since a deploy that cannot
+# read its environment may hit the wrong database. "Does not knowing make the action unsafe?" is a
+# design-time question answered once by a human, not a runtime predicate; code that assesses its own safety
+# gets it wrong. Mr Radio refuted his own replacement rule for that reason. A blocking arm with no override
+# is the unreachable-remedy trap; his is affordable because LUPIN_SKIP_PREFLIGHT=1 exists.
+#
+# The measurement that forced this (row 485c0b0f, 2026-07-26T17:40Z): v1, given two real citations
+# (011c32f and workflow/push-to-completion.md), gave refused=False in the correct repo and refused=true in
+# lupin and in /tmp. os.path.isdir() caught only a nonexistent directory; /tmp exists, resolved nothing,
+# and v1 read that as fake citations.
 
 import os
 import re
@@ -188,8 +111,9 @@ _PATH_RE = re.compile( r"\b([\w./-]+\.(?:py|md|ya?ml|json|tsv|csv|sh|toml|ini|tx
 @dataclass
 class SweepVerdictResult:
     """
-    The gate's answer. `refused` is the verdict; everything else exists so a reader can argue
-    with it without re-running anything.
+    The gate's answer: `refused` is the verdict.
+
+    The other fields let a reader argue with it without re-running.
     """
 
     refused                        : bool
@@ -202,9 +126,9 @@ class SweepVerdictResult:
 
     def render( self ):
         """
-        Ensures:
-            - returns a multi-line str suitable for a terminal or a denial message
-            - names what was missing when refused, never only that something was
+        Return a multi-line string for a terminal or a denial message.
+
+        When refused, it names what was missing.
         """
         head = "REFUSED" if self.refused else "PASS"
         out  = [ f"[sweep-verdict-guard] {head}" ]
@@ -230,7 +154,7 @@ def _looks_like_keep_verdict( verdict_text ):
 
     Ensures:
         - returns True when the text asserts a KEEP-class (survivor) outcome
-        - returns False when the text asserts a terminal outcome, even if a KEEP word appears
+        - returns False when the text asserts a terminal outcome, even if a keep word appears
           incidentally — a verdict saying "closing with receipt, keeping the note" is terminal
     """
     lowered = verdict_text.lower()
@@ -269,22 +193,19 @@ NO_CITATION_REASON = (
 def check_sweep_verdict( verdict_text, row_body, repo_root=None,
                          strict_citation_resolution=False ):
     """
-    The gate. See module docstring for the contract, the refuted alternative design, and the
-    asymmetry between the two arms.
+    Judge one sweep verdict; see the module docstring for the design.
 
     Requires:
         - verdict_text is a str
         - row_body is a str
-        - repo_root is None, or a path to an existing directory
+        - repo_root is None, or an existing directory
         - strict_citation_resolution is a bool
 
     Ensures:
-        - returns a SweepVerdictResult
-        - refuses a KEEP-class verdict carrying zero citation-shaped tokens, independent of venue
-        - a KEEP verdict whose citations are present but unresolvable PASSES with them reported,
-          unless strict_citation_resolution=True
-        - never refuses a non-KEEP verdict
-        - never raises on ordinary input
+        - returns a SweepVerdictResult and never raises on ordinary input
+        - refuses a keep verdict with no citation-shaped token, whatever the venue
+        - a keep verdict with unresolvable citations passes, reported, unless strict
+        - never refuses a non-keep verdict
 
     Raises:
         - TypeError if verdict_text or row_body is not a str

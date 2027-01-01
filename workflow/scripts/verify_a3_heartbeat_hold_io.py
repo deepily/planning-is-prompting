@@ -1,56 +1,48 @@
 #!/usr/bin/env python3
 """
-verify_a3_heartbeat_hold_io.py — adversarial re-verification harness for the
-Lupin heartbeat-hold CLI verb (`heartbeat_hold_io.py`).
+Re-verify the Lupin heartbeat-hold CLI verb adversarially (`heartbeat_hold_io.py`).
 
-WHAT IT VERIFIES, AND AGAINST WHICH COMMITS — a citation belongs to a commit, so
-these are stated rather than implied. Re-derive them before trusting a verdict:
+Subject files in lupin:
+    src/lupin_cli/claude_code/hooks/lib/heartbeat_hold_io.py and heartbeat_hold.py.
 
-    subject      lupin  src/lupin_cli/claude_code/hooks/lib/heartbeat_hold_io.py
-                 lupin  src/lupin_cli/claude_code/hooks/lib/heartbeat_hold.py
-    built against  lupin `abe02c85`  (row 3ebc6c3d, feature A3) + the cargo delta
-                   that followed it; authored by Clayton 😎, reviewed by Rio ⚡
-    graduated from a session scratchpad at PIP `0f39b03`, 2026-07-21
-    findings it encodes  A-1 (unhonorable hold left on disk / destructive refresh)
-                 · S1-S4 (rollback states; S4 = mtime anchor resurrection)
-                 · A-4 (clear reported success for a hold it did not clear)
+The mutation anchors are `file:line` claims that decay with the source. `MUTATIONS` matches
+literal source lines.
 
-⚠️ THE MUTATION ANCHORS ARE `file:line` CLAIMS AND THEY DECAY WITH THE SOURCE.
-   `MUTATIONS` matches literal source lines. When the subject is edited the anchor
-   moves, and the harness reports `mutation <k> anchors are unique -> 0` rather
-   than silently running an inert mutation. **A 0-red verdict from an unapplied
-   mutation is indistinguishable from a dead detector**, which is the whole reason
-   the uniqueness and control checks exist. Re-derive, do not re-expect.
+When an anchor moves, the harness reports
+`mutation <k> anchors are unique -> 0`. An inert mutation would look like a dead detector,
+so it is not run. Re-derive the anchors; do not re-expect.
 
-RUN IT, DO NOT READ IT AND BELIEVE IT.
+Run it:
 
     LUPIN_ROOT=<copy-root> <lupin>/.venv/bin/python3 \
         verify_a3_heartbeat_hold_io.py --src <copy-root>/src
 
-⚠️ POINT `--src` AT A COMPLETE COPY, NEVER THE REPO, AND SET `LUPIN_ROOT` TO IT.
-   Two failure modes, both found by Clayton 😎 against this harness, both of which
-   produced a confident false verdict (MUT 0/6 — three dead detectors at once):
-     1. `--src <copy>` with LUPIN_ROOT unset → `src/tests/conftest.py` puts the
-        REAL repo on sys.path, so the suite imports the originals while this
-        script mutates the copy. Mutations inert, every arm "passes".
-     2. An INCOMPLETE copy → collection dies with ERRORs, and a FAILED-only
-        parser scores 41 broken tests as "0 red".
-   Both are now caught by the control run + ERROR parsing below. The lesson
-   generalizes past this file: **an instrument that cannot tell "0 found" from
-   "0 ran" is the check that cannot fail.**
+Point `--src` at a complete copy, never the repo, and set `LUPIN_ROOT` to it:
 
-Every arm prints PASS/FAIL and the measured value, so a green line is a receipt
-rather than an assertion. Arms are tagged with what they exist to catch:
+    - with LUPIN_ROOT unset, `src/tests/conftest.py` puts the real repo on sys.path, so the
+      suite imports the originals while this mutates the copy, and every arm "passes".
+    - with an incomplete copy, collection dies with errors, and a parser counting only
+      failures scores broken tests as "0 red".
 
-    [BASE]  properties true BEFORE the A-1 fix that must SURVIVE it
-    [FIX]   properties that are RED now and must be GREEN after the fix
-    [MUT]   mutation arms — isolation of the two detectors
-    [NEW]   states the fix itself introduces (S1-S4, C2-C3)
+The control run and error parsing catch both.
 
-The [MUT] arms are the point. A fix that makes mutation B stop going red has
-turned detector 2 into decoration — that is a FINDING, not a regression, and this
-harness reports it rather than hiding it behind a green suite.
+Every arm prints its verdict and the measured value. The tags say what each exists to catch.
+
+    - [BASE]  Properties true before the first fix that must survive it.
+    - [FIX]   Properties red before it that must be green after.
+    - [MUT]   Mutation arms isolating the two detectors.
+    - [NEW]   States the fix itself introduces (rollback and clear cases).
+
+A fix that makes mutation B stop going red has turned the second detector into decoration.
+That is a finding, and the harness reports it.
 """
+# Built against lupin abe02c85 (row 3ebc6c3d, feature A3) plus the cargo delta that followed; authored by
+# Clayton, reviewed by Rio; graduated from a session scratchpad at pip 0f39b03, 2026-07-21. Re-derive these
+# commits before trusting a verdict. Findings encoded: A-1 (an unhonorable hold left on disk, destructive
+# refresh), S1-S4 (rollback states; S4 is mtime anchor resurrection), A-4 (clear reported success for a hold
+# it did not clear). Both false-verdict modes were found by Clayton against this harness (MUT 0/6, three
+# dead detectors at once; 41 broken tests scored "0 red"). The general lesson: an instrument that cannot
+# tell "0 found" from "0 ran" is the check that cannot fail.
 import argparse
 import json
 import os
@@ -101,7 +93,7 @@ def argv_write( base, sid="arm-0001", reason="holding on the A3 review", **extra
 
 def arm_baseline_suite( src ):
     """
-    [BASE] The author's own suite must still pass, run from OUT OF TREE.
+    [BASE] The author's own suite must still pass, run from out of tree.
     """
     print( "\n-- ARM 1 [BASE] author's suite, out-of-tree --" )
     test = os.path.join( src, "tests", "unit", "test_heartbeat_hold_io.py" )
@@ -116,8 +108,9 @@ def arm_baseline_suite( src ):
 
 def arm_happy_path( hio, hh ):
     """
-    [BASE] A valid write lands an HONORED hold. The negative control for every
-    refusal arm below — if this ever goes red the others prove nothing.
+    [BASE] A valid write lands an honored hold.
+
+    It is the negative control for every refusal arm: if it goes red, the others prove nothing.
     """
     print( "\n-- ARM 2 [BASE] valid write is honored (NEGATIVE CONTROL) --" )
     t = tempfile.mkdtemp()
@@ -129,7 +122,7 @@ def arm_happy_path( hio, hh ):
 
 def arm_ttl_refusal_leaves_nothing( hio, hh ):
     """
-    [BASE] The ValueError path: refused, and NOTHING on disk.
+    [BASE] The ValueError path: refused, and nothing on disk.
     """
     print( "\n-- ARM 3 [BASE] non-positive ttl refused, nothing left behind --" )
     ok = True
@@ -143,9 +136,11 @@ def arm_ttl_refusal_leaves_nothing( hio, hh ):
 
 def arm_whitespace_reason( hio, hh ):
     """
-    [FIX] A-1. Empty / whitespace-only reason: write_hold must REFUSE (stripped),
-    and nothing may be left behind. RED before the fix (exit 3, file on disk).
+    [FIX] An empty or whitespace-only reason is refused and leaves nothing behind.
+
+    write_hold strips the reason first. Before the fix this exited 3 with a file on disk.
     """
+# Finding A-1.
     print( "\n-- ARM 4 [FIX] A-1: empty/whitespace reason refused, nothing left --" )
     ok = True
     for label, reason in ( ( "empty", "" ), ( "spaces", "   " ), ( "tab-nl", "\t\n" ) ):
@@ -158,9 +153,11 @@ def arm_whitespace_reason( hio, hh ):
 
 def arm_refresh_preserves_previous( hio, hh ):
     """
-    [FIX] S2. A failed refresh must leave the PREVIOUS hold intact and HONORED.
-    Unlinking is not sufficient — the session must still be defended.
+    [FIX] A failed refresh leaves the previous hold intact and honored.
+
+    Unlinking is not enough: the session must still be defended.
     """
+# Rollback state S2.
     print( "\n-- ARM 5 [FIX] S2: failed refresh preserves the previous hold --" )
     t = tempfile.mkdtemp()
     hio.main( argv_write( t, reason="the good hold", **{ "--ttl-seconds": 14400 } ) )
@@ -190,10 +187,12 @@ def arm_refresh_preserves_previous( hio, hh ):
 
 def arm_s4_no_resurrection( hio, hh ):
     """
-    [NEW] S4. THE ONE THAT IS INVISIBLE TO CONTENT ASSERTIONS. is_fresh keys on
-    file MTIME, so a restore that rewrites bytes resets the anchor and a STALE
-    prior hold comes back looking FRESH. Restore must preserve mtime.
+    [NEW] A restore preserves mtime, so a stale prior hold does not look fresh.
+
+    No content assertion can see this: is_fresh keys on file mtime, and rewriting bytes
+    resets the anchor.
     """
+# Rollback state S4.
     print( "\n-- ARM 6 [NEW] S4: a stale prior hold must STAY dead after a failed refresh --" )
     t = tempfile.mkdtemp()
     hio.main( argv_write( t, reason="old hold", **{ "--ttl-seconds": 1 } ) )
@@ -209,9 +208,11 @@ def arm_s4_no_resurrection( hio, hh ):
 
 def arm_s1_no_prior( hio, hh ):
     """
-    [NEW] S1. Verify-failure with NO prior hold: must not crash, must leave nothing.
-    This is the branch a 100% coverage gate can pass without ever entering.
+    [NEW] A verify failure with no prior hold does not crash and leaves nothing.
+
+    A 100% coverage gate can pass without ever entering this branch.
     """
+# Rollback state S1.
     print( "\n-- ARM 7 [NEW] S1: verify-failure with no prior hold --" )
     t = tempfile.mkdtemp()
     try:
@@ -226,10 +227,12 @@ def arm_s1_no_prior( hio, hh ):
 
 def arm_c2_cross_id_stays_a_noop( hio, hh ):
     """
-    [NEW] C2. THE ARM THAT MUST STAY GREEN. `clear` naming an id whose exact file
-    is absent must NOT delete a prefix-sibling belonging to another declaration.
-    Today it is a clean no-op (exit 4). A fuzzy delete would make it destructive.
+    [NEW] `clear` of an id with no exact file deletes no prefix sibling.
+
+    This arm must stay green. Today it is a clean no-op (exit 4); a fuzzy delete would
+    destroy another declaration.
     """
+# Case C2.
     print( "\n-- ARM 8 [NEW] C2: clear on a prefix-sibling stays a NO-OP --" )
     t = tempfile.mkdtemp()
     full = "c121037b-aaaa-1111-2222-333344445555"
@@ -244,9 +247,11 @@ def arm_c2_cross_id_stays_a_noop( hio, hh ):
 
 def arm_c3_multi_match( hio, hh ):
     """
-    [NEW] C3. With several prefix matches, `clear` must not silently destroy one
-    and report success — longest-then-lexical is a READ tie-break, not a DELETE rule.
+    [NEW] With several prefix matches, `clear` must not destroy one and report success.
+
+    Longest-then-lexical is a read tie-break, not a delete rule.
     """
+# Case C3.
     print( "\n-- ARM 9 [NEW] C3: multi-match clear does not silently eat one --" )
     t = tempfile.mkdtemp()
     a = "c121037b-aaaa-1111-2222-333344445555"
@@ -318,11 +323,11 @@ MUTATIONS = {
 
 def arm_mutations( src ):
     """
-    [MUT] Isolation. Each detector must have its OWN killing mutation.
+    [MUT] Isolation. Each detector must have its own killing mutation.
 
     B going to 0 red means detector 2 has become decoration — reported as a
-    FINDING, never suppressed. A single mutation that reds both detectors proves
-    REDUNDANCY, not isolation; that is why B and C exist separately.
+    finding, never suppressed. A single mutation that reds both detectors proves
+    redundancy, not isolation; that is why B and C exist separately.
     """
     print( "\n-- ARMS 11-13 [MUT] detector isolation --" )
     lib  = os.path.join( src, "lupin_cli", "claude_code", "hooks", "lib" )
@@ -405,6 +410,7 @@ def arm_mutations( src ):
 
 
 def main():
+    """Parse the arguments, run the command and return its exit code."""
     p = argparse.ArgumentParser( description="Re-verify row 3ebc6c3d (A3)." )
     p.add_argument( "--src", required=True, help="dir containing lupin_cli/ (a COPY, never the repo)" )
     args = p.parse_args()

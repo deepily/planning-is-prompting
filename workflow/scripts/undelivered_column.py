@@ -1,42 +1,27 @@
 #!/usr/bin/env python3
 """
-undelivered_column.py — one COLUMN on the context tick's roster: does this seat hold work it has
-not delivered, and how long has that branch been quiet?
+Add a roster column: does this seat hold undelivered work, and how long has it been quiet?
 
-Approved by María 2026-09-05 as a COLUMN, NOT AN ALERT, after the alert version was measured and
-refused. Origin: §9e of lupin's `src/rnd/v0.2.1/2026.09.05-no-worker-facing-delivery-route.md`.
+It is a column and not an alert. An alert on every branch ahead of the target becomes a
+wall its reader stops reading. A column is a field on a line the manager already reads: one
+line per live seat, and a dead seat's branches are never consulted.
 
-=== WHY A COLUMN AND NOT A DETECTOR — THIS IS THE WHOLE DESIGN, DO NOT "UPGRADE" IT ===
+It never guesses ownership. It takes the `tmux_session` the caller already holds and builds
+the worktree path `<repo parent>/<repo name>-wt-<tmux_session>`. It never reads a branch
+name, matches a persona or infers: a persona outlives its seats.
 
-The alert version was built and killed by its own numbers. Measured live 2026-09-05 against the
-lupin repo: **31 worktree branches ahead of the target, 23 of them silent >= 6 box-up hours, and
-twenty of those silent for 68-153 hours.** That is not a detector, it is a wall of corpses, and a
-wall trains its reader to stop looking inside a day.
-
-The sharpener failed too, and instructively: filtering on "the owning seat is alive" only cut
-23 -> 13, because it keyed on the PERSONA NAME and **A PERSONA OUTLIVES ITS SEATS**. Five branches
-matching "rio" belonged to incarnations long gone.
-
-⇒ A column has no false-positive cost. It is a field on a line the manager is already reading,
-  not an interrupt, so the 23-line wall simply never forms: the tick prints one line per LIVE
-  SEAT, and a dead seat's litter is never consulted at all.
-
-=== THIS MODULE MUST NEVER GUESS OWNERSHIP — María's binding constraint ===
-
-It takes a `tmux_session`, which the caller already holds from the sensor, and resolves the
-worktree by CONSTRUCTION: `<repo parent>/<repo name>-wt-<tmux_session>`. It never reads a branch
-name, never matches a persona, never infers.
-
-🔴 THE COUNTEREXAMPLES ARE LIVE, WHICH IS WHY THE CONSTRAINT IS NOT THEORETICAL. Measured the same
-day: Rio's seat `cc-author-mr-radio-1` is checked out on **`krishna-seven-onto-live`**, and
-Tiffany's `cc-author-mr-radio-4` on **`wt-tiberius-nonce-prestamp`**. Name-keying misattributes
-both. Two of the six seats this resolves — a third of them — are counterexamples.
-
-=== BOX-UP HOURS, NOT WALL CLOCK ===
-Silence spanning a shutdown is "nobody COULD act", not "nobody acted". Uptime comes from
-`journalctl --list-boots`, the durable instrument; `last -x reboot` reads a `wtmp` that rotates.
-🔴 And "box up" is an available-action WINDOW — never evidence that a person failed to act.
+Silence is measured in box-up hours, not wall clock: across a shutdown nobody could act.
+Uptime comes from `journalctl --list-boots`, since `last -x reboot` reads a rotating `wtmp`.
+A box being up is a window to act, never evidence that a person failed to.
 """
+# Approved by María 2026-09-05 as a column after the alert version was measured and refused. Origin:
+# section 9e of lupin's src/rnd/v0.2.1/2026.09.05-no-worker-facing-delivery-route.md.
+# Measured live that day on lupin: 31 worktree branches ahead of the target, 23 silent 6 or more box-up
+# hours, 20 of those silent 68 to 153 hours. Filtering on "the owning seat is alive" cut 23 only to 13,
+# because it keyed on the persona name; five branches matching "rio" belonged to incarnations long gone.
+# The binding constraint is María's, with live counterexamples: Rio's seat cc-author-mr-radio-1 was on
+# krishna-seven-onto-live and Tiffany's cc-author-mr-radio-4 on wt-tiberius-nonce-prestamp, so name-keying
+# misattributed two of the six seats resolved.
 
 import datetime as dt
 import os
@@ -50,9 +35,14 @@ UNKNOWN     = "?"      # we could not look. NEVER rendered as "nothing to report
 
 def parse_boot_intervals( journal_text ):
     """
-    Requires:  journal_text is stdout of `journalctl --list-boots --no-pager`
-    Ensures:   returns a sorted list of ( start_epoch, end_epoch ); [] when nothing parses,
-               so a caller can tell "no boots" from a crash
+    Parse the boot list into intervals.
+
+    Requires:
+        - journal_text is stdout of `journalctl --list-boots --no-pager`
+
+    Ensures:
+        - returns sorted ( start_epoch, end_epoch ) pairs
+        - returns [] when nothing parses, so "no boots" differs from a crash
     """
     out = []
     for line in journal_text.splitlines():
@@ -66,7 +56,10 @@ def parse_boot_intervals( journal_text ):
 
 def up_hours( intervals, start, end ):
     """
-    Ensures: hours of [start,end] overlapped by any interval; 0.0 when end <= start or no overlap
+    Return the hours of [start, end] covered by any interval.
+
+    Ensures:
+        - 0.0 when end <= start or there is no overlap
     """
     if end <= start: return 0.0
     return sum( max( 0.0, min( end, e ) - max( start, s ) ) for s, e in intervals ) / 3600.0
@@ -74,10 +67,13 @@ def up_hours( intervals, start, end ):
 
 def worktree_path_for( repo_root, tmux_session ):
     """
-    Resolve a seat's worktree BY CONSTRUCTION from the session id the caller was given.
+    Build a seat's worktree path from the session id the caller was given.
 
-    Requires:  tmux_session is the sensor's own `tmux_session` for this seat, or falsy
-    Ensures:   returns the path, or None when tmux_session is falsy — never a guess
+    Requires:
+        - tmux_session is the sensor's `tmux_session` for the seat, or falsy
+
+    Ensures:
+        - returns the path, or None when tmux_session is falsy; never a guess
     """
     if not tmux_session: return None
     repo_root = os.path.abspath( repo_root.rstrip( "/" ) )
@@ -86,19 +82,20 @@ def worktree_path_for( repo_root, tmux_session ):
 
 
 def _git( repo, *args ):
+    """Run git in repo and return the completed process."""
     return subprocess.run( [ "git", "-C", repo, *args ],
                            capture_output=True, text=True, timeout=20 )
 
 
 def undelivered_for_seat( repo_root, target_branch, tmux_session, intervals, now ):
     """
+    Report the commits a seat's worktree holds that the target does not.
+
     Ensures:
-        - returns ( ahead, silent_up_hours, ref ) when this seat's worktree holds commits the
-          target does not; `ref` is the branch name, or the HEAD SHA when detached
-        - returns None when the seat has no worktree, or its branch is not ahead — "nothing owed"
-        - RAISES nothing; an unreadable git answers ( None, None, None ), which the renderer shows
-          as "?" rather than as nothing-to-report. A failure to look and a clean result must never
-          render the same (this repo's own standing rule).
+        - returns ( ahead, silent_up_hours, ref ), ref being the branch or, detached, the sha
+        - returns None when the seat has no worktree or is not ahead: nothing owed
+        - raises nothing; unreadable git gives ( None, None, None ), rendered as "?", since a
+          failure to look and a clean result must never look the same
     """
     path = worktree_path_for( repo_root, tmux_session )
     if not path or not os.path.isdir( path ): return None
@@ -129,10 +126,12 @@ def undelivered_for_seat( repo_root, target_branch, tmux_session, intervals, now
 
 def render_cell( result ):
     """
+    Render the column cell.
+
     Ensures:
-        - None            -> NO_WORKTREE, "this seat owes nothing"
-        - a null in the tuple -> UNKNOWN, "I could not look" — a DIFFERENT fact
-        - otherwise       -> e.g. "5^ 13.6h" — commits ahead, then box-up hours of silence
+        - None gives NO_WORKTREE, "this seat owes nothing"
+        - a null inside the tuple gives unknown, "I could not look", a different fact
+        - otherwise e.g. "5^ 13.6h": commits ahead, then box-up hours of silence
     """
     if result is None: return NO_WORKTREE
     ahead, silent, _branch = result

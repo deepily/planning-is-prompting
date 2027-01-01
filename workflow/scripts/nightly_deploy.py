@@ -1,48 +1,49 @@
 #!/usr/bin/env python3
 """
-nightly_deploy.py: ship the day's merged work to a project's remote host, only if the merge worked,
-and prove parity. Row 6eaad077.
+Ship the day's merged work to a project's remote host, only if the merge worked.
 
     python3 nightly_deploy.py --repo <checkout> [--config <file>] [--dry-run]
 
-RICK'S RULINGS (2026-09-28, ask answered, not defaulted):
-    · STANDING AUTHORITY for the nightly deploy, "contingent on the merge working before pushing".
-      A failed merge means NO deploy that night, and a follow-up row is filed "for the next morning
-      after the merge issues are resolved".
-    · The host goes back to the state it was in: a suspended VM that was started for the deploy is
+Rick's rulings follow.
+    - Standing authority for the nightly deploy, "contingent on the merge working before
+      pushing". A failed merge means no deploy that night, and a follow-up row is filed
+      "for the next morning after the merge issues are resolved".
+    - The host goes back to the state it was in. A suspended VM started for the deploy is
       suspended again.
 
-WHAT "TESTED, APPROVED, CLOSED" MEANS HERE. Git deploys a branch head, not a set of commits. The
-head of the working branch is what managers merge to once work is green AND reviewed, so that head
-is the qualifying set. Work in progress lives on worktree branches and never ships. The merge gate
-below refuses a head that is mid-merge, has unresolved paths, or fails the project's own GATE_CMD.
+Git deploys a branch head, not a set of commits. Managers merge to the working branch once
+work is green and reviewed, so its head is what qualifies. Work in progress lives on
+worktree branches and never ships. The gate refuses a head that is mid-merge, has
+unresolved paths or fails the project's own GATE_CMD.
 
-THE CONFIG IS PER PROJECT, AND THE SCRIPT KNOWS NO PROJECT. `<repo>/.claude/nightly-deploy.env`,
-KEY="value" lines:
-    DEPLOY_BRANCH     required  the branch the deploy ships; the checkout must be on it
-    DEPLOY_CMD        required  ships HEAD and restarts the remote (lupin: `src/scripts/lupin-vm.sh deploy`)
-    REMOTE_REF_CMD    required  prints a line whose FIRST field is the sha the remote now runs
-    PROJECT, OWNER    required  where the follow-up row goes, and which manager owns it
-    STATE_CMD         optional  prints the host's power state (e.g. RUNNING, SUSPENDED)
-    START_CMD         optional  wakes a sleeping host;  STOP_CMD  puts it back. Both run with
-                                NIGHTLY_PRIOR_STATE set to what STATE_CMD read, because waking and
-                                restoring differ by state (GCE: `resume`/`suspend` for SUSPENDED,
-                                `start`/`stop` for TERMINATED)
-    SUSPENDED_STATES  optional  comma list, default "SUSPENDED,TERMINATED,STOPPED"
-    GATE_CMD          optional  an extra merge gate; non-zero exit means the merge did not work
-    ENV_<NAME>        optional  exported to every command as <NAME>. 🔴 This is how cron gets the
-                                variables a login shell has and cron does not. The Last Call bell
-                                failed exactly that way (row d92dc473): every call 401'd from cron.
+The config is per project, in `<repo>/.claude/nightly-deploy.env`, as key="value" lines.
+    DEPLOY_BRANCH     required  the branch to ship; the checkout must be on it.
+    DEPLOY_CMD        required  ships HEAD and restarts the remote.
+    REMOTE_REF_CMD    required  prints a line starting with the sha the remote now runs.
 
-Commands run through bash in the repo root. The config is a local file the owner wrote, so it is
-trusted the way a crontab is.
+    project, owner    required  where the follow-up row goes, and which manager owns it.
+    STATE_CMD         optional  prints the host's power state (e.g. Running, suspended).
+    START_CMD         optional  wakes a sleeping host.
+    STOP_CMD          optional  puts it back.
+    SUSPENDED_STATES  optional  comma list, default "SUSPENDED,TERMINATED,STOPPED".
+    GATE_CMD          optional  extra merge gate; non-zero means the merge did not work.
+    ENV_<name>        optional  exported to every command as <name>.
+
+START_CMD and STOP_CMD run with NIGHTLY_PRIOR_STATE set to what STATE_CMD read. Waking and
+restoring differ by state (GCE: `resume` and `suspend`, or `start` and `stop`). ENV_ is how
+cron gets variables a login shell has.
+
+Commands run through bash in the repo root; the config is trusted like a crontab.
 
 Exit codes:
-    0  deployed, and the remote runs the dev head (parity receipt printed)
-    1  the config is missing or incomplete; nothing ran
-    3  the merge gate failed: nothing deployed, follow-up row filed
-    4  the deploy or the parity check failed: follow-up row filed, host state restored
+    0  deployed, and the remote runs the dev head (parity receipt printed).
+    1  the config is missing or incomplete; nothing ran.
+    3  the merge gate failed: nothing deployed, follow-up row filed.
+    4  deploy or parity check failed: follow-up row filed, host state restored.
 """
+# Row 6eaad077. Rick's rulings were given 2026-09-28 (an ask answered, not defaulted). Lupin's
+# DEPLOY_CMD is `src/scripts/lupin-vm.sh deploy`. The ENV_ need is row d92dc473: the Last Call bell
+# failed that way, every call answering 401 from cron.
 
 import argparse
 import datetime
@@ -63,7 +64,7 @@ DEFAULT_SUSPENDED  = "SUSPENDED,TERMINATED,STOPPED"
 
 def read_config( path ):
     """
-    Parse a KEY="value" env file.
+    Parse a key="value" env file.
 
     Ensures:
         - returns a dict of the keys found, quotes stripped; blank lines and # comments ignored
@@ -93,7 +94,7 @@ def missing_keys( config ):
 def command_env( config, base=None ):
     """
     Ensures:
-        - returns a copy of base (default os.environ) plus every ENV_<NAME> key as <NAME>
+        - returns a copy of base (default os.environ) plus every ENV_<name> key as <name>
     """
     env = dict( os.environ if base is None else base )
     for key, value in config.items():
@@ -103,11 +104,14 @@ def command_env( config, base=None ):
 
 def make_runner( repo, env ):
     """
+    Build the command runner.
+
     Ensures:
-        - returns run( cmd ) -> ( returncode, stdout ); stderr is folded into stdout so a failure
-          carries its own explanation. Never raises
+        - returns run( cmd ) -> ( returncode, stdout )
+        - stderr is folded into stdout so a failure explains itself; never raises
     """
     def run( cmd ):
+        """Run cmd through bash in the repo and return ( returncode, output )."""
         try:
             done = subprocess.run( [ "bash", "-c", cmd ], cwd=repo, env=env, capture_output=True, text=True )
         except OSError as e:
@@ -135,7 +139,7 @@ def merge_gate( repo, config, run, git_fn=git ):
     Ensures:
         - returns ( True, "" ) when the checkout is on DEPLOY_BRANCH, not mid-merge, has no
           unresolved paths, and GATE_CMD (if configured) exits 0
-        - returns ( False, <reason> ) naming the FIRST condition that failed
+        - returns ( False, <reason> ) naming the first condition that failed
     """
     branch = config[ "DEPLOY_BRANCH" ]
     rc, current = git_fn( repo, "rev-parse", "--abbrev-ref", "HEAD" )
@@ -155,9 +159,9 @@ def merge_gate( repo, config, run, git_fn=git ):
 
 def first_field( text ):
     """
-    Ensures:
-        - returns the first whitespace-separated token of the LAST non-blank line, or ""
-          (remote commands often print banners before the answer)
+    Return the first token of the last non-blank line, or "".
+
+    Remote commands often print banners before the answer.
     """
     lines = [ ln for ln in ( text or "" ).splitlines() if ln.strip() ]
     return lines[ -1 ].split()[ 0 ] if lines else ""
@@ -181,6 +185,7 @@ def with_prior( state, cmd ):
 
 
 def api_base():
+    """Return NIGHTLY_DEPLOY_API_BASE, else http://localhost:7999, with no trailing slash."""
     return os.environ.get( "NIGHTLY_DEPLOY_API_BASE", "http://localhost:7999" ).rstrip( "/" )
 
 
@@ -257,6 +262,7 @@ def deploy( repo, config, run, git_fn=git, filer=file_followup, dry_run=False ):
     ok, why  = merge_gate( repo, config, run, git_fn )
 
     def fail( code, reason ):
+        """Report the failure, file the follow-up row unless dry-run, and return code."""
         lines.append( f"NIGHTLY DEPLOY SKIPPED: {reason}" if code == 3 else f"NIGHTLY DEPLOY FAILED: {reason}" )
         if dry_run:
             lines.append( "(dry-run) a follow-up row would be filed" )
@@ -300,6 +306,7 @@ def deploy( repo, config, run, git_fn=git, filer=file_followup, dry_run=False ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Nightly deploy, gated on the merge; files a row when it cannot run." )
     parser.add_argument( "--repo",    required=True, help="the checkout to deploy from" )
     parser.add_argument( "--config",  help="default: <repo>/.claude/nightly-deploy.env" )

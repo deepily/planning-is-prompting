@@ -1,80 +1,55 @@
 #!/usr/bin/env python3
 """
-rnd_write_guard.py — enforcement for `workflow/rnd-directory-policy.md`.
+Enforce `workflow/rnd-directory-policy.md` on writes into src/rnd.
 
-    SIX DOORS POINT AT src/rnd. UNTIL THIS RAN, NOT ONE OF THEM HAD A LOCK.
+Two arms, since the first can be bypassed:
 
-Measured 2026-09-22 on this repository's own workflow corpus: 56 files mention `src/rnd/`; SIX
-actually instruct a write into it; ZERO of those six require any authorization.
 
-    The widest door is one sentence in the global config — "All research and planning documents
-    should be stored in the src/rnd directory" — and nothing anywhere defines "research". A seat
-    that just spent forty minutes chasing a bug has, by any honest reading, produced a research
-    document. The line is not being abused; it is being obeyed.
+    pretooluse  Reads a tool call as JSON on stdin and refuses a Write or Edit under
+                src/rnd that fails the class or authorization test. A shell heredoc, `cp`
+                or `tee` bypasses it, because it does not guess at shell.
 
-    THIS COUNT WAS WRONG TWICE, AND BOTH WRONG NUMBERS WERE GREPS. "55" was the mentions count
-    relabelled as instructions. "14" came from a regex that faithfully matched eight CHANGELOG
-    lines reading "added ... src/rnd/2026.06.30-...". Six is the number that came from opening
-    the files. Fifty-six files is an afternoon of reading; do not publish a grep count as a
-    finding about a corpus that small.
+    precommit   Scans the staged additions under src/rnd, however they got there. This is
+                the arm that holds.
 
-The September census of the surveyed project found 153 artifacts added in one month, of which
-45 were run receipts and probe rigs, 83 were diary-shaped working notes, and 0 carried
-frontmatter of any kind. The scratch work was not the fleet breaking a rule. It was the fleet
-following one.
+Creation only: it never deletes, recommends a deletion or classifies an existing file.
+Deletion is the audit's job, including the rule that a cited file is never bare-deleted.
+The worst failure here is a refused write.
 
-TWO ARMS, because the first is bypassable and both of us should say so out loud:
+Authorization takes three forms, never the author's own say-so.
 
-    pretooluse   Reads a Claude Code tool call as JSON on stdin. Refuses a Write/Edit whose
-                 target is under src/rnd and fails the class or authorization test. Teaches at
-                 the moment of writing — the only moment the author is still deciding.
-                 BYPASSABLE by a shell heredoc, `cp`, `tee`, or any Bash write. On purpose:
-                 widening this to Bash means parsing arbitrary shell to find a redirect target,
-                 which is the class of guess that poisons a census (see worktree_creation_guard's
-                 `unknown` zone). It does not guess. The commit arm catches what it misses.
+    authorized_by: task:<uuid>        a task-store row.
+    authorized_by: broadcast:<id>     an operator broadcast.
+    authorized_by: plan:<path>        an already-authorized plan this document implements.
 
-    precommit    Scans the STAGED ADDITIONS under src/rnd, however they got there. This is the
-                 arm that actually holds. Nothing in-tree bypasses it.
+It checks shape, not liveness, and never calls the store. A guard needing the network to
+save a file gets disabled when the server is down. Liveness belongs to the audit.
 
-RULE 0 — LOAD-BEARING IS NOT THIS GUARD'S JOB, AND THAT IS DELIBERATE.
-    The policy's Rule 0 says a file cited by code or a test may never be bare-deleted. This
-    guard governs CREATION ONLY: it never deletes, never recommends a deletion, and never
-    classifies an existing file. Deletion is the audit's job and carries a manager's judgment.
-    A guard that both admits files and condemns them is a guard whose false positive is a
-    destroyed file. This one's worst failure is a refused write.
+Exempt: README.md at the src/rnd root (the index) and any .gitignore. README.md must be
+excluded from an audit's citation search, or every file in it reads as cited.
 
-WHAT COUNTS AS AUTHORIZATION — three forms, and none of them is the author's own say-so:
+Escape hatch: RND_GUARD_ALLOW=1 allows the write and says so on stderr.
 
-    authorized_by: task:<uuid>        a task-store row
-    authorized_by: broadcast:<id>     an operator broadcast
-    authorized_by: plan:<path>        an already-authorized plan this document implements
+It fails open, loudly: malformed JSON, a missing field, an unreadable file or any
+exception allows. A removed guard is a rule again.
 
-    This guard checks SHAPE, not liveness. It does not reach the store: a guard that needs a
-    network call to let you save a file is a guard that gets disabled the first time the server
-    is down. Liveness belongs to the audit, which is allowed to be slow. Shape is what stops the
-    author who wrote nothing at all — which, on the measured corpus, was 108 of 108.
-
-EXEMPT — not everything under src/rnd is a research document:
-    README.md at the src/rnd root (the index), and any .gitignore. Note the policy's separate
-    warning: README.md must be EXCLUDED from an audit's citation haystack, because an index that
-    lists its own directory makes every file in it "cited" and the signal reads green while
-    measuring nothing.
-
-ESCAPE HATCH: RND_GUARD_ALLOW=1 allows the write and says so on stderr. A guard with no hatch
-gets disabled wholesale the first time it is wrong, and then it protects nothing.
-
-FAILS OPEN, LOUDLY: malformed JSON, a missing field, an unreadable file, ANY exception → allow.
-A guard that blocks work it cannot understand gets removed, and a removed guard is a rule again.
-
-POSITIVE CONTROL: every arm has a fixture it MUST refuse (see test_rnd_write_guard.py). A guard
-that silently declines to run reports success, which is this fleet's most expensive failure —
-a safety mechanism recorded as handled while being silent.
-
-INSTALLATION IS NOT AUTOMATIC AND NOT MINE TO DO:
-    - the precommit arm is repo-local — install it into the consuming project's hook chain;
-    - the pretooluse arm needs a settings.json entry, which is a global-config act and rides
-      with the operator's hand, exactly like the memento hook install.
+Every arm has a fixture it must refuse (test_rnd_write_guard.py). Installing is not
+automatic: precommit goes into the project's hook chain, and pretooluse needs a
+settings.json entry, which the operator adds.
 """
+# "Six doors point at src/rnd. Until this ran, not one of them had a lock." Measured 2026-09-22 on this
+# repo's workflow corpus: 56 files mention src/rnd/, six actually instruct a write into it, and none of
+# the six requires authorization. The widest door is one sentence in the global config ("All research and
+# planning documents should be stored in the src/rnd directory") with nothing defining "research", so a
+# seat that spent forty minutes on a bug has honestly produced one: the line is obeyed, not abused.
+# The count was wrong twice, both greps: "55" was the mention count relabelled, "14" matched eight
+# CHANGELOG lines reading "added ... src/rnd/2026.06.30-...". Six came from opening the files.
+# The September census of the surveyed project found 153 artifacts added in a month: 45 run receipts and
+# probe rigs, 83 diary-like working notes, none with frontmatter (0 of 108 authorized).
+# Widening pretooluse to Bash means parsing arbitrary shell for a redirect target, the class of guess that
+# poisons a census (see worktree_creation_guard's `unknown` zone). "Load-bearing is not this guard's job"
+# is the policy's rule 0: a file cited by code or a test may never be bare-deleted. A guard that admits and
+# condemns files has a false positive that destroys a file.
 
 import argparse
 import glob
@@ -230,7 +205,7 @@ def _scan_existing_initiatives( repo_root, skip_rel=None ):
 
     Ensures:
         - returns { (auth, kind): rel_path } for the documents that declare one
-        - skips skip_rel, so re-writing the SAME file never collides with itself
+        - skips skip_rel, so re-writing the same file never collides with itself
         - returns {} when the directory is absent or unreadable — fails open
     """
     index = {}
@@ -254,7 +229,7 @@ def _scan_existing_initiatives( repo_root, skip_rel=None ):
 
 def check_initiative( rel_path, content, repo_root ):
     """
-    Gate 2 — refuse a SECOND document for an initiative that already has one of this kind.
+    Gate 2 — refuse a second document for an initiative that already has one of this kind.
 
     Requires:
         - rel_path is governed and has already passed the class and authorization tests
@@ -297,21 +272,17 @@ SESSIONS_GLOB = os.path.expanduser( "~/.claude/lupin-sessions/*.json" )
 
 def writing_persona( payload ):
     """
-    The persona of the session attempting this write, or "" when it cannot be resolved.
+    Return the persona attempting this write, or "" when it cannot be resolved.
 
     Requires:
         - payload is the decoded PreToolUse JSON
 
     Ensures:
-        - returns the canonical persona NAME (never the accented display name)
-        - returns "" on any failure — a census that guesses a name is worse than one that
-          records a blank, because a blank is greppable and a guess is not
-
-    ⚠️ THE CANONICAL `name`, NOT `display_name`. Measured on this host 2026-09-22: the two
-    fork silently wherever a caller takes the display name, because `í` accent-strips to `-`.
-    That produced two parallel memento chains under `maria` and `mar-a`, neither aware of the
-    other. The same mistake here would split this census by the same seam.
+        - returns the canonical `name`, never the accented display name
+        - returns "" on any failure: a blank can be searched for, and a guess cannot
     """
+# Measured 2026-09-22: name and display_name fork silently, because "í" accent-strips to "-", which made two
+# parallel memento chains under maria and mar-a. The same mistake would split this census.
     try:
         sid = payload.get( "session_id" ) or ""
         if not sid: return ""
@@ -330,23 +301,16 @@ def writing_persona( payload ):
 
 def append_author_audit( persona, rel, verdict ):
     """
-    Best-effort one line recording WHO attempted a governed write. Never raises.
+    Record best-effort, in one line, who attempted a governed write. Never raises.
 
-    🔴 WHY THIS EXISTS, AND WHY IT ONLY OBSERVES. Rick asked 2026-09-22 whether src/rnd
-    writes should be restricted to managers. The honest answer was that the question cannot
-    be settled: 159 documents and NOTHING RECORDS WHO WROTE ANY OF THEM. Git author is one
-    identity for the whole fleet, and counting persona names inside the files measures
-    co-occurrence rather than authorship.
-
-    ⇒ So a role rule built today would be UNAUDITABLE BY CONSTRUCTION — nobody could tell
-      whether it ever refused anyone, or whether anyone it refused should have been. This
-      line is the prerequisite: it costs an author nothing, refuses nothing, and in a week
-      it answers the question with data instead of recollection.
-
-    ⇒ It is LOG-ONLY ON PURPOSE, and that is the same shape the worktree guard was ordered
-      to take: observe first, rule second, enforce third. That trial's day-1 reading would
-      have refused legitimate work all day had anyone enforced on it.
+    It only observes: it costs an author nothing and refuses nothing. It is the
+    prerequisite for any role rule, which could not otherwise be audited.
     """
+# Rick asked 2026-09-22 whether src/rnd writes should be restricted to managers, and it could not be
+# settled: 159 documents and nothing records who wrote any of them. Git author is one identity for the
+# fleet, and counting persona names inside files measures co-occurrence, not authorship. Log-only is the
+# shape the worktree guard was ordered to take (observe, rule, enforce); its day-1 reading would have
+# refused legitimate work all day had anyone enforced on it.
     try:
         os.makedirs( os.path.dirname( AUTHOR_LOG ), exist_ok=True )
         stamp = time.strftime( "%Y-%m-%dT%H:%M:%S%z", time.localtime() )
@@ -417,9 +381,7 @@ def run_pretooluse( stream ):
 
 
 def _staged_additions( repo_root ):
-    """
-    Ensures: returns the repo-relative paths git has staged as ADDITIONS (A), never modifications.
-    """
+    """Return the repo-relative paths staged as additions (A), never modifications."""
     out = subprocess.run(
         [ "git", "diff", "--cached", "--name-only", "--diff-filter=A" ],
         cwd=repo_root, capture_output=True, text=True, check=True,
@@ -429,15 +391,13 @@ def _staged_additions( repo_root ):
 
 def _staged_modifications( repo_root ):
     """
-    Ensures: returns the repo-relative paths git has staged as MODIFICATIONS (M), never additions.
+    Return the repo-relative paths staged as modifications (M), never additions.
 
-    🔴 THIS EXISTS BECAUSE CREATION-GATED MEANT NEVER-RE-CHECKED. Until 2026-09-22 the
-    pre-commit arm iterated additions ALONE, so an edit could strip `authorized_by:` clean
-    off an existing document and the guard said nothing. A gate that fires once at birth
-    and never again is the same shape as a row closed `done` without delivering — the
-    check is recorded as having happened, and the thing it checked has since changed.
-    Found by Mr. Radio 🦉 in live use, not by its own test suite.
+    A creation-only gate never re-checks, so an edit could strip `authorized_by:` from an
+    existing document unnoticed.
     """
+# Until 2026-09-22 the pre-commit arm read additions alone. A gate that fires once at birth records the
+# check as done while the checked thing changes. Found by Mr. Radio in live use, not by its test suite.
     out = subprocess.run(
         [ "git", "diff", "--cached", "--name-only", "--diff-filter=M" ],
         cwd=repo_root, capture_output=True, text=True, check=True,
@@ -454,7 +414,7 @@ def _historical_blobs( repo_root, rel ):
 
     Ensures:
         - returns a set of blob shas, empty when the path has no history or git fails
-        - an empty set means "never committed here", which is what makes a path NEW
+        - an empty set means "never committed here", which is what makes a path new
     """
     try:
         revs = subprocess.run(
@@ -487,22 +447,20 @@ def _staged_blob_sha( repo_root, rel ):
 
 def is_restoration( repo_root, rel ):
     """
-    Is this staged ADDITION actually a RESTORE of content this repo already had?
+    Say whether a staged addition restores content this repo already had.
 
-    🔴 THE POLICY GOVERNS CREATION, AND A RESTORE IS NOT ONE. `--diff-filter=A` cannot tell
-    them apart: a file deleted in an earlier commit and re-added today is an `A`. So the
-    creation tests fired on documents that PREDATE the policy — including the twelve Rick
-    ordered kept out of the September sweep. The guard was refusing the operator's own
-    restoration order and demanding frontmatter be invented for it.
+    The policy governs creation, and `--diff-filter=A` cannot tell a restore from one.
 
     Requires:
         - repo_root is a git work tree; rel is a staged addition
 
     Ensures:
-        - returns True ONLY when the path has prior history AND the staged blob is
-          byte-identical to one that path already carried
-        - returns False otherwise, so new content at a recycled path is still CREATION
+        - True only when the path has history and the staged blob is byte-identical to one
+          it already carried
+        - False otherwise, so new content at a recycled path is still creation
     """
+# The creation tests fired on documents older than the policy, including the twelve Rick ordered kept out
+# of the September sweep: the guard refused the operator's own restoration order and asked for frontmatter.
     staged = _staged_blob_sha( repo_root, rel )
     if staged is None: return False
     return staged in _historical_blobs( repo_root, rel )
@@ -510,11 +468,10 @@ def is_restoration( repo_root, rel ):
 
 def _head_blob( repo_root, rel ):
     """
-    Ensures: returns rel's content AT HEAD, or None when it is absent or unreadable.
+    Return rel's content at HEAD, or None when absent or unreadable.
 
-    The "had it and lost it" half of the authorization-removal check. Without it the check
-    reads "lacks authorization", which would refuse every edit to the ~106 legacy documents
-    that predate the policy — and a guard that blocks ordinary work gets switched off.
+    It is the "had it and lost it" half of the authorization-removal check. Without it the
+    check would refuse every edit to documents older than the policy.
     """
     try:
         out = subprocess.run( [ "git", "show", f"HEAD:{rel}" ],
@@ -525,7 +482,7 @@ def _head_blob( repo_root, rel ):
 
 
 def _staged_blob( repo_root, rel ):
-    """Ensures: returns the STAGED content of rel, or None when it cannot be read."""
+    """Ensures: returns the staged content of rel, or None when it cannot be read."""
     try:
         out = subprocess.run( [ "git", "show", f":{rel}" ],
                               cwd=repo_root, capture_output=True, text=True, check=True )
@@ -536,14 +493,14 @@ def _staged_blob( repo_root, rel ):
 
 def run_precommit( repo_root ):
     """
-    pre-commit arm — refuse a commit that ADDS a governed artifact failing either test.
+    pre-commit arm — refuse a commit that adds a governed artifact failing either test.
 
     Requires:
         - repo_root is a git work tree
 
     Ensures:
         - returns EXIT_BLOCK listing every offending path with its reason
-        - returns EXIT_ALLOW when no staged ADDITION is governed-and-failing
+        - returns EXIT_ALLOW when no staged addition is governed-and-failing
         - returns EXIT_ALLOW on any internal failure, with the failure printed
     """
     try:
@@ -664,6 +621,7 @@ def run_precommit( repo_root ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Enforce the R&D directory policy." )
     parser.add_argument( "--mode", choices=[ "pretooluse", "precommit" ], required=True,
                          help="pretooluse: read a tool call on stdin. precommit: scan the index." )

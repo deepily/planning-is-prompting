@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-stop_poke.py — mute, restore or read the heartbeat Stop poke (workflow/skeleton-crew.md § 2).
+Mute, restore or read the heartbeat Stop poke (workflow/skeleton-crew.md).
 
     python3 stop_poke.py status
     python3 stop_poke.py mute    [--message "Stop-poke MUTED <date> by Rick's order — ..."]
     python3 stop_poke.py restore
 
-Flips `heartbeat.poke_output_enabled` in ~/.claude/settings.json (override with
-STOP_POKE_SETTINGS) and prints the read-back line: value + modification time, the receipt
-skeleton-crew.md asks the flipping manager to quote.
+It flips `heartbeat.poke_output_enabled` in ~/.claude/settings.json (override with
+STOP_POKE_SETTINGS). It prints the read-back line, value plus modification time, which is
+the receipt the flipping manager quotes.
 
-The edit is a single-line text substitution, NOT a JSON load/dump: every other byte of the
-file (key order, \\u escapes, indentation) survives untouched. The result is still parsed as
-JSON before it is written, so a substitution that broke the file is refused, not saved.
+The edit is a single-line text substitution, not a JSON load and dump, so key order,
+\\u escapes and indentation survive. The result is parsed as JSON before writing, so a
+substitution that broke the file is refused.
 """
 
 import argparse
@@ -96,6 +96,7 @@ def receipt( path ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Mute, restore or read the heartbeat Stop poke." )
     parser.add_argument( "action", choices=[ "status", "mute", "restore" ] )
     parser.add_argument( "--message", default=None, help="mute only: replace poke_disabled_message" )

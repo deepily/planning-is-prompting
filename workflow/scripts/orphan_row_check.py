@@ -1,42 +1,40 @@
 #!/usr/bin/env python3
 """
-orphan_row_check.py: the receipt for session-end §0.35. Is any open row left with nobody to own it?
+Check that no open row is left with nobody to own it (a session-end check).
 
     python3 orphan_row_check.py [--json]
 
-Rick asked three times in two days for managers to adopt their workers' orphan rows (broadcast
-53f040de, 2026-09-28). Each time the adoption was a step someone had to remember, and the rows it
-exists for are in the one place the ordinary board query does not show: the holding area. This
-script makes the step checkable. It FAILS when an open row has no owner who will still be here
-tomorrow, so "re-owned" is no longer a claim, it is an exit code. Row 3dead4cb.
+It fails when an open row has no owner who will still be here tomorrow. That includes rows
+in the holding area, which the ordinary board query does not show.
 
-WHAT COUNTS AS AN ORPHAN, and why each rule is the shape it is:
-    held     a `not_approved` row owned by anyone who is not a manager. A held row belongs to a
-             manager, never to a worker (Rick, 2026-09-26, row 57486c03), so the worker's
-             liveness does not matter. Workers get reaped and respawned under new names.
-    departed an open row (queued, blocked, in_progress, parked...) owned by a non-manager whose
-             seat is not live. A LIVE worker holding its own in_progress row mid-shift is normal,
-             so liveness decides here and only here.
-    unmanaged any open row with an empty `accountable_manager`. No manager's own query can find it.
-    overdue  a `blocked` row whose `next_chase_ts` has passed. The chase date is a field, not a
-             trigger: nothing fires when it passes, so a row blocked on Rick stays blocked on Rick
-             long after he answered (broadcast 2f417cd7, 2026-09-28: four rows, every chase past
-             due). Its owner must re-check the blocker and either unblock it or set a new chase.
+These count as orphans.
 
-MANAGERS come from the fleet roster (~/.claude/fleet-roster.env, every COSA_VOICE_MANAGERS__*
-line): the same file the launcher, the context tick and Last Call read. The operator is exempt
-too (`--exempt`, default "rick").
+    held      a `not_approved` row owned by a non-manager. A held row belongs to a manager,
+              so the worker's liveness does not matter.
 
-"I COULD NOT LOOK" IS NEVER SPELLED "CLEAN". An unreadable store, or an unreadable live-session
-roster when a departed check needs it, exits 2 and says what it could not read. A check that
-reports zero because its read failed is the exact false green that let this slip before.
+    departed  an open row (queued, blocked, in_progress, parked...) of a non-manager whose
+              seat is not live. Only here does liveness decide.
+
+    unmanaged any open row with an empty `accountable_manager`.
+    overdue   a `blocked` row past its `next_chase_ts`. Nothing fires when that date
+              passes, so its owner must unblock it or set a new chase.
+
+Managers come from the fleet roster (~/.claude/fleet-roster.env, every
+COSA_VOICE_MANAGERS__* line). The operator is exempt too (`--exempt`, default "rick").
+
+An unreadable store, or an unreadable live roster when needed, exits 2 and says what it
+could not read. A failed read is never reported as clean.
 
 Exit codes:
-    0  every open row has a manager-side owner and an accountable manager, and no blocked row is
-       past its chase
-    1  at least one finding; each is listed with who should act on it
-    2  the store or the live roster could not be read, so the check did not run
+    0  every open row has a manager-side owner and accountable manager, and no blocked row
+       is past its chase.
+    1  at least one finding, each listed with who should act.
+    2  the store or the live roster could not be read, so the check did not run.
 """
+# Row 3dead4cb. Rick asked three times in two days for managers to adopt their workers' orphan rows
+# (broadcast 53f040de, 2026-09-28), and each time adoption was a step someone had to remember. Held rows
+# belong to a manager: Rick, 2026-09-26, row 57486c03. Overdue: broadcast 2f417cd7, 2026-09-28, four rows
+# blocked on Rick, every chase past due, long after he answered.
 
 import argparse
 import datetime
@@ -110,18 +108,15 @@ def read_managers( path=None ):
 
 
 def api_base():
-    """
-    Ensures:
-        - returns ORPHAN_CHECK_API_BASE, else http://localhost:7999, with no trailing slash
-    """
+    """Return ORPHAN_CHECK_API_BASE, else http://localhost:7999, with no trailing slash."""
     return os.environ.get( "ORPHAN_CHECK_API_BASE", "http://localhost:7999" ).rstrip( "/" )
 
 
 def read_api_key():
     """
-    Ensures:
-        - returns the hook-lane API key, or "" when it cannot be read (the server then answers 401,
-          which surfaces as exit 2, never as a clean board)
+    Return the hook-lane API key, or "" when unreadable.
+
+    The server then answers 401, which surfaces as exit 2, never as a clean board.
     """
     override = os.environ.get( "ORPHAN_CHECK_API_KEY_FILE" )
     if override:
@@ -138,8 +133,11 @@ def read_api_key():
 
 def _get_json( path, params=None, timeout=30 ):
     """
+    GET a URL as JSON.
+
     Ensures:
-        - returns ( status_code, parsed-or-None ); never raises. Transport failure is ( 0, None )
+        - returns ( status_code, parsed-or-None ); never raises
+        - a transport failure is ( 0, None )
     """
     query = f"?{urllib.parse.urlencode( params )}" if params else ""
     req   = urllib.request.Request( f"{api_base()}{path}{query}", headers={ "X-API-Key": read_api_key() } )
@@ -173,14 +171,12 @@ def _read_pages( base_params ):
 
 def read_open_rows():
     """
-    Every non-terminal row on the board: the holding area AND everything else, parked included.
+    Return every open row: the holding area and everything else, parked included.
 
     Ensures:
         - returns a list of row dicts, or None when either read failed
-
-    🔴 TWO READS, ON PURPOSE. The un-status'd query WITHHOLDS the holding area (it reports held
-    rows only as a warning line), and the holding area is where the orphans live. One read would
-    reproduce the blind spot this check exists to close.
+        - makes two reads: the unfiltered query withholds the holding area, which is where
+          the orphans live
     """
     common = { "terse": "true", "unscoped_audit": "true" }
     held   = _read_pages( dict( common, status="not_approved" ) )
@@ -195,20 +191,14 @@ def read_open_rows():
 
 
 def read_live_personas():
-    """
-    Ensures:
-        - returns a set of canonical persona keys with a live session, or None when unreadable
-    """
+    """Return canonical persona keys with a live session, or None when unreadable."""
     status, body = _get_json( "/api/commons/active-sessions" )
     if status != 200 or not isinstance( body, dict ): return None
     return { canonical( s.get( "persona_name" ) ) for s in body.get( "sessions", [] ) if s.get( "persona_name" ) }
 
 
 def parse_ts( text ):
-    """
-    Ensures:
-        - returns an aware datetime for an ISO-8601 string, or None when absent or unparseable
-    """
+    """Return an aware datetime for an ISO-8601 string, or None when absent or unparseable."""
     if not text: return None
     try:
         ts = datetime.datetime.fromisoformat( text.replace( "Z", "+00:00" ) )
@@ -259,20 +249,18 @@ FAILING = ( "held", "departed", "unmanaged", "overdue" )
 
 
 def blockers( row ):
-    """
-    Ensures:
-        - returns the row's blocked_by refs as "kind:id" joined by commas, or "-" when none
-    """
+    """Return the row's blocked_by refs as comma-joined "kind:id", or "-" when none."""
     refs = row.get( "blocked_by" ) or []
     return ",".join( f"{r.get( 'kind' )}:{r.get( 'id' )}" for r in refs ) or "-"
 
 
 def adopt_target( row, managers ):
     """
-    Who should adopt this row, per session-end §0.35 step 2.
+    Return who should adopt this row, by the session-end orphan-row check.
 
     Ensures:
-        - returns the row's accountable_manager when that is a manager, else "" (the caller's seat)
+        - returns the row's accountable_manager when that is a manager, else "", meaning
+          the caller's seat
     """
     manager = canonical( row.get( "accountable_manager" ) )
     return manager if manager in managers else ""
@@ -280,9 +268,9 @@ def adopt_target( row, managers ):
 
 def render( found, managers, total ):
     """
-    Ensures:
-        - returns the human report as a string, one line per finding, ending with the receipt line
-          session-end §0.35 step 5 asks for
+    Return the human report, one line per finding.
+
+    It ends with the receipt line that the session-end orphan-row check asks for.
     """
     lines  = []
     labels = {

@@ -1,38 +1,41 @@
 #!/usr/bin/env python3
 """
-plan_stub_import.py — validate, import and report on a plan's stub manifest (workflow/plan-stub-manifest.md).
+Validate, import and report on a plan's stub manifest (workflow/plan-stub-manifest.md).
 
     python3 plan_stub_import.py validate <manifest>
     python3 plan_stub_import.py import   <manifest> [--write] [--actor "<persona> <session8>"] [--offline]
     python3 plan_stub_import.py status   <manifest>
 
-THE MANIFEST IS THE PLAN'S ROW LIST; THIS SCRIPT IS THE ONLY THING THAT TURNS IT INTO ROWS. Nobody
-types plan rows by hand, because a hand-made row has no stable key and nothing can keep it in step
-with the plan. Rows land in the holding area (`not_approved`) and the operator approves them; this
-script never approves anything.
+The manifest is the plan's row list, and only this script turns it into rows. Nobody types
+plan rows by hand: a hand-made row has no stable key to keep it in step with the plan.
+Rows land in the holding area (`not_approved`) for the operator to approve. This script
+never approves anything.
 
-DRY RUN IS THE DEFAULT. `import` prints the table of rows it would create, with the exact titles it
-would stamp, and writes nothing until `--write` is given.
+Dry run is the default. `import` prints the rows it would create, with the exact titles,
+and writes nothing until `--write` is given.
 
-SAFE TO RE-RUN. A row is matched on the `stub_key: <correlation_key>#<key>` line in its body, so a
-second run creates only what is new, re-titles rows whose "of N" changed, and REPORTS (never
-deletes) a row whose step left the manifest.
+Safe to re-run. A row is matched on the `stub_key: <correlation_key>#<key>` line in its body.
+A second run creates only what is new. It re-titles rows whose "of <M>" changed, and reports
+(never deletes) a row whose step left the manifest.
 
-WHAT THE STORE DOES THAT SHAPES THIS FILE (all measured in lupin's task store code, 2026-10-01):
-    - a create answers 201, not 200. Any 2xx counts as landed
-    - an omitted `status` mints `not_approved` (the holding area); an explicit `queued` is refused
-    - a not_approved mint carries no `blocked_by`, so `depends_on` is written into the body, as text
-    - a title over 120 characters is TRIMMED on create (the tail goes into the body) and REFUSED
-      (422) on an edit. The importer warns before it happens, and a re-stamp sends the trimmed form
-    - a plain query hides not_approved rows; `include_terminal=true` shows them
-    - a non-manager seat may file only P5, and the closed-vs-new ratio gate can refuse a create
+What the store does that shapes this file, as measured in lupin's task store code:
+    - a create answers 201, not 200. Any 2xx counts as landed.
+    - an omitted `status` mints `not_approved`; an explicit `queued` is refused.
+    - a not_approved mint carries no `blocked_by`, so `depends_on` is body text.
+    - a title over 120 characters is trimmed on create, with the tail moved into the body.
+    - an edit with such a title is refused (422). The importer warns first, and a re-stamp
+      sends the trimmed form.
+    - a plain query hides not_approved rows; `include_terminal=true` shows them.
+    - a non-manager seat may file only P5.
+    - the closed-vs-new ratio gate can refuse a create.
 
 Exit codes:
-    0  done (validate clean, dry run printed, import completed, status printed)
-    1  the store could not be read (down, no API key, refused the read)
-    2  a write was attempted and at least one row did not land
-    3  the manifest was rejected, or the arguments were
+    0  done (validate clean, dry run printed, import completed, status printed).
+    1  the store could not be read (down, no API key, refused the read).
+    2  a write was attempted and at least one row did not land.
+    3  the manifest was rejected, or the arguments were.
 """
+# The store behaviour above was measured on 2026-10-01.
 
 import argparse
 import json
@@ -84,17 +87,22 @@ class ManifestError( Exception ):
 
 def api_base():
     """
+    Return the store's base URL, with no trailing slash.
+
     Ensures:
-        - returns PLAN_STUB_API_BASE, else http://localhost:7999, with no trailing slash
+        - returns PLAN_STUB_API_BASE, else http://localhost:7999
     """
     return os.environ.get( "PLAN_STUB_API_BASE", "http://localhost:7999" ).rstrip( "/" )
 
 
 def read_api_key():
     """
+    Read the API key.
+
     Ensures:
-        - returns the key text, or "" when it cannot be read (the store then answers 401 and the
-          caller reports it; an empty key is never mistaken for an empty store)
+        - returns the key text, or "" when it cannot be read
+        - the store then answers 401 and the caller reports it; an empty key is never
+          mistaken for an empty store
     """
     override = os.environ.get( "PLAN_STUB_API_KEY_FILE" )
     if override:
@@ -113,11 +121,10 @@ def read_api_key():
 
 def load_manifest( path ):
     """
+    Read the manifest file as JSON.
+
     Requires:
         - path names a readable file
-
-    Ensures:
-        - returns the parsed JSON value
 
     Raises:
         - ManifestError when the file is missing or is not JSON
@@ -132,7 +139,7 @@ def load_manifest( path ):
 
 def resolve_repo_root( manifest_path, repo_root=None ):
     """
-    The repository `plan_ref` is relative to.
+    Return the repository `plan_ref` is relative to.
 
     Requires:
         - manifest_path names the manifest file
@@ -143,7 +150,7 @@ def resolve_repo_root( manifest_path, repo_root=None ):
         - otherwise returns the git top level of the manifest's own directory
 
     Raises:
-        - ManifestError when no root was given and the manifest is not inside a git repository
+        - ManifestError when no root was given and the manifest is not in a git repository
     """
     if repo_root: return Path( repo_root )
     here = Path( manifest_path ).resolve().parent
@@ -159,13 +166,16 @@ def resolve_repo_root( manifest_path, repo_root=None ):
 
 def plan_file_for( m, root ):
     """
+    Return the plan file's path.
+
     Requires:
         - m is a manifest whose plan_ref may be absent or malformed
         - root is the repo root
 
     Ensures:
-        - returns the plan file Path, root / plan_ref, or None when plan_ref is not a usable
-          repo-relative path (absolute, or climbing out with "..")
+        - returns root / plan_ref
+        - returns None when plan_ref is not a usable repo-relative path (absolute, or
+          climbing out with "..")
     """
     ref = m.get( "plan_ref" ) if isinstance( m, dict ) else None
     if not _is_str( ref ): return None
@@ -176,24 +186,28 @@ def plan_file_for( m, root ):
 
 def plan_phase_numbers( plan_text ):
     """
+    Return the numbers of the plan's phase headings.
+
     Requires:
         - plan_text is the plan file's text
 
     Ensures:
-        - returns the sorted set of N for every heading that begins "Phase N", N an integer
-        - a heading whose phase id is a label ("Phase W-A") is not in this list; see plan_phase_ids
+        - returns the sorted set of integers from headings that begin "Phase <integer>"
+        - a heading whose phase id is a label (such as "W-A") is not listed; see plan_phase_ids
     """
     return sorted( { int( n ) for n in PLAN_HEAD_RE.findall( plan_text ) if n.isdigit() } )
 
 
 def plan_phase_ids( plan_text ):
     """
+    Return the ids of the plan's phase headings.
+
     Requires:
         - plan_text is the plan file's text
 
     Ensures:
-        - returns the sorted set of phase ids, as strings, for every phase heading: "3" for
-          "## Phase 3", "W-A" for "## 3. Phase W-A: ..."
+        - returns the sorted set of phase ids as strings, one per phase heading
+        - "## Phase <3>" gives "3" and "## <3>. Phase <label>: ..." gives the label "W-A"
         - a section number in front of "Phase" is skipped, never read as the id
     """
     return sorted( set( PLAN_HEAD_RE.findall( plan_text ) ) )
@@ -201,24 +215,21 @@ def plan_phase_ids( plan_text ):
 
 def phase_id( ph ):
     """
+    Return the id the plan's heading carries: the phase's label if any, else its number.
+
     Requires:
         - ph is a phase dict whose "phase" is an integer
-
-    Ensures:
-        - returns the id the plan's heading carries: the phase's label when it has one, else its number
     """
     return ph[ "label" ] if "label" in ph else str( ph[ "phase" ] )
 
 
 def _is_str( v ):
+    """Say whether v is a string with non-blank text."""
     return isinstance( v, str ) and v.strip() != ""
 
 
 def phase_key( n ):
-    """
-    Ensures:
-        - returns the key a phase row carries: "ph<N>"
-    """
+    """Return the key a phase row carries: "ph<N>"."""
     return f"ph{n}"
 
 
@@ -232,9 +243,10 @@ def validate_manifest( m, plan_text=None ):
 
     Ensures:
         - returns a list of error strings; empty means the manifest is clean
-        - checks: required fields · no unknown fields · unique keys · every depends_on resolves ·
-          no dependency cycle · every step has acceptance · every empty-steps phase has
-          expand_trigger · phases are numbered 1..N · phase count equals the plan's phase headings
+        - checks required fields, unknown fields, unique keys and resolving depends_on
+        - checks for dependency cycles and for acceptance on every step
+        - checks expand_trigger on every empty-steps phase
+        - checks phases are numbered 1..N and match the plan's phase headings in count
         - never raises
     """
     errs = []
@@ -377,8 +389,10 @@ def validate_manifest( m, plan_text=None ):
 
 def _find_cycle( graph ):
     """
+    Find one dependency cycle.
+
     Requires:
-        - graph maps every key to a list of keys that are all themselves keys of graph
+        - graph maps every key to a list of keys that are all keys of graph
 
     Ensures:
         - returns one cycle as [ a, b, ..., a ], or None when the graph is acyclic
@@ -388,6 +402,7 @@ def _find_cycle( graph ):
     stack  = []
 
     def visit( k ):
+        """Depth-first walk from k, recording the first cycle met."""
         colour[ k ] = GREY
         stack.append( k )
         for d in graph[ k ]:
@@ -408,13 +423,15 @@ def _find_cycle( graph ):
 
 def validate_file( manifest_path, repo_root=None ):
     """
+    Load and judge a manifest file.
+
     Requires:
         - manifest_path names a manifest file
         - repo_root is the --repo-root value, or None for the manifest directory's git top level
 
     Ensures:
-        - returns ( manifest, errors ); the plan-heading check runs against root / plan_ref, and a
-          plan file that cannot be found is itself an error
+        - returns ( manifest, errors ); the plan-heading check runs against root / plan_ref
+        - a plan file that cannot be found is itself an error
 
     Raises:
         - ManifestError when the file cannot be read as JSON, or no repo root can be found
@@ -438,21 +455,25 @@ def validate_file( manifest_path, repo_root=None ):
 
 def phase_is_finished( ph ):
     """
+    Say whether the phase was finished before the import.
+
     Requires:
         - ph is a phase dict from a valid manifest
 
     Ensures:
-        - returns True when the phase has steps and every one carries done_receipt. Such a phase
-          gets no phase row (finished work gets no row; spec section 1 rule 5)
+        - returns True when the phase has steps and every one carries done_receipt
+        - such a phase gets no phase row, since finished work gets no row
     """
+# The no-row rule is spec section 1, rule 5.
     return bool( ph[ "steps" ] ) and all( "done_receipt" in st for st in ph[ "steps" ] )
 
 
 def finished_keys( m ):
     """
+    Return the manifest keys that carry no row because the work was already finished.
+
     Ensures:
-        - returns the set of manifest keys that carry no row because the work was finished before
-          the import: every step with done_receipt, and the row of every finished phase
+        - includes every step with done_receipt and the row of every finished phase
     """
     out = set()
     for ph in m[ "phases" ]:
@@ -463,25 +484,27 @@ def finished_keys( m ):
 
 def build_rows( m ):
     """
-    Turn a VALID manifest into the rows it describes, in board order (phase, then its steps).
+    Turn a valid manifest into its rows, in board order (phase, then its steps).
 
     Requires:
         - m passed validate_manifest
 
     Ensures:
-        - returns [ row ]; each row is { key, kind, title, body, item_class, priority, gate_class,
-          depends_on, stub_key } and the titles follow section 2 of the spec exactly:
-            [PREFIX] <plan name> · Phase P of T · <phase name>
-            [PREFIX] <plan name> · Phase P of T · Step S of M · <step name>
-            [PREFIX] <plan name> · Phase P of T · STUB · <phase name> (expand when <trigger>)
-        - the plan is named by plan_name; no title carries a plan number (Rick, 2026-11-11).
-          "of N" is computed here from the manifest, never typed:
-          the highest phase number (phases may start at 0 or 1; steps always start at 1)
-        - a row's depends_on holds keys; a phase row depends on the previous phase unless it names
-          its own. Keys that carry no row (finished before the import) are left out of it
-        - a step with done_receipt gets NO row but still counts: it keeps its place in "Step S of M",
-          so the totals stay true. A phase whose steps all carry done_receipt gets no phase row
+        - returns rows of { key, kind, title, body, item_class, priority, gate_class,
+          depends_on, stub_key }
+        - titles follow section 2 of the spec exactly:
+            [PREFIX] <plan name> · Phase <P> of <T> · <phase name>
+            [PREFIX] <plan name> · Phase <P> of <T> · Step <S> of <M> · <step name>
+            [PREFIX] <plan name> · Phase <P> of <T> · stub · <phase name> (expand when <trigger>)
+        - the plan is named by plan_name, and no title carries a plan number
+        - "of <T>" is the highest phase number, computed here and never typed (phases may
+          start at 0 or 1; steps always start at 1)
+        - a row's depends_on holds keys; a phase row depends on the previous phase unless it
+          names its own. Keys that carry no row are left out of it
+        - a step with done_receipt gets no row but keeps its place in "Step <S> of <M>", so
+          totals stay true. A phase whose steps all carry done_receipt gets no phase row
     """
+# No plan numbers in titles: Rick's rule.
     prefix  = m[ "prefix" ]
     phases  = sorted( m[ "phases" ], key=lambda p: p[ "phase" ] )
     # "of N" is the HIGHEST phase number, so a plan numbered 0 to 7 ends at "Phase 7 of 7"
@@ -535,8 +558,10 @@ def build_rows( m ):
 
 def row_body( m, row ):
     """
+    Return the row's body text.
+
     Ensures:
-        - returns the body text; its FIRST line is `stub_key: <correlation_key>#<key>`
+        - the first line is `stub_key: <correlation_key>#<key>`
         - depends_on is written as text, because a holding-area mint cannot carry blocked_by
     """
     lines = [ f"stub_key: {row[ 'stub_key' ]}", f"plan: {m[ 'plan_ref' ]}", f"kind: {row[ 'kind' ]}" ]
@@ -547,10 +572,7 @@ def row_body( m, row ):
 
 
 def stored_title( title ):
-    """
-    Ensures:
-        - returns the title as the store keeps it: cut to TITLE_CAP characters
-    """
+    """Return the title as the store keeps it: cut to TITLE_CAP characters."""
     return title[ :TITLE_CAP ]
 
 
@@ -558,6 +580,8 @@ def stored_title( title ):
 
 def call( method, path, payload=None, params=None, timeout=30 ):
     """
+    Make one HTTP request to the store.
+
     Ensures:
         - returns ( status_code, parsed_json_or_text ); never raises
         - a transport failure is ( 0, <reason text> )
@@ -587,15 +611,15 @@ def call( method, path, payload=None, params=None, timeout=30 ):
 
 def fetch_existing( m ):
     """
-    Every row already on the board under this plan's correlation_key, keyed by stub_key.
+    Return every row on the board under this plan's correlation_key, keyed by stub_key.
 
     Ensures:
         - returns ( by_stub_key, unkeyed, error )
-        - reads with include_terminal=true and hide_parked=false, because a plain query silently
-          withholds the holding area, which is exactly where these rows live
+        - reads with include_terminal=true and hide_parked=false, because a plain query
+          silently withholds the holding area, where these rows live
         - pages until the store says there is no more
-        - `unkeyed` counts rows under the key whose body has no stub_key line (hand-made rows)
-        - `error` is None on success, else a string; the caller must not read an error as "empty"
+        - `unkeyed` counts hand-made rows under the key, whose body has no stub_key line
+        - `error` is None on success, else a string, which must not be read as "empty"
     """
     found, unkeyed, offset = {}, 0, 0
     while True:
@@ -622,14 +646,14 @@ def plan_actions( m, existing ):
 
     Ensures:
         - returns ( actions, removed )
-        - action is { row, do, title, store_title, trims, id } with do in
+        - an action is { row, do, title, store_title, trims, id }, with do in
           create | present | restamp | terminal
-        - a row that is done, dropped or wont_fix is NEVER re-stamped: the store refuses an edit to a
-          closed row unless the new title only adds a marker in front of the old one, so a re-stamp
-          would fail on every run. It is `terminal`: reported, left as it is, and not a failure
-        - a row whose stored title already equals the stamped title as the store would keep it is
+        - a done, dropped or wont_fix row is `terminal`: reported, left as is, not a failure
+        - it is never re-stamped: the store refuses an edit to a closed row unless the new
+          title only adds a marker in front, so a re-stamp would fail on every run
+        - a row whose stored title equals the stamped title as the store keeps it is
           `present`, so an over-cap title does not re-stamp on every run
-        - removed lists existing stub_keys that left the manifest, or that now carry done_receipt;
+        - removed lists existing stub_keys that left the manifest or now carry done_receipt;
           they are reported, never deleted
     """
     rows, actions, wanted = build_rows( m ), [], set()
@@ -654,10 +678,12 @@ def plan_actions( m, existing ):
 
 def create_payload( m, row, actor ):
     """
+    Return the POST /api/tasks body.
+
     Ensures:
-        - returns the POST /api/tasks body. `status` is OMITTED on purpose: the store then mints
-          into the holding area, and naming `queued` would be refused
-        - carries only keys the store's create model declares (it forbids extras)
+        - `status` is left out so that the store then mints into the holding area, since
+          naming `queued` would be refused
+        - carries only keys the store's create model declares, which forbids extras
     """
     return {
         "item_class"          : row[ "item_class" ],
@@ -682,13 +708,14 @@ def run_import( m, write, actor, offline=False, out=print ):
         - actor is "<persona> <hex session id>" when write is True
 
     Ensures:
-        - returns ( exit_code, report ); report has created / present / restamped / failed /
-          not_attempted / removed lists
+        - returns ( exit_code, report ), with created, present, restamped, failed,
+          not_attempted and removed lists
         - without `write`, makes no POST or PATCH, whatever the board holds
-        - prints one table: action, key, stamped title; a title that would be trimmed is flagged
-        - a refused row does not stop the run, but a transport failure does, and every row left
-          unattempted is named
-        - exit 2 when any attempted write did not land, so a half-imported plan never reports success
+        - prints one table of action, key and stamped title, flagging any title to be trimmed
+        - a refused row does not stop the run, but a transport failure does, and every
+          unattempted row is named
+        - exit 2 when any attempted write did not land, so a half-imported plan never
+          reports success
     """
     report = { "created": [], "present": [], "left_closed": [], "restamped": [], "failed": [], "not_attempted": [], "removed": [] }
 
@@ -765,12 +792,12 @@ def compute_status( m, existing ):
     Ensures:
         - returns { phases_done, phases_total, live_phase, steps_done, steps_total, blocked,
           held, missing, dropped }
-        - work finished before the import (done_receipt) counts as done and is never "missing"
-        - a phase is done when its own row (if it has one) and every one of its step rows are `done`
-        - the live phase is the first phase that is not done, or None when all are
-        - `blocked` lists { key, on } for every row in status `blocked`, naming kind:id
-        - `held` counts rows still awaiting approval (`not_approved`)
-        - `missing` lists manifest keys that should have a row and have none on the board
+        - work with a done_receipt counts as done and is never "missing"
+        - a phase is done when its own row, if any, and all its step rows are `done`
+        - the live phase is the first phase not done, or None when all are
+        - `blocked` lists { key, on } for every `blocked` row, naming kind:id
+        - `held` counts rows awaiting approval (`not_approved`)
+        - `missing` lists manifest keys that should have a row and have none
     """
     ck     = m[ "correlation_key" ]
     phases = sorted( m[ "phases" ], key=lambda p: p[ "phase" ] )
@@ -779,6 +806,7 @@ def compute_status( m, existing ):
     steps_done = steps_total = 0
 
     def is_done( k ):
+        """Say whether key k counts as done."""
         r = existing.get( f"{ck}#{k}" )
         return k in gone or ( r is not None and r[ "status" ] == "done" )
 
@@ -809,6 +837,8 @@ def compute_status( m, existing ):
 
 def run_status( m, out=print ):
     """
+    Print the plan's status from the board.
+
     Ensures:
         - read-only: performs GETs only
         - returns 0 on a printed status, 1 when the board could not be read
@@ -844,22 +874,23 @@ def run_status( m, out=print ):
 
 def compute_reconcile( m, existing ):
     """
-    Say which phase headings should read done and do not, from the rows on the board. Pure.
+    Say which phase headings should read done and do not. Pure.
 
     Requires:
         - existing maps stub_key to the store row, terminal rows included
 
     Ensures:
-        - returns { phases, eligible }; phases has one entry per manifest phase, in phase order,
-          with { phase, name, heading_key, heading_status, steps, receipts, done, open, verdict }
+        - returns { phases, eligible }; phases has one entry per manifest phase, in order
+        - each is { phase, name, heading_key, heading_status, steps, receipts, done, open,
+          verdict }
         - a step with done_receipt counts as done; a dropped or missing step row does not
-        - verdict is one of: eligible, not complete, closed, closed with open steps, stub,
+        - verdict is one of eligible, not complete, closed, closed with open steps, stub,
           no heading row, finished before import
-        - a heading is eligible only when it is not terminal, its phase lists at least one step and
-          every step is done; a stub phase and a phase without a heading row never are
-        - eligible lists { key, id, phase, steps, step_times } for the eligible headings; step_times
-          holds each done row's updated_ts, or None where the store row carries none
-        - the opposite shape (a terminal heading with an open step) is reported, never an action
+        - a heading is eligible only when it is not terminal, lists at least one step and
+          every step is done; stub phases and phases without a heading row never are
+        - eligible lists { key, id, phase, steps, step_times }; step_times holds each done
+          row's updated_ts, or None where the row has none
+        - a terminal heading with an open step is reported, never an action
     """
     ck, phases, eligible = m[ "correlation_key" ], [], []
     for ph in sorted( m[ "phases" ], key=lambda p: p[ "phase" ] ):
@@ -889,8 +920,10 @@ def compute_reconcile( m, existing ):
 
 def close_reason( e ):
     """
+    Return the reason text for closing an eligible heading.
+
     Ensures:
-        - returns the reason text for closing one eligible heading: every step key, each with its done time
+        - it names every step key with its done time
     """
     parts = [ f"{k} (done {e[ 'step_times' ].get( k ) or 'time not on the row'})" for k in e[ "steps" ] if k in e[ "step_times" ] ]
     return f"Every step of phase {e[ 'phase' ]} is done: " + ", ".join( parts ) + ". Reconciled by plan_stub_import reconcile --close."
@@ -903,7 +936,8 @@ def close_headings( eligible, actor, out=print ):
     Ensures:
         - attempts every heading, whatever an earlier one answered
         - returns the number of headings the store refused or could not be reached for
-        - the receipt carries a placeholder attestation; the store replaces it with the login identity
+        - the receipt carries a placeholder attestation, which the store replaces with the
+          login identity
     """
     failed = 0
     for e in eligible:
@@ -921,15 +955,15 @@ def close_headings( eligible, actor, out=print ):
 
 def run_reconcile( m, check=False, close=False, actor=None, out=print ):
     """
-    Print one line per phase and name the headings that should read done; with close, move them to done.
+    Print one line per phase, naming headings that should read done; close moves them.
 
     Requires:
         - close is set only with a well-formed actor and without check
 
     Ensures:
         - without close it is read-only: performs GETs only
-        - returns 1 when the board could not be read, or when the store refused any close
-        - returns 3 when check is set and at least one heading is eligible, else 0
+        - returns 1 when the board could not be read, or the store refused any close
+        - returns 3 when check is set and a heading is eligible, else 0
     """
     existing, _unkeyed, err = fetch_existing( m )
     if err:
@@ -951,6 +985,7 @@ def run_reconcile( m, check=False, close=False, actor=None, out=print ):
 # ── CLI ──────────────────────────────────────────────────────────────────────────────────────────
 
 def main( argv=None ):
+    """Parse the arguments, run the verb and return its exit code."""
     parser = argparse.ArgumentParser( description="Validate, import and report on a plan stub manifest." )
     sub    = parser.add_subparsers( dest="action", required=True )
 

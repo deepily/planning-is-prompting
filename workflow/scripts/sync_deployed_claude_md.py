@@ -1,42 +1,33 @@
 #!/usr/bin/env python3
 """
-sync_deployed_claude_md.py — bring a deployed `CLAUDE.md` up to the canonical `global/CLAUDE.md`.
+Bring a deployed `CLAUDE.md` up to the canonical `global/CLAUDE.md`.
 
-    THE SUITE NEVER WRITES. THIS WRITES, AND ONLY WHEN YOU SAY SO.
+    The suite never writes. This writes, and only when you say so.
 
-`test_doc_deploy_parity_live.py` reports drift and refuses to fix it, on purpose — a test
-that repairs what it measures can never fail twice. This is the other half: it uses THE SAME
-`doc_deploy_parity.compare()` the test uses, so the script and the test agree by construction
-rather than by two people implementing the same matching rule twice.
+The live parity test reports drift and never fixes it. This script uses the same
+`doc_deploy_parity.compare()` as that test, so the two cannot disagree.
 
-WHAT IT DOES: for each paragraph the comparison reports as DRIFTED, replaces the deployed
-paragraph with the canonical one. Nothing else. It does not add, delete or reorder, and it
-does not touch the paragraphs the comparison reports as present in only one copy — those are
-usually legitimate (a repo-local section, a personal addition) and are somebody's ruling,
-not a script's.
+For each drifted paragraph it replaces the deployed paragraph with the canonical one. It
+does not add, delete or reorder, and leaves only-in paragraphs for a human to rule on.
 
-⚠️ IT REFUSES TO TOUCH A PARAGRAPH WHERE THE DEPLOYED COPY CARRIES A LINE CANONICAL LACKS.
-That is the one case where "sync" would DESTROY something — a local edit the operator made
-on the live file and never pushed back. The script names those and writes NOTHING AT ALL,
-because deciding whose version wins is a human's call. The refusal is all-or-nothing on
-purpose: a partial write leaves the file in a state neither copy describes.
+It refuses when the deployed copy has a line canonical lacks, since syncing would destroy a
+local edit. It names those and writes nothing at all, as a partial write would match
+neither copy. So an edit inside an existing line is not auto-syncable. Only drift where
+the deployed lines are a subset of the canonical ones, such as an added row or bullet, is
+repaired.
 
-CONSEQUENCE OF THAT RULE, stated plainly so nobody reads a refusal as a malfunction: a
-paragraph whose edit landed INSIDE an existing line is not auto-syncable. Replacing it would
-drop the deployed wording of that line, and the script cannot tell a stale sentence from a
-local one. Only drift where the deployed lines are a SUBSET of the canonical lines — a table
-that gained a row, a list that gained a bullet — is repaired here. Everything else is
-reported for a human.
-
-DRY RUN IS THE DEFAULT. `--write` is required to change the file, and it takes a timestamped
-backup first. After writing, the comparison is re-run against WHAT ACTUALLY LANDED rather
-than against what was intended.
+Dry run is the default. `--write` is required, takes a timestamped backup first, and then
+re-runs the comparison against what landed.
 
 Usage:
     python3 sync_deployed_claude_md.py                    # show what would change
+
     python3 sync_deployed_claude_md.py --write            # do it, with a backup
-    python3 sync_deployed_claude_md.py --deployed <path>  # test against a COPY first
+
+    python3 sync_deployed_claude_md.py --deployed <path>  # test against a copy first
 """
+# The live parity test is test_doc_deploy_parity_live.py. It refuses to fix because a test that repairs
+# what it measures can never fail twice.
 
 import argparse
 import difflib
@@ -63,7 +54,7 @@ def default_canonical_path():
 
     Ensures:
         - returns an absolute path derived from this file's own location
-        - reads NO environment variable, so a worktree syncs from ITS OWN canonical copy
+        - reads no environment variable, so a worktree syncs from its own canonical copy
           rather than from whatever checkout an exported variable happens to name
     """
     return os.path.join( parity.repo_root(), "global", "CLAUDE.md" )
@@ -149,7 +140,7 @@ def apply_replacements( deployed_text, replacements ):
     Build the updated document in memory.
 
     Requires:
-        - replacements came from `plan`, so each deployed block occurs EXACTLY once
+        - replacements came from `plan`, so each deployed block occurs exactly once
 
     Ensures:
         - returns the new text; the file on disk is untouched
@@ -197,6 +188,7 @@ def report_refusals( refusals, stream ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description=__doc__,
                                       formatter_class=argparse.RawDescriptionHelpFormatter )
     parser.add_argument( "--write", action="store_true",

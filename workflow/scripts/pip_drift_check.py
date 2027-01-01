@@ -2,36 +2,38 @@
 """
 Report drift between installed planning-is-prompting commands and canonical.
 
-Compares content hashes, not the `**Version**:` field. The field does not track
-content: measured 2026-07-19, 27 of lupin's 36 installed commands differed from
-canonical and 23 of those reported an identical version string.
+It compares content hashes, not the `Version:` field, which does not track content. A
+differing hash with a matching version is its own state (VERSION_LIES), since a
+version-string check would call it current.
 
-That specific combination — hash differs, version matches — is reported as its
-own state (VERSION_LIES), because it is the case the previous version-string
-check reported as current.
-
-A project-customized copy is CURRENT too (row 9aadd0ac item 25). The installer
-writes per-project values into every wrapper: the Project and Prefix lines, the
-directory paths, the heading, and two path-form rewrites. A hash cannot tell those
-from drift, so for an install that sits in a project the canonical text is RENDERED
-for that project and compared byte for byte. It is a render, not an ignore: a wrong
-value on a substituted line still reads VERSION_LIES. In user scope there is no
-project to witness the values, so the hash is the only evidence there.
-
-Spec: src/rnd/2026.07.19-workflow-distribution-user-scope-migration.md §5.3
-Design: io/tmp/2026.10.10-drift-check-item25-design.md (revision 2, reviewed)
+A project-customized copy is current too. The installer writes per-project values into
+every wrapper: the Project and Prefix lines, the directory paths, the heading and two
+path-form rewrites. A hash cannot tell those from drift. So for an install inside a
+project, the canonical text is rendered for that project and compared byte for byte. It is
+a render, not an ignore: a wrong substituted value still reads VERSION_LIES. In user scope
+no project witnesses the values, so the hash is the only evidence.
 
 Usage:
-    python3 pip_drift_check.py                    # check ./.claude/commands
-    python3 pip_drift_check.py --target ~/.claude/commands
-    python3 pip_drift_check.py --all              # sweep every known install
-    python3 pip_drift_check.py --quiet            # one summary line only
-    python3 pip_drift_check.py --root <tree>      # answer for <tree>, on purpose
 
-Exit codes: 0 for a report that read files; 2 when the report could not be a
-measurement (no root, a root that is not the tree this script lives in, a target
-that is absent or held none of the manifest's commands).
+    python3 pip_drift_check.py                    # check ./.claude/commands
+
+    python3 pip_drift_check.py --target ~/.claude/commands
+
+    python3 pip_drift_check.py --all              # sweep every known install
+
+    python3 pip_drift_check.py --quiet            # one summary line only
+
+    python3 pip_drift_check.py --root <tree>      # answer for the named <tree>
+
+Exit codes:
+    0  A report that read files.
+    2  The report could not be a measurement. There is no root, the root is not the tree
+       this script lives in, or the target is absent or holds no manifest command.
 """
+# Measured 2026-07-19: 27 of lupin's 36 installed commands differed from canonical, and 23 of those
+# reported an identical version string. The project-customized rule is row 9aadd0ac item 25.
+# Spec: src/rnd/2026.07.19-workflow-distribution-user-scope-migration.md section 5.3.
+# Design: io/tmp/2026.10.10-drift-check-item25-design.md (revision 2, reviewed).
 
 import argparse
 import difflib
@@ -145,7 +147,7 @@ def load_manifest( root ):
 
     Raises:
         - RuntimeError if the manifest is absent, malformed, or empty. An empty
-          manifest would make every file report CURRENT, so it is refused
+          manifest would make every file report current, so it is refused
           rather than tolerated.
     """
     path = root / MANIFEST_REL
@@ -186,12 +188,14 @@ def manifest_age_days( manifest ):
 
 def name_is_well_formed( text ):
     """
+    Say whether text is a plausible project display name.
+
     Requires:
         - text is a string
+
     Ensures:
-        - returns True when text is a plausible project display name: 1 to 40
-          characters of letters, digits, space, dot, underscore, hyphen, starting
-          with a letter or digit. A sentence, a shell fragment or a long string is not.
+        - True for 1 to 40 characters of letters, digits, space, dot, underscore or hyphen,
+          starting with a letter or digit; not a sentence, shell fragment or long string
     """
     return NAME_RE.match( text ) is not None
 
@@ -222,12 +226,14 @@ def get_install_project( target, home=None ):
 
 def line_prefix_token( line ):
     """
+    Return the project prefix a prefix-bearing line declares, else None.
+
     Requires:
         - line is one line of a wrapper
+
     Ensures:
-        - returns the project prefix a prefix-bearing line declares (the first
-          `[X]` token after a Prefix label, or the one in the "Use `[X]` prefix"
-          sentence), or None for any other line
+        - the prefix is the first `[X]` token after a Prefix label, or the one in the
+          "Use `[X]` prefix" sentence
     """
     use = USE_PREFIX_RE.match( line )
     if use: return use.group( 1 )
@@ -239,11 +245,13 @@ def line_prefix_token( line ):
 
 def is_declaration( line ):
     """
+    Say whether the prefix is the line's value rather than named in passing.
+
     Requires:
         - line is a prefix-bearing line (line_prefix_token is not None)
+
     Ensures:
-        - returns True when the prefix is the line's value (`**Prefix**: `[X]``,
-          the "Use `[X]` prefix" sentence), False when it is named in passing
+        - True for `Prefix: `[X]`` and the "Use `[X]` prefix" sentence
     """
     if USE_PREFIX_RE.match( line ): return True
     return PREFIX_LEAD_RE.search( PREFIX_LINE_RE.match( line ).group( 1 ) ) is not None
@@ -301,16 +309,18 @@ def derive_identity( installed_text ):
 
 def identity_fits_project( identity, project_root ):
     """
+    Say whether the declared identity names the project the install sits in.
+
     Requires:
-        - identity is a dict from derive_identity; project_root is the resolved Path
-          of the project the install sits in
+        - identity is a dict from derive_identity
+        - project_root is the resolved Path of that project
+
     Ensures:
-        - returns True only when every declared value has its shape AND names the
-          project the install sits in: root equals the tree, dir equals its name,
-          and the display name is that name written as words. A value that is
-          merely consistent with itself is not enough (an install re-rooted at
-          /home/rruiz agrees with itself on every line). A root written "." means
-          the project the install sits in, so it fits any project.
+        - True only when every declared value has its shape and names that project: root
+          equals the tree, dir equals its name, display name is that name written as words
+        - self-consistency is not enough: an install re-rooted at /home/rruiz agrees with
+          itself on every line
+        - a root written "." means the install's own project, so it fits any project
     """
     if DIR_RE.match( project_root.name ) is None or ROOT_RE.match( str( project_root ) ) is None:
         return False
@@ -330,11 +340,13 @@ def identity_fits_project( identity, project_root ):
 
 def strip_qualifiers( text ):
     """
+    Remove the two installer path qualifiers.
+
     Requires:
         - text is a string
+
     Ensures:
-        - returns text with the two installer path qualifiers removed where they
-          sit exactly before `src/rnd/` and `workflow/scripts/`; nothing else moves
+        - removes them only where they sit just before `src/rnd/` and `workflow/scripts/`
     """
     for pattern in QUALIFIER_RES:
         text = pattern.sub( "", text )
@@ -423,38 +435,28 @@ def classify( installed_path, canonical_entry, canonical_text, is_self_scan=Fals
     """
     Classify one installed command against its canonical entry.
 
-    ⚠️ THE SELF-SCAN CASE, and why it needs its own detail string (2026-07-26).
-    The DEFAULT target is `./.claude/commands`, which is exactly where
-    `canonical_text` is read from — so on a default run `installed_path` and the
-    canonical file ARE THE SAME FILE. `diff_lines` is then **0 by construction**,
-    and the report said *"content differs … 0 lines differ"*, which is a
-    contradiction a reader cannot act on.
-
-    Nothing was wrong with the VERDICT: the sha still differs from the manifest,
-    which genuinely means the canonical file changed since the manifest was
-    generated. Only the EXPLANATION was vacuous — it described a comparison that
-    had not been made. A number computed against itself is not a measurement, and
-    printing one beside a real finding teaches the reader to discount both.
-
     Requires:
         - installed_path names an existing readable file
         - canonical_entry has 'sha256' and 'version'
         - canonical_text is the canonical file's text
-        - is_self_scan is True when installed_path IS the canonical file
-        - project_root is the resolved Path of the project the install sits in, or
-          None (user scope, or no project): then nothing is rendered and the hash
-          is the only evidence
+        - is_self_scan is True when installed_path is the canonical file
+        - project_root is the resolved Path of the install's project, or None (user scope or
+          no project), and then nothing is rendered and the hash is the only evidence
 
     Ensures:
-        - returns ( state, detail ) where state is one of STATE_ORDER and
-          detail is a human-readable qualifier (may be empty)
-        - on a self-scan the detail names the manifest as the stale party and
-          NEVER reports a line-diff, because no cross-file diff was performed
-        - an install that differs from canonical only in the values the installer
-          writes for its project is CURRENT with detail "project-customized"
-        - the line count in a VERSION_LIES or STALE detail is taken against the
-          rendered canonical, so it counts real differences only
+        - returns ( state, detail ), state in STATE_ORDER, detail possibly empty
+        - on a self-scan the detail names the manifest as stale and reports no line diff,
+          since no cross-file diff was made
+        - an install differing only in the installer's per-project values is current, with
+          detail "project-customized"
+        - a VERSION_LIES or stale line count is against the rendered canonical, so it
+          counts real differences only
     """
+# The self-scan case (2026-07-26): the default target ./.claude/commands is where canonical_text is read
+# from, so on a default run both are the same file and diff_lines is 0. The report said "content
+# differs ... 0 lines differ", which no reader can act on. The verdict was right (the sha differs from
+# the manifest, so the canonical changed after the manifest was generated); only the explanation was
+# vacuous. A number computed against itself is not a measurement.
     text   = installed_path.read_text( encoding="utf-8" )
     digest = hashlib.sha256( installed_path.read_bytes() ).hexdigest()
 
@@ -599,6 +601,7 @@ def discover_targets( root ):
 
 def main():
 
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Report drift between installed PIP commands and canonical." )
     parser.add_argument( "--target", help="install directory to check (default: ./.claude/commands)" )
     parser.add_argument( "--all",    action="store_true", help="sweep user scope plus every sibling project" )

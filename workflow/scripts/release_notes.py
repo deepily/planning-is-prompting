@@ -2,11 +2,10 @@
 """
 Extract release notes for one version from a README.
 
-Prints the body of the section headed "## What's New in <version>" so a release
-page can use it as its notes. Relative markdown links are rewritten to absolute
-blob URLs pinned to the version tag, so they work on the release page.
+Prints the body of the section headed "## What's New in <version>" so a release page can
+use it. Relative markdown links become absolute blob URLs pinned to the version tag.
 
-Used by Step 9 of workflow/branch-pr-and-merge.md:
+The release step of workflow/branch-pr-and-merge.md uses it:
 
     python3 workflow/scripts/release_notes.py --readme README.md \
         --version v0.2.2 --repo-url https://github.com/<owner>/<repo>
@@ -87,6 +86,7 @@ def rewrite_links( text, repo_url, version ):
     base = repo_url.rstrip( "/" ) + "/blob/" + version + "/"
 
     def replace( match ):
+        """Rewrite one relative link to a tag-pinned blob URL."""
         target = match.group( 1 )
         if target.startswith( ABSOLUTE_START ): return match.group( 0 )
         if target.startswith( "./" ): target = target[ 2: ]

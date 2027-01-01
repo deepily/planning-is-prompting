@@ -1,51 +1,39 @@
 #!/usr/bin/env python3
 """
-Doc/deploy parity — does the canonical copy of a paragraph still match the deployed one?
+Report paragraphs where a canonical doc and its deployed copy have drifted apart.
 
-WHY THIS EXISTS (row `dacac717`, filed by Mr. Radio 🦉 on María's finding, 2026-08-29).
-A single stale sentence — *"managers CANNOT re-spin themselves"* — survived FIVE sightings
-across two weeks. Every sighting was fixed on the surface where it was found, and every fix
-left a byte-identical copy somewhere else still reading as authoritative. Two of the four
-surfaces checked on the fifth night were already correct; the stale text survived only in the
-`CLAUDE.md` pair. **A correction that lands on one copy of a duplicated paragraph is
-indistinguishable, to the next reader, from no correction at all.**
+It reports two shapes:
 
-WHAT IT DETECTS, and the distinction is the whole design:
+    drifted   a paragraph in both files in nearly, but not exactly, the same words:
+              somebody edited one copy. This is the defect.
+    only-in   a paragraph with nothing like it in the other file, usually a legitimate
+              local section. Reported separately and quietly, never as a failure.
 
-    DRIFTED   a paragraph that exists in BOTH files in NEARLY the same words, but not the
-              same words. Somebody edited one copy. This is the defect.
-    ONLY-IN   a paragraph present in one file and nothing like it in the other. This is
-              usually LEGITIMATE — a repo-local section, a personal addition — and is
-              reported separately, quietly, never as a failure.
+A whole-file diff cannot tell these apart, and deployed copies are supposed to differ.
 
-A whole-file diff cannot make that distinction, which is why nobody ran one: deployed copies
-are *supposed* to differ, so a tool that flags every difference gets ignored by the second
-week. This one flags only the shape that means "a fix did not propagate."
+It never edits, syncs or reconciles anything. Deployed copies may drift: a live global
+config or a repo `CLAUDE.md` holds text no canonical doc will have. The output is a
+report for a human to rule on.
 
-WHAT IT DELIBERATELY DOES NOT DO
-    It never edits, patches, syncs or "reconciles" anything. Deployed copies are allowed to
-    drift — Rick's live global config is his file, and a repo `CLAUDE.md` legitimately carries
-    text no canonical doc will ever have. **The output is a report for a human to rule on.**
-    A detector that repairs what it finds would have silently overwritten a deliberate local
-    edit the first time it ran.
+Exit codes:
+    0  no drifted pairs (only-in blocks may still be listed).
+    1  at least one drifted pair.
+    2  a configured pair could not be read (a missing file is a finding).
 
-EXIT CODES
-    0   no drifted pairs (only-in blocks may still be listed)
-    1   at least one drifted pair — a human needs to rule
-    2   a configured pair could not be read (a missing file is a finding, not a skip)
+Usage:
+    python3 workflow/scripts/doc_deploy_parity.py [--verbose] [--threshold 0.80]
+    python3 workflow/scripts/doc_deploy_parity.py --pair 'scratch::a.md::b.md'
 
-USAGE
-    python3 workflow/scripts/doc_deploy_parity.py
-    python3 workflow/scripts/doc_deploy_parity.py --verbose      # show only-in blocks too
-    python3 workflow/scripts/doc_deploy_parity.py --threshold 0.80
-    python3 workflow/scripts/doc_deploy_parity.py --pair 'scratch::a.md::b.md'   # check a pair not in the set
-
-UNATTENDED
-    This script only ever ran when a human remembered to run it, which is the same failure mode as
-    the rot it detects. `workflow/scripts/doc-parity-tick.sh` is the crontab-installable runner:
-    silent on a clean pass, a cosa-voice notify on drift, and a fingerprint so a standing finding
-    stops re-alarming every morning. Install line: `doc-parity-tick.sh --print-install`.
+Unattended, `workflow/scripts/doc-parity-tick.sh` runs it from crontab: silent on a clean
+pass, a notify on drift, and a fingerprint so a standing finding stops re-alarming.
+Install line: `doc-parity-tick.sh --print-install`.
 """
+# Why this exists (row dacac717, filed by Mr. Radio on María's finding, 2026-08-29): one stale sentence,
+# "managers cannot re-spin themselves", survived five sightings in two weeks. Each fix left a
+# byte-identical copy elsewhere still reading as authoritative; on the fifth night two of four surfaces
+# were already correct and the stale text survived only in the CLAUDE.md pair. A tool that flags every
+# difference gets ignored by the second week, and one that repairs would overwrite a deliberate local edit.
+# --verbose shows the only-in blocks; --pair checks a pair outside the configured set.
 
 import argparse
 import difflib
@@ -185,11 +173,11 @@ def split_blocks( text ):
         - text is a string
 
     Ensures:
-        - returns a list of ( line_number, raw_block ) for EVERY non-blank block, short
+        - returns a list of ( line_number, raw_block ) for every non-blank block, short
           ones included — a one-line rule is the most valuable thing to keep in sync,
           and dropping it here is what made this tool blind to a third of each file
         - line_number is 1-indexed and points at the block's first line
-        - blank-line separated; fenced code blocks are NOT split internally
+        - blank-line separated; fenced code blocks are not split internally
     """
     blocks   = []
     current  = []
@@ -223,21 +211,21 @@ def normalize( block ):
     Ensures:
         - runs of whitespace become one space, leading/trailing stripped
         - the result is what similarity and exact-match are measured on, so a reflow
-          (a line rewrapped at a different width) is NOT reported as drift
+          (a line rewrapped at a different width) is not reported as drift
     """
     return re.sub( r"\s+", " ", block ).strip()
 
 
 def config_block_keys( normalized ):
     """
-    The bolded key names of a project-configuration paragraph, in order.
+    Return the bolded key names of a project-configuration paragraph, in order.
 
     Requires:
         - normalized is a normalized string
 
     Ensures:
-        - returns the list of names matched by CONFIG_KEY_RE, order preserved
-        - the VALUES are deliberately not returned — they are what may legitimately differ
+        - returns the names matched by CONFIG_KEY_RE, order preserved
+        - the values are not returned, since they may legitimately differ
     """
     return CONFIG_KEY_RE.findall( normalized )
 
@@ -262,24 +250,22 @@ def common_prefix_len( left, right ):
 
 def same_paragraph( c_norm, d_norm, threshold=DEFAULT_THRESHOLD ):
     """
-    Whether two normalized blocks are one paragraph that was edited, and why.
+    Say whether two normalized blocks are one paragraph that was edited, and why.
 
     Requires:
         - both arguments are normalized strings
         - 0 < threshold <= 1
 
     Ensures:
-        - returns ( is_same, reason, ratio, anchor ) where reason is "config-agree",
+        - returns ( is_same, reason, ratio, anchor ), reason one of "config-agree",
           "config-keys", "anchor", "similarity" or ""
-        - "config-agree" means the same paragraph with the SAME keys and different values —
-          an installed copy doing exactly what it should. `compare` consumes it and reports
-          NO drift for it
-        - the ANCHOR rule fires on a shared opening of MIN_ANCHOR_CHARS or more, which
-          catches a paragraph whose body was rewritten (the founding case, ratio 0.50)
-        - the SIMILARITY rule fires at or above `threshold`, which catches a paragraph whose
-          opening was reworded but whose body was left alone — but ONLY when both blocks are
-          at least SIMILARITY_MIN_CHARS long, because short text collides
-        - the two rules are deliberately OR'd: each is blind to the case the other sees
+        - "config-agree" is the same keys with different values: an installed copy doing
+          what it should. `compare` reports no drift for it
+        - the anchor rule fires on a shared opening of MIN_ANCHOR_CHARS or more, catching
+          a rewritten body (the founding case, ratio 0.50)
+        - the similarity rule fires at or above `threshold`, catching a reworded opening,
+          only when both blocks have SIMILARITY_MIN_CHARS or more, as short text collides
+        - the two rules are or'd because each is blind to the case the other sees
     """
     anchor = common_prefix_len( c_norm, d_norm )
     ratio  = difflib.SequenceMatcher( None, c_norm, d_norm ).ratio()
@@ -317,12 +303,12 @@ def compare( canonical_text, deployed_text, threshold=DEFAULT_THRESHOLD ):
     Ensures:
         - returns ( drifted, only_canonical, only_deployed )
         - `drifted` is a list of dicts with keys: ratio, canonical_line, deployed_line,
-          canonical, deployed — one per paragraph present in BOTH copies in nearly, but
+          canonical, deployed — one per paragraph present in both copies in nearly, but
           not exactly, the same words
-        - a PROJECT-CONFIGURATION block whose keys agree is consumed and reported in NO
-          list: its values are supposed to differ per install. One whose keys DISAGREE is
+        - a PROJECT-CONFIGURATION block whose keys agree is consumed and reported in no
+          list: its values are supposed to differ per install. One whose keys disagree is
           reported as drift with reason "config-keys"
-        - a block matching exactly (after normalize) appears in NO list
+        - a block matching exactly (after normalize) appears in no list
         - each deployed block is consumed by at most one match, so one edited paragraph
           cannot be reported twice
     """
@@ -413,6 +399,7 @@ def first_difference( left, right ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Report paragraphs that drifted between a canonical doc and its deployed copy." )
     parser.add_argument( "--threshold", type=float, default=DEFAULT_THRESHOLD,
                          help="similarity at or above which two blocks are the SAME paragraph, edited (default %(default)s)" )
