@@ -10,4 +10,4 @@ description: Direct a manager to drive their board to zero with proof of work. U
 
 Read `WORKFLOW.md`, beside this file, in full, then do every step it gives, in order. Where this page and it differ, it governs.
 
-Target the manager named, or every active manager owing open work. Deliver the directive word for word and tell the user.
+Said directly to you, run it on yourself. Otherwise target the manager named, or every active manager owing open work. Deliver the directive word for word and tell the user.

@@ -11,4 +11,4 @@ description: Find what recent changes left untested or undocumented and plan the
 
 Read `WORKFLOW.md`, beside this file, in full, then do every step it gives, in order. Where this page and it differ, it governs.
 
-Look at the last seven days of history unless a range is given.
+Look at the last seven days of git history unless a range is given.
