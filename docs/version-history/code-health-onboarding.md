@@ -6,6 +6,8 @@ Newest entry first; add new entries at the top of the list below.
 
 ## Version History
 
+**v0.12** (2026.12.31, Pocholo for María, store row `203f573e`) - Step 2 drops the two fixes by hand. The onboarder now gives the vector refresh a start time no other row uses and adds the repo's stale-vector title to the self-closing list; the offboarder removes the title. Needs the Lupin commit for row `203f573e`.
+
 **v0.11** (2026.12.31, Pocholo for María, store row `fe75146b`) - Step 2 now says that the onboarder's output fails Lupin tests which pin counts and lists, which tests those were on planning-is-prompting, and two faults to fix by hand: the vector refresh starts in lupin-mobile's minute, and the repo's stale-vector title is missing from the self-closing list.
 
 **v0.10** (2026.12.31, Pocholo for María, store row `06e56557`) - The three workarounds are gone, because the onboarder now does them (Lupin `54f975b99`). Step 2: the dry run command drops `--switches off` and `--no-hooks`, both now defaults; a table of the dry run's lines replaces the hand check of values and the count script. Step 7: `cosa.repo.doc_lint.backlog` replaces the hand-written script. Also updated: the other-host commands (step 3), linking hooks with `--part host --hooks` (step 4), and what a second run and a missing capability page do (steps 9 and 10). Both commands set `PYTHONDONTWRITEBYTECODE=1`, so they leave no cache files in the Lupin checkout.
