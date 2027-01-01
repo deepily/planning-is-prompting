@@ -56,3 +56,11 @@ def test_the_push_phrase_and_the_way_to_know_stand_once_in_the_home_section():
     for phrase in ( PUBLISH, KNOWS ):
         assert { n : t.count( phrase ) for n, t in texts.items() if phrase in t } == { HOME : 1 }, phrase
     assert "### A kernel persona makes no branch" in texts[ HOME ]
+
+
+def test_a_kernel_persona_publishes_on_the_users_own_word_only():
+    """A push to origin is the user's word alone; a manager passes it on and does not give it."""
+    home = ( WORKFLOW / HOME ).read_text()
+    assert "only on the user's own word, which its manager asks for and passes on" in home
+    for path in [ *WORKFLOW.rglob( "*.md" ), *( WORKFLOW.parent / "docs" / "version-history" ).rglob( "*.md" ) ]:
+        assert "on its manager's word" not in " ".join( path.read_text().split() ), path

@@ -66,7 +66,7 @@ So a seat has no branch. It commits in a detached worktree; its manager merges t
 
 **How a session knows it is a kernel persona: `LUPIN_PERSONA_ID` is set.** Everywhere else in PiP points here. Claude Code seats and people keep their steps as written.
 
-A kernel persona works on its detached worktree and makes and moves no local branch: inside its box the folder of branches is read-only. Wherever a workflow tells it to make a branch, it publishes its commit instead, on its manager's word:
+A kernel persona works on its detached worktree and makes and moves no local branch: inside its box the folder of branches is read-only. Wherever a workflow tells it to make a branch, it publishes its commit instead, and only on the user's own word, which its manager asks for and passes on:
 
 ```bash
 git push origin HEAD:refs/heads/<name>
