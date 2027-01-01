@@ -30,6 +30,13 @@ Exit codes:
     11  the pointer does not name the newest record for this persona.
     12  write, amend: the session id could not be confirmed against the seat's bridge;
         --allow-foreign-session-id escapes.
+    13  write, amend: no identity: `LUPIN_PERSONA_ID` is unset or not eight hex digits, and
+        there is no session bridge.
+
+Under the kernel, `LUPIN_PERSONA_ID` is the id, ahead of the bridge, and the stamp reads
+`persona_id=` instead of `session_id=`. `LUPIN_MEMENTO_MIRROR` is the mirror folder of this
+repository. A kernel persona may not write there, so a mirror write that fails does not fail
+its record.
 """
 
 # Why nothing is left to memory: a written rule to archive a slot before overwriting it did not
@@ -95,6 +102,8 @@ DATEISH_RE      = re.compile( r"\d{4}[.\-]\d{2}[.\-]\d{2}|\d{6,}" )
 POINTER_MARK    = "<!-- MEMENTO POINTER"
 
 REQUIRED_IGNORES = [ "io/mementos/", ".claude-memento.md", ".claude-memento-*.md" ]
+
+MIRROR_NOT_WRITTEN = "not written; the kernel copies this record"
 
 # ---- the EPHEMERAL slot (approach A, plan 2026-08-06 §4.3; Rick GO 2026-08-17) --------
 #
@@ -688,9 +697,73 @@ def seat_session_ids( bridge=None ):
     return _norm( bridge.get( "stable_session_id" ) ), _norm( bridge.get( "session_id" ) )
 
 
+def read_persona_id():
+    """
+    Read the id the kernel gave this persona.
+
+    Ensures:
+        - returns $LUPIN_PERSONA_ID, or None when it is unset or empty
+        - does not judge its form; resolve_session_id does
+    """
+    return os.environ.get( "LUPIN_PERSONA_ID" ) or None
+
+
+def get_stamp_key( sid ):
+    """
+    Return the name under which an id is stamped.
+
+    Requires:
+        - sid is the resolved short id
+
+    Ensures:
+        - "persona_id" when the id is the kernel's, else "session_id", which lupin's
+          dismissal reads (src/lupin_mcp/reap_memento.py)
+    """
+    return "persona_id" if sid == read_persona_id() else "session_id"
+
+
+def resolve_persona_id( persona_id, passed, allow_foreign ):
+    """
+    Resolve the id of a write the kernel identified.
+
+    Requires:
+        - persona_id is a non-empty $LUPIN_PERSONA_ID
+        - passed and allow_foreign are as for resolve_session_id
+
+    Ensures:
+        - returns persona_id when no id is passed or the passed one agrees
+        - returns a disagreeing id only with allow_foreign
+        - SystemExit(13) when persona_id is not eight hex digits
+        - SystemExit(12) for a disagreeing id, and for allow_foreign with no id
+    """
+    if not SID_RE.fullmatch( persona_id ):
+        print( f"REFUSED: LUPIN_PERSONA_ID is {persona_id!r}, not eight lower-case hex digits.", file=sys.stderr )
+        print(  "         It is set, so the session bridge is not consulted in its place.", file=sys.stderr )
+        sys.exit( 13 )
+    if passed is None:
+        if allow_foreign:
+            print( "REFUSED: --allow-foreign-session-id was passed with no --session-id.", file=sys.stderr )
+            sys.exit( 12 )
+        print( f"persona id: {persona_id} — from LUPIN_PERSONA_ID.", file=sys.stderr )
+        return persona_id
+    sid = short_sid( passed )
+    if sid == persona_id:
+        print( f"persona id: {sid} — matches LUPIN_PERSONA_ID.", file=sys.stderr )
+        return sid
+    if allow_foreign:
+        print( f"session id: {sid} — TAKEN AS GIVEN. --allow-foreign-session-id waived the "
+               f"check against LUPIN_PERSONA_ID ({persona_id}).", file=sys.stderr )
+        return sid
+    print( f"REFUSED: --session-id {sid} disagrees with LUPIN_PERSONA_ID ({persona_id}).", file=sys.stderr )
+    print(  "         Omit --session-id to write your own memento.", file=sys.stderr )
+    sys.exit( 12 )
+
+
 def resolve_session_id( passed, verb, allow_foreign=False ):
     """
     Resolve the one session id this write will be stamped with.
+
+    `LUPIN_PERSONA_ID`, when set, answers ahead of the bridge (resolve_persona_id).
 
     Requires:
         - passed is the caller's --session-id, or None when the flag was omitted
@@ -706,10 +779,15 @@ def resolve_session_id( passed, verb, allow_foreign=False ):
         - allow_foreign with a value: that value, with a loud stderr banner, except the
           seat's own transient id, which is still refused
         - allow_foreign with no value: SystemExit(12), a misuse
+        - flag omitted, no bridge and no LUPIN_PERSONA_ID: SystemExit(13)
         - writes nothing; the only side effect is stderr
     """
     # The foreign escape is for another seat's fragment. Stamping your own dead id is never
     # deliberate, and was the defect measured, so it refuses even with the escape.
+    persona_id = read_persona_id()
+    if persona_id is not None:
+        return resolve_persona_id( persona_id, passed, allow_foreign )
+
     stable, transient = seat_session_ids()
 
     if passed is None:
@@ -728,7 +806,8 @@ def resolve_session_id( passed, verb, allow_foreign=False ):
                     file=sys.stderr )
             print(  "            TRANSIENT id. It will not survive a /clear.", file=sys.stderr )
             return transient
-        print(  "REFUSED: no --session-id given, and this seat's bridge could not be read.", file=sys.stderr )
+        print(  "REFUSED: no identity. LUPIN_PERSONA_ID is unset, and this seat's session bridge", file=sys.stderr )
+        print(  "         could not be read.", file=sys.stderr )
         print( f"         looked for cc-<pid>.json under {bridge_sessions_dir()}", file=sys.stderr )
         print(  "         walking this process's parent and grandparent (no cwd fallback —", file=sys.stderr )
         print(  "         a cwd match selects a PEER seat's bridge, which is worse than none).", file=sys.stderr )
@@ -736,7 +815,7 @@ def resolve_session_id( passed, verb, allow_foreign=False ):
         print(  "  A guessed session id writes a memento that nothing can find, so this refuses", file=sys.stderr )
         print(  "  rather than picking one. Name the id AND say you mean it:", file=sys.stderr )
         print( f"      memento_io.py {verb} ... --session-id <id> --allow-foreign-session-id", file=sys.stderr )
-        sys.exit( 12 )
+        sys.exit( 13 )
 
     sid = short_sid( passed )
 
@@ -1122,14 +1201,58 @@ def _refuse_if_record_shaped_pointer( persona_slug, pointer_display ):
     )
 
 
+def get_mirror_root( repo_root ):
+    """
+    Return this repository's mirror folder, read at each call.
+
+    Ensures:
+        - $LUPIN_MEMENTO_MIRROR when set and non-empty; it already names the repository
+        - else ~/.claude/mementos/<repo basename>
+
+    Raises:
+        - ValueError when $LUPIN_MEMENTO_MIRROR is not an absolute path
+    """
+    override = os.environ.get( "LUPIN_MEMENTO_MIRROR" )
+    if not override: return MIRROR_HOME / repo_root.name
+    if not os.path.isabs( override ):
+        raise ValueError( f"LUPIN_MEMENTO_MIRROR is not an absolute path: {override!r}" )
+    return Path( override )
+
+
+def write_mirror_copy( mir_abs, copy ):
+    """
+    Write one mirror copy.
+
+    Requires:
+        - copy() writes mir_abs, whose folder it may assume exists
+
+    Ensures:
+        - returns True when the copy was written
+        - returns False, with a notice on stderr, when it could not be and this is a
+          kernel persona, whose box may not write the mirror
+
+    Raises:
+        - OSError when it could not be written and LUPIN_PERSONA_ID is unset
+    """
+    try:
+        mir_abs.parent.mkdir( parents=True, exist_ok=True )
+        copy()
+    except OSError as e:
+        if read_persona_id() is None: raise
+        print( f"NOTICE: the mirror was not written ({e}). The record stands; the kernel copies it.",
+               file=sys.stderr )
+        return False
+    return True
+
+
 def mirror_path_for( repo_root, rel_path ):
     """
     Return the mirror path outside the repo, preserving the repo-relative path.
 
     Ensures:
-        - the path is under ~/.claude/mementos/<repo basename>/, so a restore is a copy back
+        - the path is under get_mirror_root( repo_root ), so a restore is a copy back
     """
-    return MIRROR_HOME / repo_root.name / rel_path
+    return get_mirror_root( repo_root ) / rel_path
 
 
 # ---------------------------------------------------------------- gitignore guard
@@ -1239,11 +1362,12 @@ def stamp_header( body, persona, sid, slot, written_at, no_post_game_reason=None
           the top it would survive truncation and clear a seat into half a memento
     """
     # Record: store row 547f6565.
-    machine = ( f"<!-- memento-record: persona={persona} session_id={sid} "
+    key     = get_stamp_key( sid )
+    machine = ( f"<!-- memento-record: persona={persona} {key}={sid} "
                 f"written_at={written_at} slot={slot} -->" )
     if no_post_game_reason is not None:
         machine += ( "\n<!-- post-game-waived: "
-                     f"by={persona} session_id={sid} at={written_at} "
+                     f"by={persona} {key}={sid} at={written_at} "
                      f"reason={no_post_game_reason!r} -->" )
     if correlation is not None:
         machine += "\n" + correlation
@@ -1630,7 +1754,7 @@ def print_post_game_refusal( evidence, near_misses, verb ):
     print(  "                                        the mirror and the pointer — never silent)", file=sys.stderr )
 
 
-def pointer_text( record_rel, mirror_abs, record_body ):
+def pointer_text( record_rel, mirror_abs, record_body, not_written=False ):
     """
     Return the pointer file's contents.
 
@@ -1643,6 +1767,7 @@ def pointer_text( record_rel, mirror_abs, record_body ):
     # is_ephemeral_slot). Say "none (ephemeral slot)" rather than the literal "None".
     mirror_line = f"<!-- mirror:  {mirror_abs} -->" if mirror_abs is not None \
                   else "<!-- mirror:  none (ephemeral slot — no mirror by design) -->"
+    if not_written: mirror_line = f"<!-- mirror:  {MIRROR_NOT_WRITTEN} -->"
     header = [
         f"{POINTER_MARK} — NOT THE RECORD. Safe to overwrite; it destroys nothing. -->",
         f"<!-- current: {record_rel} -->",
@@ -1792,10 +1917,13 @@ def cmd_write( args ):
     #    SKIPPED for the ephemeral slot (mir_abs is None): the mirror exists to survive
     #    `git clean` — i.e. to make a memento durable — and durability is exactly what this
     #    slot is built to NOT have. Mirroring it would rebuild the clutter it deletes.
+    mirrored = False
     if not ephemeral:
-        mir_abs.parent.mkdir( parents=True, exist_ok=True )
-        atomic_write_text( mir_abs, text )
-        shutil.copystat( rec_abs, mir_abs )
+        def copy_record():
+            """Write the mirror atomically, with the record's times."""
+            atomic_write_text( mir_abs, text )
+            shutil.copystat( rec_abs, mir_abs )
+        mirrored = write_mirror_copy( mir_abs, copy_record )
 
     # 5. POINTER — safe to clobber ONLY once we have checked that what is sitting there is
     #    actually a pointer.
@@ -1816,17 +1944,19 @@ def cmd_write( args ):
     #    concepts. The ephemeral base is brand-new each boot and has no mirror, so it is skipped.
     if not ephemeral:
         preserve_bare_slot( repo_root, ptr_rel )
-    ptr_abs.write_text( pointer_text( rec_rel, mir_abs, text ) )
+    unmirrored = not ephemeral and not mirrored
+    ptr_abs.write_text( pointer_text( rec_rel, mir_abs, text, not_written=unmirrored ) )
 
     # 6. VERIFY BY EXECUTION, not by assertion. The mirror + gitignore checks are skipped for
     #    the ephemeral slot, which has neither by design (see is_ephemeral_slot).
     problems = []
     if not rec_abs.exists():                   problems.append( f"record missing: {rec_abs}" )
     if not ptr_abs.exists():                   problems.append( f"pointer missing: {ptr_abs}" )
-    if not ephemeral:
+    if mirrored:
         if not mir_abs.exists():               problems.append( f"mirror missing: {mir_abs}" )
         if not problems and sha256_of( rec_abs ) != sha256_of( mir_abs ):
             problems.append( "mirror bytes != record bytes" )
+    if not ephemeral:
         # ⚠️ `base`, NOT `repo_root` — the SAME wrong-tree question as the candor guard
         # above, one step later and about the write that already happened.
         if run_git( base, "check-ignore", "-q", str( rec_rel ) ).returncode != 0:
@@ -1842,10 +1972,10 @@ def cmd_write( args ):
     print_correlation_disclosure( correlated, corr_detail, evidence )
     print( f"RECORD   {rec_abs}" )
     print(  "MIRROR   none (ephemeral slot — no mirror by design)" if ephemeral
-            else f"MIRROR   {mir_abs}" )
+            else f"MIRROR   {mir_abs}" if mirrored else f"MIRROR   {MIRROR_NOT_WRITTEN}" )
     print( f"POINTER  {ptr_abs}  -> current: {rec_rel}" )
     print( f"sha256   {sha256_of( rec_abs )}"
-           + ( "" if ephemeral else "  (record == mirror)" ) )
+           + ( "  (record == mirror)" if mirrored else "" ) )
     return 0
 
 
@@ -1951,14 +2081,15 @@ def sync_record( repo_root, rec_abs, seat_root=None ):
     else:
         rec_rel = rec_abs.relative_to( base )
         mir_abs = mirror_path_for( repo_root, rec_rel )
-        mir_abs.parent.mkdir( parents=True, exist_ok=True )
-        shutil.copy2( rec_abs, mir_abs )
+        mirrored = write_mirror_copy( mir_abs, lambda: shutil.copy2( rec_abs, mir_abs ) )
         stem    = HEX8_SUFFIX_RE.sub( "", rec_rel.stem )
         persona = stem if slot == "io" else stem.replace( ".claude-memento-", "" )
 
     text    = rec_abs.read_text()
     ptr_abs = base / pointer_rel_path( slot, persona )
-    ptr_abs.write_text( pointer_text( rec_rel, mir_abs, text ) )
+    unmirrored = slot != "tmp" and not mirrored
+    ptr_abs.write_text( pointer_text( rec_rel, mir_abs, text, not_written=unmirrored ) )
+    if unmirrored: return rec_rel, MIRROR_NOT_WRITTEN, ptr_abs
 
     if mir_abs is not None and sha256_of( rec_abs ) != sha256_of( mir_abs ):
         print( f"FAILED: mirror bytes != record bytes after sync: {mir_abs}", file=sys.stderr )
@@ -2154,15 +2285,16 @@ def cmd_amend( args ):
     correlated, corr_detail = post_game_correlation( repo_root, retros, evidence ) if retros else ( False, [] )
     corr_stamp              = correlation_stamp( correlated, corr_detail )
 
+    key    = get_stamp_key( sid )
     waiver = ""
     if owed and args.no_post_game is not None:
-        waiver = ( f"<!-- post-game-waived: by={persona} session_id={sid} at={stamped} "
+        waiver = ( f"<!-- post-game-waived: by={persona} {key}={sid} at={stamped} "
                    f"reason={args.no_post_game!r} -->\n"
                    f"**POST-GAME WAIVED** by {persona} ({sid}) at {stamped} — a crew ran and no retro "
                    f"was written. Reason given: {args.no_post_game}\n\n" )
 
     block = ( f"\n\n---\n\n"
-              f"<!-- memento-amendment: by={persona} session_id={sid} amended_at={stamped} -->\n"
+              f"<!-- memento-amendment: by={persona} {key}={sid} amended_at={stamped} -->\n"
               f"**AMENDED** {stamped} — {persona} ({sid})\n\n"
               f"{waiver}"
               f"{corr_stamp + chr( 10 ) if corr_stamp else ''}"
@@ -2185,10 +2317,11 @@ def cmd_amend( args ):
     print_correlation_disclosure( correlated, corr_detail, evidence )
     print( f"RECORD   {rec_abs}  (appended; nothing overwritten)" )
     print(  "MIRROR   none (ephemeral slot — no mirror by design)" if mir_abs is None
+            else f"MIRROR   {mir_abs}" if mir_abs == MIRROR_NOT_WRITTEN
             else f"MIRROR   {mir_abs}  (re-synced in the same call)" )
     print( f"POINTER  {ptr_abs}  -> current: {rec_rel}" )
     print( f"sha256   {sha256_of( rec_abs )}"
-           + ( "" if mir_abs is None else "  (record == mirror)" ) )
+           + ( "" if mir_abs in ( None, MIRROR_NOT_WRITTEN ) else "  (record == mirror)" ) )
     return 0
 
 
@@ -2371,9 +2504,10 @@ def cmd_adopt( args ):
     assert_pointer_names_newest( repo_root, args.slot, persona, deliberate_older=args.allow_older, seat_root=seat_root )
 
     print( f"RECORD   {rec_abs}  (UNCHANGED — adopt never writes record bytes)" )
-    print( f"MIRROR   {mir_abs}  (written/refreshed in this call)" )
+    mirrored = mir_abs != MIRROR_NOT_WRITTEN
+    print( f"MIRROR   {mir_abs}" + ( "  (written/refreshed in this call)" if mirrored else "" ) )
     print( f"POINTER  {ptr_abs}  -> current: {rec_rel}" )
-    print( f"sha256   {after}  (record == mirror)" )
+    print( f"sha256   {after}" + ( "  (record == mirror)" if mirrored else "" ) )
     return 0
 
 
@@ -2419,7 +2553,8 @@ def cmd_regenerate_pointer( args ):
     rec_rel = rec_abs.relative_to( base )
     ptr_abs = base / pointer_rel_path( args.slot, persona )
     mir_abs = None if is_ephemeral_slot( args.slot ) else mirror_path_for( repo_root, rec_rel )
-    ptr_abs.write_text( pointer_text( rec_rel, mir_abs, rec_abs.read_text() ) )
+    unmirrored = mir_abs is not None and read_persona_id() is not None and not mir_abs.exists()
+    ptr_abs.write_text( pointer_text( rec_rel, mir_abs, rec_abs.read_text(), not_written=unmirrored ) )
     print( f"POINTER  {ptr_abs}  -> current: {rec_rel}" )
     return 0
 
@@ -2491,8 +2626,8 @@ def preserve_bare_slot( repo_root, ptr_rel ):
 
     shutil.copy2( ptr_abs, twin_abs )
     mir_abs = mirror_path_for( repo_root, twin_rel )
-    mir_abs.parent.mkdir( parents=True, exist_ok=True )
-    shutil.copy2( twin_abs, mir_abs )
+    if not write_mirror_copy( mir_abs, lambda: shutil.copy2( twin_abs, mir_abs ) ):
+        return twin_rel
 
     if not mir_abs.exists() or sha256_of( twin_abs ) != sha256_of( mir_abs ):
         sys.exit( f"REFUSED: preserved {twin_rel} but could not mirror it to {mir_abs}. "
@@ -2669,7 +2804,7 @@ def verify_receipt_path( repo_root ):
         - the path is outside the repo, beside the mirror it audits: a receipt in the tree
           would be gitignored, would not survive a clone and would tempt a commit
     """
-    return MIRROR_HOME / repo_root.name / VERIFY_RECEIPT_NAME
+    return get_mirror_root( repo_root ) / VERIFY_RECEIPT_NAME
 
 
 def stamp_verify_receipt( repo_root ):
@@ -2884,14 +3019,14 @@ def iter_mirror_mementos( repo_root ):
           set difference
         - yields nothing when the mirror root does not exist; naming that is the caller's job
     """
-    mir_root = MIRROR_HOME / repo_root.name
+    mir_root = get_mirror_root( repo_root )
     if not mir_root.is_dir(): return
     for p in sorted( mir_root.rglob( "*.md" ) ):
         yield p.relative_to( mir_root )
 
 
 WAIVER_RE = re.compile(
-    r"<!--\s*post-game-waived:\s*by=(?P<by>.*?)\s+session_id=(?P<sid>\S+)\s+"
+    r"<!--\s*post-game-waived:\s*by=(?P<by>.*?)\s+(?:session_id|persona_id)=(?P<sid>\S+)\s+"
     r"at=(?P<at>\S+)\s+reason=(?P<reason>.*?)\s*-->" )
 
 CORRELATION_RE = re.compile(
@@ -2970,7 +3105,7 @@ def cmd_waivers( args ):
     # stamp was justified as having a reader, and this is that reader. The verb lives beside the
     # gate because an audit script elsewhere is one more thing to remember.
     repo_root = find_repo_root( args.repo or Path.cwd() )
-    mir_root  = MIRROR_HOME / repo_root.name
+    mir_root  = get_mirror_root( repo_root )
 
     # POINTERS ARE EXCLUDED, and this was a MEASURED defect in the first version of this verb,
     # not a precaution. A pointer is a DERIVED COPY of a record — same bytes, same waiver stamp —
@@ -3080,7 +3215,7 @@ def cmd_verify( args ):
     # mirror whether the repo record still exists, which is the sign of a clobbered record; and
     # a scan of nothing (`0/0`) exited 0. A gitignored io folder does not survive a clone.
     repo_root = find_repo_root( args.repo or Path.cwd() )
-    mir_root  = MIRROR_HOME / repo_root.name
+    mir_root  = get_mirror_root( repo_root )
 
     files    = list( iter_repo_mementos( repo_root ) )
     records  = []

@@ -6,6 +6,7 @@ Moved out of `workflow/memento-management.md` (lines 567-584 at `d73f36b`) witho
 
 ## Version History
 
+- **v2.5 (2027-01-01, Rio for María, the kernel port, AP3)** — `memento_io.py` takes its id from `LUPIN_PERSONA_ID` ahead of the session bridge and stamps such a record `persona_id=`; every other record is unchanged, and the waiver reader accepts both keys. With neither source, `write` and `amend` refuse with exit 13 (it was 12). The mirror folder comes from `LUPIN_MEMENTO_MIRROR` when set. A kernel persona's mirror write that fails no longer fails its record. Not yet tried in a consuming project: that is the kernel's Bootstrap-4.
 - **v2.4 (2026-10-10, store row `735e312f`, stale references C2 to C6)** — Status line now says v2.4 (it said v1.8); the 2026-09-02 "v1.8" entry is relabelled v1.10 (v1.8 was used twice); the "§3.4 rescue" pointer says "see the warning below"; the two sections numbered §3.5 are now distinct (§3.4b is §3.8, "Composition order at spawn time" is §3.9); the `Edit` sentence says what the installed guard does; the verb list adds `amend`, `adopt` and `waivers`.
 - **v2.3 (2026-10-09, Extra 2, store row `9aadd0ac`)** — §0 beat 2 said "8-element contract"; §2 has nine, and now so does §0.
 - **v2.2 (2026-10-09, Sam 🎙️)** — Pruning pilot batch two, shortlist rows 29-30 (store row `681745a9`): the `.claude-session.md` contrast is stated once, in the §6 table, and the waivers rules paragraph and three bullets point to the verb's docstring and comments (read-only, not a gate and exit 4 kept in the lead-in). Net 6 non-blank lines.

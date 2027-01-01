@@ -395,7 +395,7 @@ def test_no_bridge_and_no_flag_refuses_rather_than_guessing( tmp_path ):
 
     r = _write( repo, body, None )
 
-    assert r.returncode == 12, f"expected exit 12, got {r.returncode}\n{r.stderr}"
+    assert r.returncode == 13, f"expected exit 13, got {r.returncode}\n{r.stderr}"
     assert _record_names( repo ) == [], "a REFUSED write left a record behind"
 
 
