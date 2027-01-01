@@ -1,0 +1,29 @@
+# The skills a kernel persona is given: group -> skill name -> workflow file under workflow/.
+# Each skill's SKILL.md is slash-command-templates/<skill name>-template.md.
+# Checked by scripts/test_skills_list.py.
+session:
+  plan-session-start:          session-start.md
+  plan-session-checkpoint:     session-checkpoint.md
+  plan-session-end:            session-end.md
+  plan-history-management:     history-management.md
+  plan-todo:                   todo-management.md
+  plan-memento:                memento-management.md
+planning:
+  p-is-p-00-start-here:        p-is-p-00-start-here.md
+  p-is-p-01-planning:          p-is-p-01-planning-the-work.md
+  p-is-p-02-documentation:     p-is-p-02-documenting-the-implementation.md
+doing:
+  plan-test-baseline:          testing-baseline.md
+  plan-test-remediation:       testing-remediation.md
+  plan-test-harness-update:    testing-harness-update.md
+  plan-bug-fix-mode:           bug-fix-mode.md
+  plan-bug-fix-mode-start:     bug-fix-mode.md
+  plan-bug-fix-mode-continue:  bug-fix-mode.md
+  plan-bug-fix-mode-wrap:      bug-fix-mode.md
+  plan-bug-fix-mode-close:     bug-fix-mode.md
+  plan-branch-pr-and-merge:    branch-pr-and-merge.md
+talking:
+  plan-decide:                 decision-walkthrough.md
+  plan-last-call:              last-call.md
+  plan-push:                   push-to-completion.md
+  plan-kiss:                   brevity-mandate.md
