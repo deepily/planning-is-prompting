@@ -84,6 +84,11 @@ Each has a canonical doc in `workflow/` and a usage section in `INSTALLATION-GUI
 
 **Editing workflow templates**: keep them generalizable — use placeholders (`[PROJECT]`, `[SHORT_PROJECT_PREFIX]`, `/path/to/project/`). Include **Purpose**, **When to use**, **Key activities** at the top. Add examples. Version significant changes with a date and change summary in `docs/version-history/<name>.md`.
 
+**Writing Python in `workflow/scripts/`**: search before you write. This repo is in the reuse index, so call `check_exists` on the cosa-voice MCP for each new function or class.
+- A plan carries an outcome line with the receipt for each one, as `workflow/plan-review.md` §4 describes. Its review adds the `RULING` line and the `SEARCHED` lines.
+- The reviewer reads and follows Lupin's `.claude/skills/reuse-reviewer/SKILL.md`.
+- The pre-commit hook refuses a new function or class with no docstring, and docstrings that break Lupin's standard. Markdown findings are warnings.
+
 **History management**: never let `history.md` exceed 25k tokens; health-check before adding a large session summary; archive proactively when the forecast shows a breach within 7 days; use milestone markers (`✅ COMPLETE`, `🎯 ACHIEVEMENT`) to guide split points.
 
 ## File Naming Conventions

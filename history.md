@@ -2,7 +2,7 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 251 (2026-12-31 11:26 to 2027-01-01 about 00:50 EST, María 🌸 stable `d0bbf935`, manager)**. v0.2.6 is released and this branch tracks v0.2.8. Code search and the commit check now work on this repo. **Next**: nothing is owed. Rick decides when this repo's four scheduled jobs are switched on, and whether `TODO.md` is archived.
+`RESUME HERE`: **Session 251 (2026-12-31 11:26 to 2027-01-01 about 00:50 EST, María 🌸 stable `d0bbf935`, manager)**. v0.2.6 is released and this branch tracks v0.2.8. Code search and the commit check now work on this repo. **Next** (row `fe75146b`): prove the two merge gates, which needs a person to make the deliberately bad commits. Then Rick decides when this repo's four scheduled jobs go on, and whether `TODO.md` is archived.
 
 1. **Voice agent skill** (P0 `4e24a682`): the last corrections are merged in lupin as `f19d996db`, after Mr. Radio's review. The review document's last four differences are settled (`dd389f6`).
 2. **Onboarding guide** (P1 `3837dfc1`): Rick chose this repo for the test. Two readers tried it from the text alone and found 45 gaps in all (`7e2c75f`, `a1fede7`).
@@ -14,9 +14,10 @@
 8. **Learned**: a new repo's settings break lupin tests that pin job counts, so those updates belong in the same change. The setup tool also copies a clashing start minute and misses one title list. The guide now says so.
 9. **First index** (row `fe75146b`): Rick recreated the two lupin servers. The build took 65 minutes and all four checks passed. The run corrected the guide's index step, merged as `ff3e082`.
 10. **Setup tool follow-up** (row `203f573e`): it now picks a free start time and lists the self-closing title, merged in lupin as `08d7f1150`. John's review found six small problems and four were fixed first.
-11. **Learned**: a command typed with an exclamation mark runs inside the session, so the branch guard refuses it there too.
+11. **Search first**: `CLAUDE.md` now tells builders here to search the index before writing Python. No plan has been written under it yet.
+12. **Learned**: a command typed with an exclamation mark runs inside the session, so the branch guard refuses it there too.
 
-**Files**: `workflow/code-health-onboarding.md` and its version history, `workflow/scripts/` (30 files), `src/conf/markdown-scope.txt`, `src/rnd/2026.12.17-voice-agent-skill-review.md`, `README.md`, `history.md`, `TODO.md`.
+**Files**: `workflow/code-health-onboarding.md` and its version history, `workflow/scripts/` (30 files), `src/conf/markdown-scope.txt`, `src/rnd/2026.12.17-voice-agent-skill-review.md`, `CLAUDE.md`, `README.md`, `history.md`, `TODO.md`.
 
 **Previous `RESUME HERE`**: **Session 250 (2026-12-17 about 15:00 to 18:20 EST, María 🌸 stable `e8650500`, manager, no seats)**. Rick's voice-skill P0 (`4e24a682`) is two-thirds done: the rewritten skill is merged in lupin (`f2270042c`), and Mr. Radio's explainer job was built from it. **Next**: when Mr. Radio's preview job (`a91f1ad5`, lupin `00617023d`) merges, merge it into lupin worktree `maria-voice-skill-2`, add the four waiting fixes to `71efdf2fe`, run the guards, get a review, merge, close the P0. The onboarding row `3837dfc1` is chased 21 December.
 
