@@ -1557,7 +1557,7 @@ After installation, test with: `/plan-test-baseline` (dry-run to see what would 
 
 Instead of copying the planning-is-prompting slash commands and manually customizing them, you can start from **parameterized templates** that make all project-specific values explicit:
 
-**Location**: `workflow/slash-command-templates/`
+**Location**: `workflow/slash-command-templates/install/`
 
 | Template | Target Command |
 |----------|----------------|
