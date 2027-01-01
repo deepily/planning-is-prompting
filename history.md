@@ -2,15 +2,19 @@
 
 > ✅ **Archived at 18,886 tokens, now about 6,683 (2026-11-14, `tiktoken` `cl100k_base`, measured after the cut).** Sessions 206–227 → `history/2026-09-22-to-10-31-history.md`. Cut at the Sunday 2026-11-01 boundary. Measure with a tokenizer, not `get-token-count.sh`.
 
-`RESUME HERE`: **Session 251 (2026-12-31 from 11:26 EST, María 🌸 stable `d0bbf935`, manager)**. Rick's P0 and P1 are closed. **Next**: when Lupin pull request 27 (v0.2.6) merges, run this repo's pull request and open the branch tracking v0.2.8 (row `f9ddc0d7`). Then do the real code-health setup on this repo (row `fe75146b`).
+`RESUME HERE`: **Session 251 (2026-12-31, 11:26 to about 20:50 EST, María 🌸 stable `d0bbf935`, manager)**. v0.2.6 is released and this branch tracks v0.2.8. The real code-health setup of this repo is done up to the server step. **Next**: Rick runs `io/tmp/2026.12.31-recreate-lupin-servers.sh` in an ordinary terminal. Then build the first index, run its four checks and finish the guide (row `fe75146b`).
 
 1. **Voice agent skill** (P0 `4e24a682`): the last corrections are merged in lupin as `f19d996db`, after Mr. Radio's review. The review document's last four differences are settled (`dd389f6`).
-2. **Onboarding guide** (P1 `3837dfc1`): Rick chose this repo for the test. Pocholo's dry run found 27 gaps (`7e2c75f`). John repeated it from the new text with no questions and found 18 more (`a1fede7`). 1,497 script tests pass. Nobody has run the steps after the dry run.
-3. **Rick's rulings**: do the real setup here once the Lupin pull request merges, with Markdown only warned about; the branch after this one tracks v0.2.8.
-4. **Setup tool** (row `06e56557`): safer defaults and a clearer dry run, being built by Pocholo in a lupin worktree.
-5. **Learned**: the setup tool turns paid jobs on and installs a blocking commit hook by default, so the guide passes flags against both until that row ships.
+2. **Onboarding guide** (P1 `3837dfc1`): Rick chose this repo for the test. Two readers tried it from the text alone and found 45 gaps in all (`7e2c75f`, `a1fede7`).
+3. **Release**: pull request 10 merged as `11cdf57`, and v0.2.6 is tagged and published. Rick created the v0.2.8 branch, because sessions may not create branches.
+4. **Setup tool** (row `06e56557`): safer defaults, a clearer dry run and a backlog command are merged in lupin as `54f975b99`. The guide lost the matching workarounds (`a8fdc83`).
+5. **Real setup** (row `fe75146b`): the settings are merged in lupin as `19614330b`, with every job off. 11,265 lupin guards and related unit tests passed.
+6. **Docstrings**: 3,710 findings and 40 missing docstrings went to zero in 30 scripts, merged as `883bb62`. A syntax-tree comparison shows the code unchanged, and 1,497 script tests pass. The reasons moved into comments. Only the largest cuts had a second reader.
+7. **Commit check**: the pre-commit and pre-push hooks are linked here. Markdown is only warned about (`src/conf/markdown-scope.txt`).
+8. **Learned**: a new repo's settings break lupin tests that pin job counts, so those updates belong in the same change. The setup tool also copies a clashing start minute and misses one title list. The guide now says so.
+9. **Learned**: a command typed with an exclamation mark runs inside the session, so the branch guard refuses it there too.
 
-**Files**: `workflow/code-health-onboarding.md` and its version history, `src/rnd/2026.12.17-voice-agent-skill-review.md`, `README.md`, `history.md`, `TODO.md`.
+**Files**: `workflow/code-health-onboarding.md` and its version history, `workflow/scripts/` (30 files), `src/conf/markdown-scope.txt`, `src/rnd/2026.12.17-voice-agent-skill-review.md`, `README.md`, `history.md`, `TODO.md`.
 
 **Previous `RESUME HERE`**: **Session 250 (2026-12-17 about 15:00 to 18:20 EST, María 🌸 stable `e8650500`, manager, no seats)**. Rick's voice-skill P0 (`4e24a682`) is two-thirds done: the rewritten skill is merged in lupin (`f2270042c`), and Mr. Radio's explainer job was built from it. **Next**: when Mr. Radio's preview job (`a91f1ad5`, lupin `00617023d`) merges, merge it into lupin worktree `maria-voice-skill-2`, add the four waiting fixes to `71efdf2fe`, run the guards, get a review, merge, close the P0. The onboarding row `3837dfc1` is chased 21 December.
 

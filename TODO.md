@@ -40,6 +40,7 @@ re-spinning, not seats that are working. Her own timer is durable; María's is n
 > not settle from the file alone — a possible supersession, or a standing rule that may have
 > overtaken a past "no". Those are for a human to confirm, and I did not act on any of them.
 
+- [ ] **Archive TODO.md again** (María 🌸, Session 251): the file measures about 32,000 tokens. The session-end check proposes an archive pass, which needs Rick's yes, and Rick was offline. `horizon: next`
 - [ ] **🔴 24 row-control tests in the lupin tree still call the handler by name, and every one would pass against a pane whose controls are unreachable** — Rio ⚡ measured it, María S190, 2026-09-02. **At the fork `b5cd92dd`: of 20 tests touching a row or batch control, ZERO reached a real event. Not "few". None.** ⇒ **The claim that holds is about DETECTION, not about how the defect got there** — and Rio refuted my stronger reading with his own data before it was written down. `holding_area_panel` was 0 dispatch / 10 by-name **and so was `task_list_panel` at 0 / 5, which was correctly wired and working the whole time.** So by-name testing did not CAUSE the missing listener; **it caused the missing listener to go UNSEEN.** ⇒ **A by-name test cannot notice a missing route, so a pane tested only that way can be broken or fine and look identical either way.** That is what the 0-of-20 buys, and it is enough: it is why ten green tests sat over a pane where every control was dead. ⇒ ⚠️ **The whole-tier figure is the trap**: 25 of 54 reaching a real event reads as *half covered* and is **carried entirely by three files doing overlay and flow-ratio work**, while the row-control surface sat at 0 of 20. **An aggregate that averages a well-covered surface with a blind one reports neither** — the wrong-corpus defect arriving on a coverage percentage. ⇒ **Now 16 of 50 (32%); the remaining 24 are where the lesson has not landed.** The classifier was validated with a positive control in BOTH directions before the zero was trusted, and it resolves helper functions (a test calling `clickIt()` dispatches without containing the word, so a plain grep under-counts into a comfortable *"a few do"*). **Commands are in Rio's memento so the next seat re-derives rather than quotes.** Testing | **`horizon: next`** — waits on a free seat, not on a ruling
 - [ ] **Move `notifications.html` to content-hashed bundles and DELETE every cache-bust guard** — Pocholo 📣, María S190, 2026-09-02. `multiplexer.html` **already** resolves a content-hashed bundle name from a build manifest at runtime — **there is no token to forget because the hash IS the content.** Verified against the build script and a live manifest rather than read off a header comment. ⇒ **Every `?v=` guard either worker wrote tonight exists only because `notifications.html` has not moved to it**, so this is the fix for the whole class rather than another guard on top: **it deletes guards instead of adding them.** Named in `test_task_body_overlay_cache_bust.py` so the next reader finds it instead of re-deriving it. Testing / Build | **`horizon: next`**
 
@@ -245,6 +246,10 @@ whole reason that prefix exists.
 ## Decisions Log
 
 → Entries dated before 2026-09-20 archived 2026-10-04 to `todo-archive/2026.10.04-resume-here-and-decisions-log-recut.md`.
+
+### 2026-12-31: Rick's own account pays for this repo's reuse searches (Rick, card; row `fe75146b`)
+
+The question was whose account the Jev key bills. Rick answered that it is theirs and to go ahead, with the spending limit at $60 as the card said. Holding the setup until the account was checked was the alternative.
 
 ### 2026-12-31: The branch after v0.2.6 tracks Lupin v0.2.8 (Rick, voice; row `f9ddc0d7`)
 
