@@ -1,36 +1,32 @@
 #!/usr/bin/env python3
 """
-last_call_window.py — is a scheduled close near enough that a context re-spin is pointless?
+Say whether a scheduled close is near enough that a context re-spin is pointless.
 
-Row 6380199b. On 2026-09-28 a seat self-re-spun at 50.8% context 29 minutes before closing
-time, and Rick called it pointless: the fresh seat spent the rest of the session rebuilding
-what the old one already knew, only to close. The 50% re-spin rule
-(workflow/manager-context-monitoring.md) had no idea a close was coming.
+A seat that re-spins shortly before closing time spends the rest of the session rebuilding
+what it already knew. The re-spin paths (the manager tick and lupin's self_respin guard)
+ask one question. Is there a Last Call whose closing time is within the window, with its
+row still open? If so, they skip the re-spin and close out on the current context.
 
-This answers one question for the re-spin paths (the manager tick, and lupin's self_respin
-guard): is there a Last Call whose CLOSING TIME is within the window, and whose row is still
-open? If so, skip the re-spin and finish the close-out on the current context.
+It is keyed on close_at, not wrap_at: the re-spin is wasted when the session ends soon.
+The window is 60 minutes by default, and one flag changes it.
 
-    Keyed on close_at, not wrap_at (Tiffany's input, row 6380199b): the re-spin is wasted
-    when the session ends soon, and closing time is when it ends.
-    Window: 60 minutes by default. Measured cases: 29 min out, skip (Rick called that
-    re-spin pointless); 78 min out, re-spin. Ruled by María under skeleton-crew standing
-    authority while Rick was away (2026-09-29); it is one flag, and it goes to him in the
-    blockers walkthrough.
-
-The schedule lives in ~/.claude/last-call/<row>.json (last_call.py writes it); the store
-row is the authority on whether the close is still on. A row that is done, dropped or
-missing is a cancelled close.
+The schedule lives in ~/.claude/last-call/<row>.json, written by last_call.py. The store
+row decides whether the close is still on: done, dropped or missing means cancelled.
 
     python3 last_call_window.py check [--within MINUTES] [--json]
 
-Exit codes (two answers wanting opposite actions never share one):
-    0  a close is within the window: SKIP the re-spin
-    1  no close within the window: re-spin as usual
-    2  could not look (a row in the window could not be read): the caller decides, and
-       says so. The re-spin paths treat it as 1, because re-spinning is the default the
-       50% rule already gives, and an unreadable store must not freeze a seat at 90%
+Exit codes follow.
+    0  a close is within the window: skip the re-spin.
+    1  no close within the window: re-spin as usual.
+    2  could not look, because a row in the window could not be read.
+
+
+On exit 2 the caller decides and says so. The re-spin paths treat it as 1. Re-spinning is
+what the 50% rule already does, and an unreadable store must not freeze a seat at 90%.
 """
+# Store row 6380199b. Measured cases behind the 60 minutes: 29 minutes before close, skip (Rick
+# called that re-spin pointless); 78 minutes before, re-spin. María ruled the window while Rick
+# was away, and it goes to Rick in the blockers walkthrough. See workflow/manager-context-monitoring.md.
 
 import argparse
 import datetime
@@ -48,10 +44,10 @@ CANCELLED_STATUSES     = ( "done", "dropped", "missing" )
 
 def scheduled_closes( directory=None ):
     """
-    Every Last Call schedule on disk.
+    Return every Last Call schedule on disk.
 
     Ensures:
-        - returns a list of records that carry a parseable close_at, each with close_dt added
+        - returns records with a parseable close_at, each with close_dt added
         - skips unreadable or malformed files; never raises
     """
     directory = Path( directory ) if directory is not None else last_call.state_dir()
@@ -78,20 +74,20 @@ def scheduled_closes( directory=None ):
 
 def check( within_minutes=DEFAULT_WINDOW_MINUTES, now=None, reader=None, directory=None ):
     """
-    Is a live close within the window?
+    Say whether a live close is within the window.
 
     Requires:
         - within_minutes is a positive number
-        - now is a naive local datetime (last_call.py writes close_at naive, local), or None
+        - now is a naive local datetime (last_call.py writes close_at that way), or None
         - reader is last_call.row_status's test seam, or None for the real store
 
     Ensures:
         - returns { verdict, within_minutes, row, close_at, minutes_left, unread }
-        - verdict "skip" when some close is in [now, now + window] and its row is still open;
-          row / close_at / minutes_left describe the nearest such close
-        - verdict "unknown" when no open close was found but a close inside the window has a
-          row that could not be read; unread lists those rows
-        - verdict "proceed" otherwise. A close already past is not pending: it has fired
+        - "skip" when a close in [now, now + window] has an open row; row, close_at and
+          minutes_left describe the nearest
+        - "unknown" when none was found but a close in the window has an unreadable row;
+          unread lists those rows
+        - "proceed" otherwise; a close already past has fired and is not pending
         - never raises
     """
     now    = now if now is not None else datetime.datetime.now()
@@ -120,6 +116,7 @@ EXIT_CODES = { "skip": 0, "proceed": 1, "unknown": 2 }
 
 
 def main( argv=None ):
+    """Run the check verb and return its exit code (see the module docstring)."""
     parser = argparse.ArgumentParser( description="Is a Last Call close near enough to skip a context re-spin?" )
     parser.add_argument( "command", choices=[ "check" ] )
     parser.add_argument( "--within", type=float, default=DEFAULT_WINDOW_MINUTES,

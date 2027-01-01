@@ -1,62 +1,48 @@
 #!/usr/bin/env python3
 """
-Lay the context-pressure tick's crontab line down at session boot, idempotently.
+Install the context-pressure tick's crontab line at session boot, idempotently.
 
-WHY THIS EXISTS. The 15-minute tick (workflow/manager-context-monitoring.md) is durable only if a
-crontab line exists. Putting it there was a manual step, so on 2026-08-16 four managers had an entry
-and Rio had none — and nobody noticed, because a missing line looks exactly like a quiet one. The
-session-start DOC step (commit 2aab6b9) tells a session to go check; a written instruction is
-precisely what failed. This runs at every SessionStart, including after /clear, and needs no one to
-remember anything.
+The tick (workflow/manager-context-monitoring.md) is durable only if a crontab line exists,
+so this runs at every SessionStart, including after /clear. Lines follow the fleet roster
+(~/.claude/fleet-roster.env), not the persona of whoever booted. Coverage does not depend on
+a particular seat starting, and does not race persona allocation.
 
-WHAT IT INSTALLS, AND FOR WHOM. Lines are driven by the fleet roster
-(~/.claude/fleet-roster.env, the same user-level file the launcher and the arbiter's systemd drop-in
-read), NOT by the persona of whoever booted. Two consequences, both deliberate:
+One shared line tagged `slot-fleet-<hex>` covers the whole fleet: the tick delivers to each
+over-budget seat and its inferred manager. Old per-persona lines are orphans.
 
-  - coverage does not depend on any particular seat starting up, which is the Rio gap;
-  - it does not race persona allocation — at SessionStart this session's own persona may not be
-    assigned yet, and a hook that reads a half-written bridge would install the wrong seat's line.
+It never edits or reorders a line, and never touches a line it does not recognize as its own.
 
-ONE SHARED LINE (row 899e9333, 2026-11-07). The tick checks the whole fleet and delivers to each over-budget
-seat and its inferred manager, so it installs ONE line tagged `slot-fleet-<hex>`, not one per manager. Old
-per-persona lines are orphans and are swept one per run.
+The roster is authoritative: the script adds for anyone new and removes for anyone no longer
+rostered. Removal is the dangerous direction, so four guards ride with it:
 
-WHAT IT WILL NOT DO. It never edits or reorders a line: a manager already carrying a tick keeps the
-exact line they have, suffix and all. A line it does not recognize as its own is not touched under
-any circumstances.
+    - it removes only a line ending in the "# slot-<persona>-<8 hex>" tag this script issues,
+      so hand-written jobs never match.
+    - at most one line goes per run: a roster typo costs one monitor, never the fleet.
+    - every removal is announced, by a notify and a loud stderr line.
+    - the crontab is copied to a timestamped backup first, and no backup means no write.
 
-THE ROSTER IS NOW AUTHORITATIVE — A REVERSAL, NOT AN OVERSIGHT (Rick, 2026-08-18). This file used
-to say, in this paragraph: "Removing a manager from the roster does NOT remove their crontab line —
-pulling a monitor is a decision a person makes, not a side effect of editing a config file." That
-reasoning was sound and it is now satisfied a different way. Rick IS the person, editing the roster
-IS his decision, and he ruled that he does not want to hand-edit a crontab again: he edits
-~/.claude/fleet-roster.env and everything follows. So the script RECONCILES — it adds for anyone new
-and removes for anyone no longer rostered — and after it runs the tagged tick lines match the
-roster exactly. The old rule protected against a config edit quietly pulling a monitor; the guards
-below carry that protection instead of the append-only rule.
+An empty or unreadable roster removes nothing.
 
-HOW THE REMOVAL HALF IS KEPT SAFE. Removal is the new and dangerous direction, so four guards ride
-with it:
-
-  - it removes ONLY a line whose trailing comment is exactly the "# slot-<persona>-<8 hex>" tag this
-    script issues. Rick's password-rotation and LoRA-review jobs carry no such tag, so they are
-    structurally unmatched — not "carefully avoided";
-  - at most ONE line goes per run. A typo in the roster ("Cheeh") costs one monitor, and the next
-    session start puts it back the moment the spelling is fixed. It can never cost the fleet;
-  - every removal is ANNOUNCED — a notify naming the persona, plus a loud line on stderr that stands
-    even when the notify cannot be delivered. A wrong removal is visible the day it happens, not on
-    the day the monitor was needed;
-  - the crontab is copied to a timestamped backup BEFORE any write, and no backup means no write.
-
-An EMPTY or unreadable roster removes nothing. "I could not read who is rostered" must never be
-spelled the same way as "nobody is rostered" — otherwise a permissions hiccup would sweep the fleet
-one seat per boot.
-
-Exit codes (hook mode always exits 0 — see main):
-    0  the crontab's tick lines match the roster
-    1  the roster or the crontab could not be read
-    2  a write was attempted and did not take
+Exit codes (hook mode always exits 0, see main):
+    0  the crontab's tick lines match the roster.
+    1  the roster or the crontab could not be read.
+    2  a write was attempted and did not take.
 """
+# Why this exists: laying the line down was a manual step, so on 2026-08-16 four managers had an
+# entry and Rio had none. Nobody noticed, because a missing line looks like a quiet one. The
+# session-start doc step (commit 2aab6b9) tells a session to check, and a written instruction is
+# what failed. This needs no one to remember anything.
+#
+# One shared line: store row 899e9333, 2026-11-07. Old per-persona lines are swept one per run.
+#
+# A reversal, not an oversight (Rick, 2026-08-18). This file used to say: "Removing a manager from
+# the roster does not remove their crontab line; pulling a monitor is a decision a person makes,
+# not a side effect of editing a config file." Rick is that person, editing the roster is his
+# decision, and he ruled that he does not want to hand-edit a crontab again. The old rule protected
+# against a config edit quietly pulling a monitor; the four guards carry that protection now. His
+# password-rotation and LoRA-review jobs carry no tag, so they are structurally unmatched. "I could
+# not read who is rostered" must never read as "nobody is rostered", or a permissions hiccup would
+# sweep the fleet one seat per boot.
 
 import argparse
 import contextlib
@@ -112,8 +98,8 @@ def canonical_persona_key( name ):
     Ensures:
         - returns lowercase ASCII alphanumerics only
         - accents are folded, not dropped ( "María" -> "maria" )
-        - punctuation and spaces are removed ( "Mr. Radio" -> "mrradio" ), which is what makes an
-          already-installed line recognizable regardless of how the name was spelled that day
+        - punctuation and spaces are removed ( "Mr. Radio" -> "mrradio" ), so an installed
+          line is recognized however the name was spelled that day
     """
     folded = unicodedata.normalize( "NFKD", name )
     folded = "".join( c for c in folded if not unicodedata.combining( c ) )
@@ -126,13 +112,13 @@ def parse_roster( roster_path, project=None ):
 
     Requires:
         - roster_path is a Path
-        - project is an uppercased project key ( "LUPIN" ) or None for every project
+        - project is an uppercased project key ( "LUPIN" ), or None for every project
 
     Ensures:
-        - returns an ordered list of ( persona_display_name, project_key ), duplicates by persona
-          key removed, first spelling wins
-        - returns [] when the file is absent — same tolerate-missing contract as the launcher's
-          `[[ -f ]]` guard and the systemd drop-in's `EnvironmentFile=-`
+        - returns ordered ( persona_display_name, project_key ) pairs, first spelling wins,
+          duplicates by persona key removed
+        - returns [] when the file is absent, as the launcher's `[[ -f ]]` guard and the
+          systemd drop-in's `EnvironmentFile=-` tolerate a missing file
         - quotes around the value are stripped; multi-word names pass through verbatim
     """
     if not roster_path.exists(): return []
@@ -160,16 +146,16 @@ def parse_roster( roster_path, project=None ):
 
 def slot_for_key( key ):
     """
-    Pick this persona's minute offset and line suffix, deterministically.
+    Pick a persona's minute offset and line suffix, deterministically.
 
     Requires:
         - key is a non-empty canonical persona key
 
     Ensures:
-        - returns ( offset, suffix ) where offset is 0-9 and suffix is 8 hex chars
-        - the SAME key always yields the SAME pair, so re-running produces a byte-identical line
-          and a diff of the crontab stays empty
-        - the offset staggers managers across the ten-minute cycle described in
+        - returns ( offset, suffix ), offset 0-9 and suffix 8 hex chars
+        - the same key always yields the same pair, so a re-run gives a byte-identical line
+          and an empty crontab diff
+        - the offset staggers managers across the ten-minute cycle in
           workflow/manager-context-monitoring.md
     """
     digest = hashlib.sha256( key.encode( "utf-8" ) ).hexdigest()
@@ -178,16 +164,16 @@ def slot_for_key( key ):
 
 def taken_offsets( crontab_text ):
     """
-    Which minute offsets do the tick lines already in the crontab occupy?
+    Return the minute offsets the crontab's tick lines occupy.
 
     Requires:
         - crontab_text is the crontab content
 
     Ensures:
-        - returns a set of ints 0-9, read from the FIRST minute of each live tick line
-        - commented lines are ignored; a line cron never runs occupies no slot
-        - an unparseable line is skipped rather than crashing the install — a malformed neighbour
-          must not stop a manager getting a monitor
+        - returns ints 0-9, read from the first minute of each live tick line
+        - commented lines are ignored, since cron never runs them
+        - an unparseable line is skipped, so a malformed neighbour cannot stop a manager
+          getting a monitor
     """
     offsets = set()
     for line in crontab_text.splitlines():
@@ -208,10 +194,10 @@ def pick_offset( key, taken ):
         - taken is a set of offsets already in use
 
     Ensures:
-        - returns the hashed offset when it is free — so a persona's slot is stable across runs
+        - returns the hashed offset when free, so a persona's slot is stable across runs
         - otherwise steps forward to the next free offset, wrapping at 10
-        - returns the hashed offset when all ten are taken; a collision is worse than no monitor is
-          worse, so the eleventh manager doubles up rather than going unwatched
+        - returns the hashed offset when all ten are taken: a collision is better than no
+          monitor, so an eleventh manager doubles up
     """
     start = slot_for_key( key )[ 0 ]
     for step in range( 10 ):
@@ -222,11 +208,14 @@ def pick_offset( key, taken ):
 
 def git_common_dir( path ):
     """
+    Return the repository's shared .git directory.
+
     Requires:
-        - path is a Path inside a git checkout, or anywhere else
+        - path is a Path, inside a git checkout or not
+
     Ensures:
-        - returns the absolute Path of the repository's shared .git directory, the same for the main checkout and
-          every worktree of it, or None when git cannot say (not a checkout, git missing, a timeout)
+        - returns its absolute Path, the same for the main checkout and every worktree
+        - returns None when git cannot say (not a checkout, git missing, a timeout)
     """
     try:
         out = subprocess.run( [ "git", "-C", str( path ), "rev-parse", "--path-format=absolute", "--git-common-dir" ],
@@ -238,9 +227,11 @@ def git_common_dir( path ):
 
 def under_worktree( path ):
     """
+    Say whether the path is inside a seat worktree.
+
     Ensures:
-        - True when path has a ".claude/worktrees" pair of components: a seat tree the janitor deletes, so a crontab
-          line pointing into it dies silently on the day the tree goes
+        - True when path has the components ".claude/worktrees"
+        - the janitor deletes such trees, so a crontab line into one dies silently that day
     """
     parts = Path( path ).parts
     return any( parts[ i ] == ".claude" and parts[ i + 1 ] == "worktrees" for i in range( len( parts ) - 1 ) )
@@ -250,14 +241,6 @@ def default_runner( environ, common_dir=git_common_dir ):
     """
     Find the job runner the tick's line should go through, if this host has one.
 
-    WHY (Rick, 2026-11-14, decision row 317d5101: "Host via job runner"). A tick run straight from
-    cron writes no job summary, so the Background Jobs page shows it as "unknown". Lupin's
-    cron-job.sh runs a command through job_run, which records every run.
-
-    WHY THE MAIN CHECKOUT (Cheech's review). A session may pin LUPIN_ROOT to a seat worktree. The fleet line
-    outlives the session, and cron-job.sh takes its root from its own location, so a runner inside that tree
-    would stop the tick the day the tree is removed. The runner is therefore looked up in the main checkout.
-
     Requires:
         - environ is a mapping of environment variables
         - common_dir is a function Path -> Path or None, as git_common_dir (a test seam)
@@ -265,12 +248,20 @@ def default_runner( environ, common_dir=git_common_dir ):
     Ensures:
         - returns Path( CONTEXT_TICK_RUNNER ) when that variable is set and non-empty
         - returns None when CONTEXT_TICK_RUNNER is set to an empty string (the opt-out)
-        - otherwise, with LUPIN_ROOT set, returns <main checkout>/src/scripts/cron-job.sh when it is executable,
-          where the main checkout is the parent of LUPIN_ROOT's shared .git directory, or LUPIN_ROOT itself
-          when git cannot say
-        - otherwise returns None, and the line runs the tick directly, as before
-        - never returns a path under .claude/worktrees/ from LUPIN_ROOT (main refuses one from the variable or flag)
+        - otherwise, with LUPIN_ROOT set, returns <main checkout>/src/scripts/cron-job.sh
+          when executable
+        - the main checkout is the parent of LUPIN_ROOT's shared .git directory, or
+          LUPIN_ROOT itself when git cannot say
+        - otherwise returns None, and the line runs the tick directly
+        - never returns a path under .claude/worktrees/ from LUPIN_ROOT (main refuses one
+          from the variable or flag)
     """
+# Why a runner (Rick, 2026-11-14, decision row 317d5101: "Host via job runner"): a tick run straight
+# from cron writes no job summary, so the Background Jobs page shows it as "unknown". Lupin's
+# cron-job.sh runs a command through job_run, which records every run.
+# Why the main checkout (Cheech's review): a session may pin LUPIN_ROOT to a seat worktree. The fleet
+# line outlives the session, and cron-job.sh takes its root from its own location, so a runner inside
+# that tree would stop the tick the day the tree is removed.
     if RUNNER_ENV in environ:
         value = environ[ RUNNER_ENV ].strip()
         return Path( value ).expanduser() if value else None
@@ -285,14 +276,16 @@ def default_runner( environ, common_dir=git_common_dir ):
 
 def tick_command( tick_path, runner=None ):
     """
+    Return the command the crontab line runs.
+
     Requires:
         - tick_path is a Path to context-pressure-tick.sh
         - runner is a Path to a cron-job.sh style runner, or None
 
     Ensures:
         - with no runner, returns the tick path itself
-        - with a runner, returns "<runner> context-tick cron -- <tick>", so job_run runs the tick
-          and writes the context-tick job summary
+        - with a runner, returns "<runner> context-tick cron -- <tick>", so job_run writes
+          the context-tick job summary
     """
     if runner is None: return str( tick_path )
     return f"{runner} {RUNNER_JOB} cron -- {tick_path}"
@@ -306,11 +299,11 @@ def build_line( key, tick_path, log_dir, offset=None, runner=None ):
         - key is a canonical persona key
         - tick_path is a Path to context-pressure-tick.sh
         - log_dir is a Path
-        - offset is 0-9, or None to use this key's hashed offset
+        - offset is 0-9, or None for this key's hashed offset
         - runner is a Path to the job runner, or None to run the tick directly
 
     Ensures:
-        - returns a single crontab line ending in the "# slot-<key>-<suffix>" tag
+        - returns one crontab line ending in the "# slot-<key>-<suffix>" tag
         - fires six times an hour on the given offset
         - runs the tick through the runner when one is given (see tick_command)
     """
@@ -324,12 +317,13 @@ def build_line( key, tick_path, log_dir, offset=None, runner=None ):
 
 def volatile_log_path( line ):
     """
+    Return the line's log path if a reboot would clear it.
+
     Requires:
         - line is one crontab line, or None
 
     Ensures:
-        - returns the line's `>>` log path when it sits under a folder a reboot clears (/tmp, /run,
-          /dev/shm), else None
+        - returns the `>>` path when it sits under /tmp, /run or /dev/shm, else None
         - returns None for None, or for a line with no `>>` redirect
     """
     if not line or ">>" not in line: return None
@@ -343,12 +337,14 @@ def volatile_log_path( line ):
 
 def line_for( crontab_text, key ):
     """
+    Return the persona's tick line.
+
     Requires:
         - crontab_text is the crontab content
         - key is a canonical persona key
 
     Ensures:
-        - returns the first active (not commented-out) line carrying the "# slot-<key>-" tag, or None
+        - returns the first active line carrying the "# slot-<key>-" tag, or None
     """
     tag = f"# {SLOT_TAG_PREFIX}{key}-"
     for line in crontab_text.splitlines():
@@ -362,13 +358,12 @@ def read_crontab( crontab_file=None ):
     Read the current crontab.
 
     Requires:
-        - crontab_file is a Path (the test seam) or None to use the real crontab
+        - crontab_file is a Path (the test seam), or None for the real crontab
 
     Ensures:
         - returns the crontab text, "" when there is no crontab yet
-        - returns None when the crontab could not be read at all — "empty" and "I could not look"
-          must never share a return value, the same rule the tick script itself follows on its
-          sensor
+        - returns None when it could not be read: "empty" and "I could not look" never share
+          a return value, as the tick script does with its sensor
     """
     if crontab_file is not None:
         return crontab_file.read_text( encoding="utf-8" ) if crontab_file.exists() else ""
@@ -386,11 +381,11 @@ def write_crontab( text, crontab_file=None ):
 
     Requires:
         - text is the complete crontab content
-        - crontab_file is a Path (the test seam) or None to use the real crontab
+        - crontab_file is a Path (the test seam), or None for the real crontab
 
     Ensures:
         - returns True when the write was accepted
-        - returns False when it was refused; the caller reports, and never claims a line it does
+        - returns False when refused; the caller reports it, and never claims a line it does
           not have
     """
     if crontab_file is not None:
@@ -406,17 +401,16 @@ def write_crontab( text, crontab_file=None ):
 
 def has_line_for( crontab_text, key ):
     """
-    Is a tick already installed for this persona?
+    Say whether a tick is already installed for this persona.
 
     Requires:
         - crontab_text is the crontab content
         - key is a canonical persona key
 
     Ensures:
-        - matches on the "# slot-<key>-" tag PREFIX, so a line installed by hand with a different
-          suffix still counts as installed. Matching the whole tag would append a second line for
-          a persona who already has one, which is the duplicate this whole script exists to avoid
-        - a commented-out line does NOT count: cron ignores it, so it is not a monitor
+        - matches the "# slot-<key>-" tag prefix, so a hand-installed line with another
+          suffix still counts, and no second line is appended for that persona
+        - a commented-out line does not count: cron ignores it, so it is not a monitor
     """
     tag = f"# {SLOT_TAG_PREFIX}{key}-"
     for line in crontab_text.splitlines():
@@ -427,16 +421,16 @@ def has_line_for( crontab_text, key ):
 
 def slot_key_on_line( line ):
     """
-    Whose tick line is this, if it is one of ours at all?
+    Return whose tick line this is, if it is one of ours.
 
     Requires:
         - line is a single crontab line
 
     Ensures:
-        - returns the persona key when the line is LIVE and ends in a tag this script issues
-        - returns None for anything else — an unadorned cron job, a job carrying some other trailing
-          comment, or a commented-out line. This is the whole safety story for removal: a line Rick
-          wrote by hand does not match the pattern, so there is no judgement call to get wrong
+        - returns the persona key when the line is live and ends in a tag this script issues
+        - returns None for anything else: an untagged job, another trailing comment, or a
+          commented-out line. This is the whole safety story for removal: a hand-written line
+          does not match, so there is no judgement call to get wrong
     """
     if line.lstrip().startswith( "#" ): return None
     m = SLOT_TAG_RE.search( line )
@@ -445,18 +439,18 @@ def slot_key_on_line( line ):
 
 def find_orphans( crontab_text, rostered_keys ):
     """
-    Which live tick lines belong to a persona who is no longer rostered?
+    Return the live tick lines of personas no longer rostered.
 
     Requires:
         - crontab_text is the crontab content
-        - rostered_keys is a set of canonical persona keys currently on the roster
+        - rostered_keys is a set of canonical persona keys on the roster
 
     Ensures:
-        - returns [ ( line_index, persona_key ), ... ] in crontab order, so the caller removes from
-          the top down and two runs over the same crontab pick the same victim first
+        - returns [ ( line_index, persona_key ), ... ] in crontab order, so two runs over the
+          same crontab pick the same victim first
         - returns [] when every tagged line matches a rostered persona
-        - a commented-out orphan is NOT returned: cron never runs it, so it is not a monitor and
-          deleting it would be churn, not reconciliation
+        - a commented-out orphan is not returned: cron never runs it, and deleting it would
+          be churn
     """
     orphans = []
     for index, line in enumerate( crontab_text.splitlines() ):
@@ -470,15 +464,14 @@ def backup_crontab( text, log_dir, now=None ):
     Copy the crontab aside before anything changes it.
 
     Requires:
-        - text is the crontab content as it stands right now
+        - text is the crontab content as it stands now
         - log_dir is a Path
-        - now is a datetime or None for the current time
+        - now is a datetime, or None for the current time
 
     Ensures:
         - returns the Path written
-        - returns None when the backup could not be made — and the caller then makes NO write at
-          all. No backup, no write: a removal you cannot undo by copying a file back is not a
-          removal this script is willing to make
+        - returns None when the backup could not be made, and the caller then writes nothing:
+          a removal that cannot be undone by copying a file back is not made
         - never raises
     """
     # Microseconds are in the name on purpose. Two runs inside the same second are ordinary — a
@@ -497,14 +490,14 @@ def backup_crontab( text, log_dir, now=None ):
 
 def read_api_key():
     """
-    The hook-lane API key used to announce a removal.
+    Read the hook-lane API key used to announce a removal.
 
     Requires:
         - nothing; LUPIN_ROOT may or may not be set
 
     Ensures:
-        - returns the stripped key, or "" when it cannot be read. An empty key gets a 401, which
-          this script reports as a failed announcement — it never guesses and never raises
+        - returns the stripped key, or "" when unreadable
+        - an empty key gets a 401, reported as a failed announcement; never guesses or raises
     """
     root = os.environ.get( "LUPIN_ROOT", "" )
     if not root: return ""
@@ -522,7 +515,7 @@ def http_notify( key ):
         - key is the canonical persona key whose line was deleted
 
     Ensures:
-        - returns True only on HTTP 200 — a send that failed can never read as delivered
+        - returns True only on HTTP 200, so a failed send never reads as delivered
         - returns False when there is no target user, or the POST did not land
         - never raises
     """
@@ -555,17 +548,16 @@ def http_notify( key ):
 
 def announce_removal( key, notifier=None ):
     """
-    Announce one removal, without ever being able to break the caller.
+    Announce one removal without ever breaking the caller.
 
     Requires:
         - key is the canonical persona key whose line was deleted
-        - notifier is a callable taking the key and returning truthy on delivery, or None for the
-          real HTTP one (the test seam)
+        - notifier takes the key and returns truthy on delivery, or None for the real HTTP one
 
     Ensures:
         - returns True iff the announcement was delivered
-        - never raises: a notification server that is down, slow, or misconfigured must not stop a
-          session booting, and must not stop the report line that says the same thing
+        - never raises: a down, slow or misconfigured notification server must not stop a
+          session booting, or the report line that says the same thing
     """
     notifier = http_notify if notifier is None else notifier
     try:
@@ -578,29 +570,28 @@ def announce_removal( key, notifier=None ):
 def reconcile( roster_path, tick_path, log_dir, crontab_file=None, project=None, dry_run=False,
                notifier=None, now=None, announce=True, runner=None ):
     """
-    Make the crontab's tick lines match the roster: add for anyone new, remove for anyone gone.
+    Make the crontab's tick lines match the roster.
 
     Requires:
-        - roster_path, tick_path, log_dir are Paths
+        - roster_path, tick_path and log_dir are Paths
         - crontab_file is a Path (test seam) or None
-        - project is an uppercase project key or None for every project
+        - project is an uppercase project key, or None for every project
         - notifier is the removal-announcement seam, or None for the real one
         - now is a datetime for the backup stamp, or None
-        - announce is False to suppress the outbound notification entirely (--no-announce)
-        - runner is the job runner Path for a NEW line, or None to run the tick directly
+        - announce is False to send no notification (--no-announce)
+        - runner is the job runner Path for a new line, or None to run the tick directly
 
     Ensures:
         - returns ( exit_code, report_lines )
-        - a crontab that already matches the roster is not written at all, so it comes back
-          byte-identical — no churn, no reordering
+        - a crontab that already matches is not written, so it comes back byte-identical
         - lines that are not this script's tagged tick lines are never touched
-        - at most MAX_REMOVALS_PER_RUN lines are removed; the rest are named and wait for next run
-        - every removal appears in the report, and is announced unless announce is False. An
-          acceptance run drives this script against a COPY of the crontab, and a copy must not be
-          able to page the operator about a removal that did not happen to his real one
+        - at most MAX_REMOVALS_PER_RUN lines are removed; the rest are named for next run
+        - every removal is in the report, and announced unless announce is False
         - an empty or unreadable roster removes nothing
         - dry_run reports what it would add and remove, and writes nothing
     """
+# announce=False exists for an acceptance run, which drives this script against a copy of the
+# crontab: a copy must not page the operator about a removal that never happened to the real one.
     report = []
     try:
         managers = parse_roster( roster_path, project=project )
@@ -631,9 +622,11 @@ def reconcile( roster_path, tick_path, log_dir, crontab_file=None, project=None,
 
 def _crontab_lock_for( crontab_file, owner="" ):
     """
+    Return the lock guarding the crontab.
+
     Ensures:
-        - the shared crontab lock for the REAL crontab, a no-op for a `--crontab-file` test seam
-          (that file is per-tmpdir and has no second writer)
+        - the shared lock for the real crontab
+        - a no-op for a `--crontab-file` test seam, which has no second writer
     """
     if crontab_file is not None: return contextlib.nullcontext()
     return crontab_lock( owner=owner )
@@ -642,11 +635,10 @@ def _crontab_lock_for( crontab_file, owner="" ):
 def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
                        dry_run, notifier, now, announce, runner=None ):
     """
-    `reconcile`'s body, from the crontab read onward, with the lock already held.
+    Run `reconcile` from the crontab read onward, with the lock already held.
 
-    🔴 SPLIT OUT SO THE LOCK CAN WRAP THE WHOLE READ-MODIFY-WRITE in one statement rather than
-    being threaded through with a flag. The body below is unchanged from what `reconcile` ran
-    before the lock was added; its contract is `reconcile`'s.
+    It is split out so the lock wraps the whole read-modify-write in one statement. Its
+    contract is `reconcile`'s.
     """
     current = read_crontab( crontab_file )
     if current is None:
@@ -755,14 +747,16 @@ def _reconcile_locked( report, managers, tick_path, log_dir, crontab_file,
 
 def main( argv=None ):
     """
+    Run the installer.
+
     Requires:
         - argv is a list of arguments or None
 
     Ensures:
-        - in hook mode (the default) ALWAYS exits 0 — a monitor installer must never be the reason
-          a session fails to boot. Trouble is reported on stderr, where session start shows it
-        - an unexpected exception is caught here for the same reason, and named on stderr
-        - --strict returns the real exit code, which is what the tests assert on
+        - in hook mode (the default) always exits 0, so the installer never stops a session
+          booting; trouble goes to stderr, where session start shows it
+        - an unexpected exception is caught for the same reason and named on stderr
+        - --strict returns the real exit code, which the tests assert on
     """
     parser = argparse.ArgumentParser( description="Reconcile the context-pressure tick lines against the fleet roster." )
     parser.add_argument( "--roster",       default=str( DEFAULT_ROSTER ) )

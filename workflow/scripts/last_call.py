@@ -1,49 +1,47 @@
 #!/usr/bin/env python3
 """
-last_call.py — install, inspect, move and cancel a Last Call (workflow/last-call.md).
+Install, inspect, move and cancel a Last Call (workflow/last-call.md).
 
     python3 last_call.py set    --row <uuid> --wrap 22:45 --close 23:00 \
                                 --participants "Tiffany, María, Mr. Radio" \
                                 --deliverables "push, backup" [--date YYYY-MM-DD] [--filer María]
+
     python3 last_call.py status [--row <uuid>]
     python3 last_call.py move   --row <uuid> [--wrap HH:MM] [--close HH:MM] [--date YYYY-MM-DD]
+
     python3 last_call.py cancel --row <uuid>
     python3 last_call.py fire   --row <uuid> --stage wrap|close        # cron calls this, not you
 
-CRON DETECTS, A SEAT ACTS. The two crontab lines this installs know only WHEN and WHOM. Every
-judgement — what "done" means, what is safe to commit, whether a peer is mid-run — stays with the
-seat that receives the poke. That split is the whole design (workflow/last-call.md § 5), and it is
-why an in-session timer was never an option: a timer dies at `/clear`, and `/clear` is exactly what
-happens between a declaration and its deadline.
+Cron detects, a seat acts. The two crontab lines know only when and whom. Every judgement
+(what "done" means, what is safe to commit) stays with the seat that receives the poke.
+An in-session timer cannot do this: it dies at `/clear`.
 
-THE STORE ROW IS THE AUTHORITY, THIS SCRIPT IS NOT. Rick ruled on 2026-09-23 that the schedule is
-"cron + a store row": cron fires at the wall-clock instant and checks the row is still open before
-it pokes, so **dropping the row cancels the Last Call** even if nobody ever runs `cancel` here. The
-row does not need promoting out of the holding area — `fire` keys on "not done and not dropped",
-which a `not_approved` row satisfies.
+The store row is the authority, not this script. Cron fires at the wall-clock time and
+checks the row is still open before poking. So dropping the row cancels the Last Call even
+if nobody runs `cancel`. The row need not leave the holding area: `fire` keys on "not done
+and not dropped".
 
-WHAT THE LOCAL STATE FILE IS, AND IS NOT. The roster and the deliverable list live in a small JSON
-file per row (`--state-dir`, default ~/.claude/last-call). It is a PAYLOAD CACHE, never an
-authority: it holds what to say, and the row holds whether to say it. A state file without a live
-open row pokes nobody.
+The state file (`--state-dir`, default ~/.claude/last-call) holds the roster and the
+deliverables. It is a payload cache, never an authority: a state file without a live open
+row pokes nobody.
 
-FAIL-OPEN ON AN UNREADABLE ROW, AND SAY SO. If `:7999` cannot be reached, `fire` POKES ANYWAY and
-prints that the check did not run. "I could not look" must never be spelled the same way as
-"cancelled": a bell that goes quiet because a server was bouncing is the exact failure the whole
-mechanism exists to prevent, and one extra poke costs a card nobody needed.
+If the server cannot be reached, `fire` pokes anyway and prints that the check did not run.
+"I could not look" must never read as "cancelled": a bell silenced by a bouncing server
+is the failure this prevents.
 
-WHAT IT WILL NOT TOUCH. Removal matches ONLY a line whose trailing comment is exactly the
-"# last-call-<8 hex>-wrap" / "-close" tag this script issues. Every other crontab line — the
-context-pressure ticks, Rick's own jobs — is structurally unmatched, not carefully avoided. The
-crontab is copied to a timestamped backup before any write, and no backup means no write.
+Removal matches only a line ending in the "# last-call-<8 hex>-wrap" or "-close" tag this
+script issues. The crontab is backed up before any write, and no backup means no write.
 
 Exit codes:
-    0  the action completed
-    1  the crontab or the schedule could not be read
-    2  a write was attempted and did not take
-    3  the declaration was rejected (bad time, bad row id, wrap not before close)
-    4  a bell fired and reached nobody
+    0  the action completed.
+    1  the crontab or the schedule could not be read.
+    2  a write was attempted and did not take.
+    3  the declaration was rejected (bad time, bad row id, wrap not before close).
+    4  a bell fired and reached nobody.
 """
+# The design is workflow/last-call.md section 5. Rick ruled on 2026-09-23 that the schedule is
+# "cron + a store row". Other crontab lines, such as the context ticks and Rick's own jobs, are
+# structurally unmatched by the tag.
 
 import argparse
 import contextlib
@@ -98,14 +96,14 @@ CRON_ENV_KEYS = ( "LUPIN_ROOT", "PLANNING_IS_PROMPTING_ROOT", "LUPIN_DEV_EMAIL",
 
 def project_root():
     """
-    The planning-is-prompting checkout this script belongs to.
+    Return the planning-is-prompting checkout this script belongs to.
 
     Ensures:
         - returns PLANNING_IS_PROMPTING_ROOT as a Path
 
     Raises:
-        - RuntimeError when the variable is unset. A cron line built from a guessed root is a line
-          that runs the wrong file, or no file, at the one moment it was needed
+        - RuntimeError when unset: a cron line built from a guessed root runs the wrong file,
+          or none, at the one moment it is needed
     """
     root = os.environ.get( "PLANNING_IS_PROMPTING_ROOT" )
     if not root:
@@ -114,30 +112,21 @@ def project_root():
 
 
 def script_path():
-    """
-    Ensures:
-        - returns the absolute path cron should invoke, LAST_CALL_SCRIPT when set
-    """
+    """Return the absolute path cron should invoke, LAST_CALL_SCRIPT when set."""
     override = os.environ.get( "LAST_CALL_SCRIPT" )
     if override: return Path( override )
     return project_root() / "workflow" / "scripts" / "last_call.py"
 
 
 def state_dir():
-    """
-    Ensures:
-        - returns LAST_CALL_STATE_DIR, else ~/.claude/last-call
-    """
+    """Return LAST_CALL_STATE_DIR, else ~/.claude/last-call."""
     override = os.environ.get( "LAST_CALL_STATE_DIR" )
     if override: return Path( override )
     return Path.home() / ".claude" / "last-call"
 
 
 def log_dir():
-    """
-    Ensures:
-        - returns LAST_CALL_LOG_DIR, else <TMPDIR>/claude-<uid>/last-call
-    """
+    """Return LAST_CALL_LOG_DIR, else <TMPDIR>/claude-<uid>/last-call."""
     override = os.environ.get( "LAST_CALL_LOG_DIR" )
     if override: return Path( override )
     return Path( os.environ.get( "TMPDIR", "/tmp" ) ) / f"claude-{os.getuid()}" / "last-call"
@@ -145,25 +134,21 @@ def log_dir():
 
 def last_fire( slug, logs=None ):
     """
-    What the fire log says happened the last time cron ran this row's line.
+    Return what the fire log recorded the last time cron ran this row's line.
 
     Requires:
         - slug is a row's 8-hex slug
 
     Ensures:
-        - returns None when the log is absent or empty — cron has not fired yet, which is not
-          the same as "fired and said nothing" and must not print the same
+        - returns None when the log is absent or empty: cron has not fired, which must not
+          print the same as "fired and said nothing"
         - returns { "line": <last non-blank line>, "failed": bool }
-        - `failed` is True when the last line looks like the shell refusing to run the command:
-          a "Permission denied", a "not found", or a "command not found" — or when `fire` itself
-          said the bell reached nobody
-
-    🔴 WHY status() READS THIS AT ALL (row 8a838de5). The bell fired twice into a
-    "Permission denied" and `status` went on printing LIVE, because it derived liveness from the
-    crontab and the store row and never asked whether the thing had actually run. A schedule that
-    is installed and a schedule that works are different claims; reading only the first and
-    reporting the second is how a silent failure acquires a green light.
+        - `failed` is True when the last line is a "Permission denied", "not found" or
+          "command not found", or when `fire` said the bell reached nobody
     """
+# Why status() reads this (row 8a838de5): the bell fired twice into a "Permission denied" while
+# `status` printed live, because liveness came from the crontab and the store row alone. A schedule
+# that is installed and one that works are different claims.
     logs = logs or log_dir()
     path = Path( logs ) / f"last-call-{slug}.log"
     try:
@@ -184,9 +169,9 @@ def last_fire( slug, logs=None ):
 
 def roster_path():
     """
-    Ensures:
-        - returns LAST_CALL_ROSTER, else ~/.claude/fleet-roster.env — the same user-level file the
-          launcher, the arbiter drop-in and the context tick all read
+    Return LAST_CALL_ROSTER, else ~/.claude/fleet-roster.env.
+
+    The launcher, the arbiter drop-in and the context tick read the same file.
     """
     override = os.environ.get( "LAST_CALL_ROSTER" )
     if override: return Path( override )
@@ -194,22 +179,18 @@ def roster_path():
 
 
 def api_base():
-    """
-    Ensures:
-        - returns LAST_CALL_API_BASE, else http://localhost:7999, with no trailing slash
-    """
+    """Return LAST_CALL_API_BASE, else http://localhost:7999, with no trailing slash."""
     return os.environ.get( "LAST_CALL_API_BASE", "http://localhost:7999" ).rstrip( "/" )
 
 
 def read_api_key():
     """
-    The hook-lane API key the store read and the pokes are authenticated with.
+    Read the hook-lane API key for the store read and the pokes.
 
     Ensures:
         - returns the key text, or "" when it cannot be read
-
-    A missing key yields an EMPTY X-API-Key header and the server answers 401 — which `fire`
-    reports as an unread check and pokes anyway, rather than mistaking it for a cancellation.
+        - a missing key gives an empty X-API-Key header and a 401, which `fire` reports as
+          an unread check and pokes anyway, rather than reading it as a cancellation
     """
     override = os.environ.get( "LAST_CALL_API_KEY_FILE" )
     if override:
@@ -228,7 +209,7 @@ def read_api_key():
 
 def row_slug( row_id ):
     """
-    The 8-character tag suffix for a store row.
+    Return the 8-character tag suffix of a store row.
 
     Requires:
         - row_id is a canonical lowercase UUID string
@@ -237,8 +218,7 @@ def row_slug( row_id ):
         - returns its first 8 characters, which is how a crontab line names its row
 
     Raises:
-        - ValueError on anything that is not a UUID. A mistyped id would install a line that can
-          never be found again by `cancel`
+        - ValueError for a non-UUID: a mistyped id would install a line `cancel` can never find
     """
     if not ROW_ID_RE.match( row_id or "" ):
         raise ValueError( f"not a task-store row id: {row_id!r}" )
@@ -247,6 +227,8 @@ def row_slug( row_id ):
 
 def parse_hhmm( text ):
     """
+    Parse a time.
+
     Requires:
         - text is a 24-hour "HH:MM"
 
@@ -254,8 +236,7 @@ def parse_hhmm( text ):
         - returns ( hour, minute )
 
     Raises:
-        - ValueError on anything else. "11 o'clock" is the operator's phrasing; turning it into
-          23:00 is the skill's job, not this script's
+        - ValueError otherwise; turning "11 o'clock" into 23:00 is the skill's job
     """
     m = HHMM_RE.match( ( text or "" ).strip() )
     if not m:
@@ -265,17 +246,16 @@ def parse_hhmm( text ):
 
 def resolve_window( wrap, close, date=None, today=None ):
     """
-    Turn the two declared times into two concrete datetimes.
+    Turn the two declared times into datetimes.
 
     Requires:
-        - wrap and close are "HH:MM" strings
-        - date is "YYYY-MM-DD" or None for today
-        - today is a date (the test seam) or None
+        - wrap and close are "HH:MM"
+        - date is "YYYY-MM-DD", or None for today
+        - today is a date (the test seam), or None
 
     Ensures:
         - returns ( wrap_dt, close_dt )
-        - a close time at or before the wrap time rolls to the NEXT day, so "last call at 23:50,
-          closing time at 00:15" means what it plainly means rather than being rejected
+        - a close at or before the wrap rolls to the next day, so 23:50 then 00:15 works
 
     Raises:
         - ValueError on an unparseable time or date
@@ -292,11 +272,13 @@ def resolve_window( wrap, close, date=None, today=None ):
 
 def split_list( text ):
     """
+    Split a comma-separated string.
+
     Requires:
         - text is a comma-separated string, or None
 
     Ensures:
-        - returns the trimmed, non-empty items in declaration order, duplicates removed
+        - returns the trimmed non-empty items in order, duplicates removed
     """
     out, seen = [], set()
     for item in ( text or "" ).split( "," ):
@@ -325,14 +307,14 @@ CRON_INTERPRETER = "python3"
 
 def cron_env( environ=None ):
     """
-    The environment the bell needs at fire time, captured from the installer's.
+    Capture the environment the bell needs at fire time from the installer's.
 
     Ensures:
-        - returns [ ( name, value ), … ] for every CRON_ENV_KEYS entry and every LAST_CALL_*
-          variable that is set and non-empty, in a stable order
+        - returns [ ( name, value ), … ] in stable order for every set, non-empty
+          CRON_ENV_KEYS entry and LAST_CALL_* variable
 
     Raises:
-        - ValueError when a value contains a newline — no quoting survives that in a crontab line
+        - ValueError when a value holds a newline, which no crontab quoting survives
     """
     environ = os.environ if environ is None else environ
     names   = list( CRON_ENV_KEYS ) + sorted( k for k in environ if k.startswith( "LAST_CALL_" ) )
@@ -353,12 +335,13 @@ def build_line( row_id, stage, when, script, log, env=() ):
         - env is a sequence of ( name, value ) pairs, normally `cron_env()`
 
     Ensures:
-        - returns a line that fires ONCE, on that date and minute, ending in the row's tag
-        - the command is prefixed with `NAME=value` for every env pair, quoted only when needed,
-          because cron supplies almost no environment of its own (row d92dc473)
-        - the line carries only the row id and the stage; the payload is read from the state file
-          at fire time, so the line stays short and readable in `crontab -l`
+        - returns a line firing once, on that date and minute, ending in the row's tag
+        - prefixes `NAME=value` for every env pair, quoted only when needed, because cron
+          supplies almost no environment
+        - carries only the row id and stage; the payload is read from the state file at fire
+          time, so the line stays short in `crontab -l`
     """
+# The environment prefix is row d92dc473.
     slug   = row_slug( row_id )
     # cron turns an unescaped % into a newline, so it is escaped after the shell quoting
     values = [ ( k, shlex.quote( v ).replace( "%", "\\%" ) ) for k, v in env ]
@@ -374,13 +357,14 @@ def build_line( row_id, stage, when, script, log, env=() ):
 
 def read_crontab( crontab_file=None ):
     """
+    Read the crontab.
+
     Requires:
-        - crontab_file is a Path (the test seam) or None for the real crontab
+        - crontab_file is a Path (the test seam), or None for the real crontab
 
     Ensures:
-        - returns the crontab text, "" when there is no crontab yet
-        - returns None when it could not be read at all — "empty" and "I could not look" never
-          share a return value
+        - returns the text, "" when there is no crontab yet
+        - returns None when unreadable: "empty" and "I could not look" never share a value
     """
     if crontab_file is not None:
         return crontab_file.read_text( encoding="utf-8" ) if crontab_file.exists() else ""
@@ -393,11 +377,13 @@ def read_crontab( crontab_file=None ):
 
 def write_crontab( text, crontab_file=None ):
     """
+    Write the crontab.
+
     Requires:
         - text is the complete crontab content
 
     Ensures:
-        - returns True when the write was accepted, False when it was refused
+        - returns True when the write was accepted, False when refused
     """
     if crontab_file is not None:
         crontab_file.write_text( text, encoding="utf-8" )
@@ -415,8 +401,8 @@ def backup_crontab( text, directory, now=None ):
     Copy the crontab aside before anything changes it.
 
     Ensures:
-        - returns the Path written, or None when the backup could not be made — and the caller then
-          makes NO write at all. No backup, no write
+        - returns the Path written, or None when the backup failed, and the caller then
+          writes nothing
         - never raises
     """
     stamp = ( now or datetime.datetime.now() ).strftime( "%Y%m%d-%H%M%S-%f" )
@@ -431,11 +417,11 @@ def backup_crontab( text, directory, now=None ):
 
 def tagged_lines( crontab_text ):
     """
-    Every live Last Call line in the crontab.
+    Return every live Last Call line in the crontab.
 
     Ensures:
-        - returns [ ( line, slug, stage ) ] for lines carrying the tag as their trailing comment
-        - a commented-out line is skipped: cron never runs it, so it is not a schedule
+        - returns [ ( line, slug, stage ) ] for lines ending in the tag
+        - a commented-out line is skipped, since cron never runs it
     """
     found = []
     for line in crontab_text.splitlines():
@@ -447,14 +433,14 @@ def tagged_lines( crontab_text ):
 
 def strip_row( crontab_text, slug ):
     """
-    Remove this row's lines, and only this row's.
+    Remove this row's lines and only this row's.
 
     Requires:
         - slug is an 8-character row slug
 
     Ensures:
         - returns ( new_text, removed_lines )
-        - a line whose tag names a DIFFERENT row survives untouched
+        - a line tagged for a different row survives untouched
     """
     kept, removed = [], []
     for line in crontab_text.splitlines():
@@ -473,7 +459,7 @@ def apply_crontab( new_text, old_text, crontab_file=None ):
     Back up, then write.
 
     Ensures:
-        - returns True only when a backup was made AND the write was accepted
+        - returns True only when the backup was made and the write accepted
         - prints the reason on stderr otherwise
     """
     backup = backup_crontab( old_text, log_dir() / "crontab-backups" )
@@ -486,20 +472,19 @@ def apply_crontab( new_text, old_text, crontab_file=None ):
 
 def lock_for( crontab_file, owner="" ):
     """
-    The exclusive lock to hold across a read-modify-write, or a no-op on the test seam.
+    Return the lock for a read-modify-write, a no-op on the test seam.
 
     Requires:
-        - crontab_file is the Path a test is acting on, or None for the REAL crontab
+        - crontab_file is the Path a test acts on, or None for the real crontab
 
     Ensures:
-        - returns the shared `crontab_lock` context manager when acting on the real crontab —
-          shared with install_context_pressure_tick.py, which is the entire point
-        - returns a no-op context manager for a `--crontab-file`: that file is per-tmpdir and has
-          no second writer, so locking it would serialize the test suite against one global lock
-          file for no gain. The lock guards THE crontab, not any file that resembles one
+        - for the real crontab returns the shared `crontab_lock`, also used by
+          install_context_pressure_tick.py, which is the whole reason for it
+        - for a `--crontab-file` returns a no-op: it has no second writer, and locking it
+          would serialize the tests on one global lock file
 
     Raises:
-        - nothing here; CrontabLockTimeout comes out of the context manager on entry
+        - nothing here; CrontabLockTimeout comes from the context manager on entry
     """
     if crontab_file is not None: return contextlib.nullcontext()
     return crontab_lock( owner=owner )
@@ -508,15 +493,14 @@ def lock_for( crontab_file, owner="" ):
 # ── the payload cache ────────────────────────────────────────────────────────────────────────────
 
 def schedule_path( row_id ):
-    """
-    Ensures:
-        - returns the state file for this row
-    """
+    """Return the state file of this row."""
     return state_dir() / f"{row_slug( row_id )}.json"
 
 
 def write_schedule( record ):
     """
+    Write the state file.
+
     Requires:
         - record carries row, wrap, close, participants, deliverables
 
@@ -533,10 +517,7 @@ def write_schedule( record ):
 
 
 def read_schedule( row_id ):
-    """
-    Ensures:
-        - returns the record dict, or None when the file is absent or unreadable
-    """
+    """Return the record dict, or None when the file is absent or unreadable."""
     try:
         return json.loads( schedule_path( row_id ).read_text( encoding="utf-8" ) )
     except ( OSError, ValueError ):
@@ -544,10 +525,7 @@ def read_schedule( row_id ):
 
 
 def delete_schedule( row_id ):
-    """
-    Ensures:
-        - the state file is gone; a file that was already absent is not an error
-    """
+    """Remove the state file; one already absent is not an error."""
     try:
         schedule_path( row_id ).unlink()
     except OSError:
@@ -558,8 +536,11 @@ def delete_schedule( row_id ):
 
 def _get_json( path, timeout=15 ):
     """
+    GET a URL as JSON.
+
     Ensures:
-        - returns ( status_code, parsed-or-None ); never raises. Transport failure is ( 0, None )
+        - returns ( status_code, parsed-or-None ); never raises
+        - a transport failure is ( 0, None )
     """
     req = urllib.request.Request( f"{api_base()}{path}", headers={ "X-API-Key": read_api_key() } )
     try:
@@ -576,13 +557,13 @@ def row_status( row_id, reader=None ):
     Read the row's live status.
 
     Requires:
-        - reader is a callable taking the row id (the test seam) or None for the real store
+        - reader takes the row id (the test seam), or None for the real store
 
     Ensures:
-        - returns the status string ( "not_approved", "in_progress", "done", … )
-        - returns None when the row could not be read AT ALL. The caller must treat that as
-          "I could not look", never as "cancelled"
-        - returns "missing" when the store answered 404 — a deleted row IS a cancellation
+        - returns the status string ("not_approved", "in_progress", "done", …)
+        - returns None when unreadable, which the caller must treat as "I could not look",
+          never as "cancelled"
+        - returns "missing" on a 404: a deleted row is a cancellation
     """
     if reader is not None: return reader( row_id )
     status, body = _get_json( f"/api/tasks/{row_id}" )
@@ -593,11 +574,11 @@ def row_status( row_id, reader=None ):
 
 def active_personas( reader=None ):
     """
-    Every persona with a live session right now.
+    Return every persona with a live session.
 
     Ensures:
         - returns display names in the server's order
-        - returns [] when the roster of live sessions could not be read; the caller says so rather
+        - returns [] when the session roster could not be read; the caller says so rather
           than reporting an empty fleet
     """
     if reader is not None: return reader()
@@ -608,22 +589,23 @@ def active_personas( reader=None ):
 
 def resolve_participants( declared, active_reader=None, roster=None ):
     """
-    Turn the declared roster into the seats to poke, at the bell.
+    Turn the declared roster into the seats to poke.
 
     Requires:
         - declared is the list as the operator said it
 
     Ensures:
-        - a NAMED persona passes through verbatim — named means named, and a seat the operator did
-          not name is never bound retroactively (Rick, 2026-09-23, Q2)
-        - "all managers" resolves to the live sessions whose persona is on the fleet roster
-        - "everyone" resolves to every live session
-        - returns ( names, notes ) where notes explains every wildcard expansion, so the summary
-          card can say who the bell actually reached
+        - a named persona passes through verbatim; a seat not named is never bound later
+        - "all managers" means live sessions whose persona is on the fleet roster
+        - "everyone" means every live session
+        - returns ( names, notes ), notes explaining each wildcard expansion, so the summary
+          card says who the bell reached
     """
+# "Named means named" is Rick's ruling, 2026-09-23, question 2.
     names, notes, seen = [], [], set()
 
     def add( name ):
+        """Add a seat once, by canonical persona key."""
         key = canonical_persona_key( name )
         if not key or key in seen: return
         seen.add( key )
@@ -651,10 +633,7 @@ def resolve_participants( declared, active_reader=None, roster=None ):
 
 
 def _post( path, payload=None, params=None, timeout=30 ):
-    """
-    Ensures:
-        - returns ( status_code, body_text ); never raises
-    """
+    """Return ( status_code, body_text ) of a POST; never raises."""
     url     = f"{api_base()}{path}"
     headers = { "X-API-Key": read_api_key() }
     data    = b""
@@ -675,11 +654,12 @@ def _post( path, payload=None, params=None, timeout=30 ):
 
 def dm( recipient, body ):
     """
-    Ensures:
-        - returns ( status_code, detail ) from /api/dm/send; never raises
+    Send a DM through /api/dm/send.
 
-    `sender_project` is required by the server and never guessed; `sender_session_id` is synthetic
-    because the bell is a cron process, not a session.
+    Ensures:
+        - returns ( status_code, detail ); never raises
+        - `sender_project` is required by the server and never guessed
+        - `sender_session_id` is synthetic, because the bell is a cron process
     """
     return _post( "/api/dm/send", payload={
         "sender_session_id" : "last-call",
@@ -692,19 +672,17 @@ def dm( recipient, body ):
 
 
 def operator_target():
-    """
-    Ensures:
-        - returns the operator's user id, or "" when none is configured
-    """
+    """Return the operator's user id, or "" when none is configured."""
     return os.environ.get( "LAST_CALL_OPERATOR" ) or os.environ.get( "LUPIN_DEV_EMAIL" ) or ""
 
 
 def notify_operator( message, abstract, priority="high" ):
     """
+    Notify the operator.
+
     Ensures:
         - returns ( status_code, detail ); never raises
-        - ( 0, "no target user" ) when no recipient is configured — a delivery failure that is
-          reported, not a silent skip
+        - ( 0, "no target user" ) with no recipient, a reported failure and not a silent skip
     """
     target = operator_target()
     if not target: return 0, "no target user (set LAST_CALL_OPERATOR or LUPIN_DEV_EMAIL)"
@@ -722,15 +700,14 @@ def notify_operator( message, abstract, priority="high" ):
 
 def ack_address( record ):
     """
-    Ensures:
-        - returns the sentence telling a seat WHERE to send its reply
-        - names the filer's persona and a literal dm_send line addressed to it when the record
-          carries a filer; otherwise points at the row's owner via task_get
+    Return the sentence telling a seat where to send its reply.
 
-    The bell's own sender name ("last call") is not a session, so the harness reply hint the seat
-    sees ( dm_send( recipient="last call" ) ) bounces with recipient_unresolved. The server has no
-    reply-target field, so the body itself must carry the real address.
+    Ensures:
+        - with a filer on the record, names the filer and a literal dm_send line to it
+        - otherwise points at the row's owner via task_get
     """
+# The bell's sender name ("last call") is not a session, so the harness reply hint bounces with
+# recipient_unresolved. The server has no reply-target field, so the body carries the address.
     filer = record.get( "filer" )
     if filer:
         return ( f"**{filer}** filed this Last Call. Do NOT use the reply hint above — \"last call\" is a "
@@ -742,10 +719,7 @@ def ack_address( record ):
 
 
 def wrap_body( record ):
-    """
-    Ensures:
-        - returns the last-call DM: stop starting, start finishing, and ACK
-    """
+    """Return the last-call DM: stop starting, start finishing, and acknowledge."""
     return (
         f"🔔 **LAST CALL — {record[ 'wrap' ]}.** Closing time is {record[ 'close' ]}.\n\n"
         "Stop starting, start finishing. Finish the step in flight, reach a safe checkpoint, write "
@@ -762,10 +736,12 @@ def wrap_body( record ):
 
 def rollup_day( record ):
     """
+    Return the working day the close's roll-up covers, as "YYYY-MM-DD".
+
     Ensures:
-        - returns the working day the close's roll-up covers, as "YYYY-MM-DD": the day last call
-          rang (`wrap_at`), so a closing time after midnight still counts the day the work was done
-        - falls back to the day of `close_at`, then to None when neither can be read
+        - uses the day last call rang (`wrap_at`), so a close after midnight still counts
+          the day the work was done
+        - falls back to the day of `close_at`, then None when neither can be read
     """
     for key in ( "wrap_at", "close_at" ):
         try:
@@ -777,17 +753,17 @@ def rollup_day( record ):
 
 def rollup_step( record ):
     """
-    Ensures:
-        - returns the closing-time paragraph for the STANDING cross-repo LoC roll-up (Rick, by voice,
-          2026-11-10, row 21f59130): run ONCE per close, by the filer, after every push and before
-          the summary card, over the whole working day, with --no-confirm because the operator may
-          already be away
-        - names the filer when the record carries one, otherwise the row's owner
-        - carries the literal command, so the step does not depend on anyone remembering it
+    Return the closing-time paragraph for the standing cross-repo LoC roll-up.
 
-    It is not a declared deliverable: it runs on every close whatever was declared, and only the
-    filer runs it, so three managers closing together produce one roll-up, not three.
+    Ensures:
+        - it runs once per close, by the filer, after every push and before the summary
+          card, over the whole working day
+        - it uses --no-confirm because the operator may already be away
+        - names the filer when recorded, otherwise the row's owner
+        - carries the literal command, so nobody has to remember it
     """
+# Rick ordered this by voice (2026-11-10, row 21f59130). It is not a declared deliverable: it runs on
+# every close, and only the filer runs it, so three managers closing together produce one roll-up.
     day     = rollup_day( record ) or "<the working day, YYYY-MM-DD>"
     who     = f"**{record[ 'filer' ]}** (the filer)" if record.get( "filer" ) else "the row's owner"
     command = f'/plan-loc-delta-global --no-confirm --since "{day} 00:00:00" --until "{day} 23:59:59"'
@@ -802,9 +778,9 @@ def rollup_step( record ):
 
 def close_body( record ):
     """
-    Ensures:
-        - returns the closing-time DM: run each declared deliverable, one receipted line each
-        - always carries the filer's standing roll-up step (rollup_step), whatever was declared
+    Return the closing-time DM: run each declared deliverable, one receipted line each.
+
+    It always carries the filer's roll-up step (rollup_step), whatever was declared.
     """
     items = "\n".join( f"  {i}. {d}" for i, d in enumerate( record[ "deliverables" ], start=1 ) )
     return (
@@ -830,7 +806,7 @@ def close_body( record ):
 def install( row_id, wrap, close, participants, deliverables, date=None, filer=None,
              crontab_file=None, now=None, today=None ):
     """
-    Install (or replace) the two crontab lines and the payload cache for one Last Call.
+    Install or replace the crontab lines and payload cache of one Last Call.
 
     Requires:
         - row_id is a task-store row id
@@ -838,15 +814,15 @@ def install( row_id, wrap, close, participants, deliverables, date=None, filer=N
         - participants and deliverables are non-empty lists
 
     Ensures:
-        - the crontab ends up with exactly two lines tagged for this row and no others
-        - re-running with the same arguments is byte-identical — `move` is the same code path
-        - returns a result dict { installed, lines, schedule, wrap_at, close_at }
-        - makes NO write when the crontab could not be read or backed up
+        - exactly two crontab lines are tagged for this row
+        - re-running with the same arguments is byte-identical; `move` is the same path
+        - returns { installed, lines, schedule, wrap_at, close_at }
+        - writes nothing when the crontab could not be read or backed up
 
     Raises:
-        - ValueError on a bad row id, a bad time, or an empty roster / deliverable list
-        - ValueError when the API key cannot be read or no operator is configured — the bell would
-          ring into 401s with nobody to tell, and install time is the one moment a human is watching
+        - ValueError on a bad row id, a bad time, or an empty roster or deliverable list
+        - ValueError when the API key cannot be read or no operator is configured: the bell
+          would ring into 401s, and install time is when a human is watching
     """
     slug = row_slug( row_id )
     if not participants:  raise ValueError( "a Last Call with no participants binds nobody" )
@@ -905,30 +881,26 @@ def install( row_id, wrap, close, participants, deliverables, date=None, filer=N
 
 def close_row( row_id, closer=None ):
     """
-    Close the store row, which is what actually cancels the Last Call fleet-wide.
-
-    🔴 CLOSE, NOT DROP — AND THAT IS MEASURED, NOT PREFERRED (Mr. Radio 🦉, reviewing `feeec70`,
-    2026-09-23). The row the design deliberately leaves unpromoted sits in `not_approved`, and
-    `task_approval_settings.requested_move` classifies `not_approved -> dropped` as an ADMISSION.
-    Run against the live gate: a manager seat is refused 403 on `->dropped` and ALLOWED on
-    `->done`; only Rick's authenticated account can drop it. So "drop the row", which is what this
-    workflow originally told the filer to do, is a step the filer cannot perform.
-
-    ⚠️ A PROMOTED row behaves differently — `queued -> dropped` passes no gate at all — so the
-    original advice was correct for exactly the case the ruling says not to create.
+    Close the store row, which cancels the Last Call for the whole fleet.
 
     Requires:
-        - closer( row_id ) is the test seam, returning ( ok, detail ); None for the real store
+        - closer( row_id ) is the test seam returning ( ok, detail ); None for the real store
 
     Ensures:
         - returns ( True, detail ) when the row is closed
-        - returns ( False, detail ) otherwise — and the caller REPORTS it rather than pretending
-          the Last Call is cancelled. A worker seat gets a 403 here and must ask its manager
-        - the `reason` says the Last Call was CANCELLED, so a `done` row is not a ledger claiming
-          a close that never ran. The attestation VALUE is a placeholder the server replaces with
-          the manager identity it resolved; only `reason` is stored
+        - returns ( False, detail ) otherwise, and the caller reports it rather than claim
+          cancellation; a worker seat gets a 403 and must ask its manager
+        - the `reason` says the Last Call was cancelled, so a `done` row does not claim a
+          close that never ran
+        - the attestation value is a placeholder the server replaces with the manager
+          identity; only `reason` is stored
         - never raises
     """
+# Close, not drop, and that is measured (Mr. Radio, reviewing feeec70, 2026-09-23). The unpromoted row
+# sits in `not_approved`, and task_approval_settings.requested_move treats not_approved -> dropped as an
+# admission. Against the live gate a manager seat is refused 403 on ->dropped and allowed on ->done;
+# only Rick's account can drop it. A promoted row differs (queued -> dropped passes no gate), so the
+# old "drop the row" advice was right for exactly the case the ruling says not to create.
     if closer is not None: return closer( row_id )
     status, body = _post( f"/api/tasks/{row_id}/transition", payload={
         "to_status"    : "done",
@@ -956,19 +928,19 @@ def close_row( row_id, closer=None ):
 
 def cancel( row_id, crontab_file=None, close=False, closer=None ):
     """
-    Remove this row's lines and its payload cache, and optionally close the row.
+    Remove this row's lines and payload cache, and optionally close the row.
 
     Requires:
-        - close is True for an operator-ordered cancellation, False for an internal sweep
+        - close is True for an operator cancellation, False for an internal sweep
 
     Ensures:
         - returns { cancelled, removed, row_closed, row_detail }
         - a row with no lines is reported as already cancelled, not as an error
-        - 🔴 `close=False` for every sweep `fire` performs. A sweep at expiry runs from CRON with an
-          API key and no manager seat behind it, so a close attempt there could only ever 403 — and
-          a sweep that fires BECAUSE the row is already closed must not try to close it again
-        - the crontab read and write happen under the shared lock; a timeout ABORTS rather than
-          writing over the other writer's changes
+        - every sweep `fire` performs passes `close=False`: an expiry sweep runs from cron
+          with no manager seat, so a close would 403, and a sweep for an already closed row
+          must not close it again
+        - the crontab read and write happen under the shared lock; a timeout aborts rather
+          than overwrite another writer's changes
     """
     slug = row_slug( row_id )
 
@@ -996,18 +968,16 @@ def cancel( row_id, crontab_file=None, close=False, closer=None ):
 
 def status( row_id=None, crontab_file=None, reader=None, logs=None ):
     """
-    What Last Calls are installed, and is each one still live?
+    Report which Last Calls are installed and whether each is live.
 
     Requires:
-        - row_id narrows to one row, or None for every installed Last Call
+        - row_id narrows to one row, or None for every installed one
 
     Ensures:
         - returns [ { row, slug, stages, schedule, row_status, live } ]
-        - `row_status` is None when the store could not be read, and `live` is then True — an
-          unreadable row is reported as still ringing, because that is what will happen
-        - `last_fire` is what the fire log last recorded, or None when cron has not run the line
-        - `fire_failed` is True when that last line was the shell refusing the command — the
-          state this row was filed for, where the schedule is installed and rings into nothing
+        - an unreadable store gives `row_status` None and `live` True, since it will ring
+        - `last_fire` is the fire log's last record, or None when cron has not run
+        - `fire_failed` is True when that line was the shell refusing the command
     """
     current = read_crontab( crontab_file )
     if current is None: return None
@@ -1046,23 +1016,22 @@ def status( row_id=None, crontab_file=None, reader=None, logs=None ):
 def fire( row_id, stage, crontab_file=None, reader=None, sender=None, notifier=None,
           active_reader=None, now=None, stale_hours=DEFAULT_STALE_HOURS, closer=None ):
     """
-    The cron-side verb: check the row, poke the seats, and clean up after the close.
+    Check the row, poke the seats and clean up after the close (cron runs this).
 
     Requires:
         - stage is "wrap" or "close"
-        - sender( recipient, body ) and notifier( message, abstract, priority ) are the delivery seams
+        - sender( recipient, body ) and notifier( message, abstract, priority ) deliver
 
     Ensures:
-        - an ABSENT payload cache removes the orphaned lines and pokes nobody
-        - a row that is done, dropped or missing removes every line for the row and pokes nobody —
-          this is how dropping the row cancels the schedule
-        - an UNREADABLE row pokes anyway and says the check did not run
-        - a bell that delivered to NO seat returns `poked: False, reached_nobody: True` and tells
-          the operator at urgent priority — never a `poked: true` over an empty recipient list
-        - a schedule more than `stale_hours` past its close is swept, so the day-of-month cron line
-          can never ring again a year later
-        - after the CLOSE stage fires, the row's lines and its payload cache are removed — the
-          schedule expires on its own
+        - an absent payload cache removes the orphaned lines and pokes nobody
+        - a done, dropped or missing row removes its lines and pokes nobody, which is how
+          dropping the row cancels the schedule
+        - an unreadable row pokes anyway and says the check did not run
+        - delivery to no seat returns `poked: False, reached_nobody: True` and tells the
+          operator at urgent priority; never `poked: true` over no recipients
+        - a schedule more than `stale_hours` past close is swept, so the day-of-month line
+          cannot ring again a year later
+        - after the close stage fires, the row's lines and payload cache are removed
         - returns a result dict; never raises
     """
     now    = now or datetime.datetime.now()
@@ -1143,6 +1112,7 @@ def fire( row_id, stage, crontab_file=None, reader=None, sender=None, notifier=N
 # ── CLI ──────────────────────────────────────────────────────────────────────────────────────────
 
 def _print_install( result ):
+    """Print the result of an install."""
     if not result.get( "installed" ):
         print( f"LAST CALL: NOT installed — {result.get( 'error' )}", file=sys.stderr )
         return 2
@@ -1154,10 +1124,12 @@ def _print_install( result ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the verb and return its exit code."""
     parser = argparse.ArgumentParser( description="Install, inspect, move or cancel a Last Call." )
     sub    = parser.add_subparsers( dest="action", required=True )
 
     def common( p ):
+        """Add the arguments every verb shares."""
         p.add_argument( "--row", required=True, help="the task-store row id that makes this visible" )
         p.add_argument( "--crontab-file", default=None, help="act on this file instead of the real crontab" )
 
