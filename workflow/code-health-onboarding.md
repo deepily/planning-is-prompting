@@ -146,6 +146,22 @@ Read the dry run's plan and **every `note:` line it prints**. Then, **only once 
 
 **On the dev server, commit what it wrote in the Lupin checkout**: `src/conf/lupin-app.ini`, `src/conf/lupin-app-splainer.ini`, `src/conf/job-registry.json` and `docker-compose.yml`. Agree the branch first with whoever holds Lupin's open work, above all while a release pull request is open.
 
+**The onboarder's output fails Lupin tests that pin counts and lists.** Update them on the same branch before merging. Run the census guards (`src/tests/run-census-guards.sh --list` gives the ids) and every unit test file that mentions job-registry, `docker-compose.yml`, splainer, "external repo" or `lupin-app.ini`. On planning-is-prompting (31 Dec, row `fe75146b`) these failed, and updating tests fixed all but the two faults below. The trust-gate commit `7b83cfb3e` is another worked example.
+
+| What pins the old state | Update |
+|---|---|
+| Registry job counts and the cron-managed count | Add the new rows (four there) |
+| Lists of repo names, own-summary jobs, shadow-audit jobs and per-repo INI keys | Add the repo |
+| `test_compose_reuse_extra_roots.py` | The variable names one folder more |
+| `deploy/test_compose_service_parity.py` | A dated entry for each mount the VM does not have |
+| `test_cron_generate_repo_key.py` | Filter the repo's cron lines out of Lupin's captured lines |
+| `test_code_health_onboard.py` (it copies the real compose file) | Expect the repo's folder before the scratch repo's |
+
+**Two things to fix by hand in the same commit**, until the onboarder does them:
+
+1. It copies lupin-mobile's schedule, so the new `vector-refresh-[PROJECT]` row starts in the same minute as lupin-mobile's. In `src/conf/job-registry.json`, move it to a minute no other row uses (planning-is-prompting took `47 11`).
+2. It does not add the repo's stale-vector title to `task approval self-closing titles that mint queued` in `src/conf/lupin-app.ini`. Add `<prefix> reuse vector set is stale`, where the prefix is `filed title prefix` if set, else `[PROJECT]` in capitals in square brackets (`[PLANNING-IS-PROMPTING]`).
+
 Settings worth setting by `--set`, learned on lupin-mobile:
 
 | Key `external repo [PROJECT] …` | Set it when | lupin-mobile value |
