@@ -135,6 +135,7 @@ Every job switch is written `false` and no hook is installed. A person switches 
 | `key:` | Each per-repo key and the value the INI will hold; a key already there is marked kept | Compare with a running repo: `grep -E '^external repo lupin-mobile ' "[LUPIN_ROOT]/src/conf/lupin-app.ini"`. A key you did not `--set` is blank, except the four required ones, `path`, `allowed prefixes` and the shadow-audit budgets, copied from lupin-mobile |
 | `switch:` | Each job switch | All `false` |
 | `registry row:`, `mounted folder:` | The job rows and data folders the run adds | `not listed:` names what is left out |
+| `start time:`, `self-closing title:` | The vector refresh's schedule, and the stale-vector title that will mint queued | No other row starts at that time; the title carries this repo's prefix |
 | `hooks:` | Whether the run installs them | `not installed` |
 | `index:` | All and public definitions, the files that hold a public one, the most purpose-line calls a first build can make, and the `test_*` files. A further line names a configured folder that does not exist, a missing tool, or files that do not parse | Set the `index` keys below until these are what you expect. `nothing was counted` is not a pass |
 
@@ -146,7 +147,7 @@ Read the dry run's plan and **every `note:` line it prints**. Then, **only once 
 
 **On the dev server, commit what it wrote in the Lupin checkout**: `src/conf/lupin-app.ini`, `src/conf/lupin-app-splainer.ini`, `src/conf/job-registry.json` and `docker-compose.yml`. Agree the branch first with whoever holds Lupin's open work, above all while a release pull request is open.
 
-**The onboarder's output fails Lupin tests that pin counts and lists.** Update them on the same branch before merging. Run the census guards (`src/tests/run-census-guards.sh --list` gives the ids) and every unit test file that mentions job-registry, `docker-compose.yml`, splainer, "external repo" or `lupin-app.ini`. On planning-is-prompting (31 Dec, row `fe75146b`) these failed, and updating tests fixed all but the two faults below. The trust-gate commit `7b83cfb3e` is another worked example.
+**The onboarder's output fails Lupin tests that pin counts and lists.** Update them on the same branch before merging. Run the census guards (`src/tests/run-census-guards.sh --list` gives the ids) and every unit test file that mentions job-registry, `docker-compose.yml`, splainer, "external repo" or `lupin-app.ini`. On planning-is-prompting (31 Dec, row `fe75146b`) these failed. Two of the failures were onboarder faults, since fixed: it now starts the vector refresh at a time no other row uses and lists the repo's stale-vector title itself. The trust-gate commit `7b83cfb3e` is another worked example.
 
 | What pins the old state | Update |
 |---|---|
@@ -156,11 +157,6 @@ Read the dry run's plan and **every `note:` line it prints**. Then, **only once 
 | `deploy/test_compose_service_parity.py` | A dated entry for each mount the VM does not have |
 | `test_cron_generate_repo_key.py` | Filter the repo's cron lines out of Lupin's captured lines |
 | `test_code_health_onboard.py` (it copies the real compose file) | Expect the repo's folder before the scratch repo's |
-
-**Two things to fix by hand in the same commit**, until the onboarder does them:
-
-1. It copies lupin-mobile's schedule, so the new `vector-refresh-[PROJECT]` row starts in the same minute as lupin-mobile's. In `src/conf/job-registry.json`, move it to a minute no other row uses (planning-is-prompting took `47 11`).
-2. It does not add the repo's stale-vector title to `task approval self-closing titles that mint queued` in `src/conf/lupin-app.ini`. Add `<prefix> reuse vector set is stale`, where the prefix is `filed title prefix` if set, else `[PROJECT]` in capitals in square brackets (`[PLANNING-IS-PROMPTING]`).
 
 Settings worth setting by `--set`, learned on lupin-mobile:
 
@@ -253,6 +249,8 @@ The pre-commit hook lints staged Dart, Markdown and Python docstring lines, and 
 
 Kernel: the hooks were linked on 6 Dec, and the same day's commit of `BUILD.md` was refused by the Markdown check, so the chain ran (`BUILD.md`, "Owed to planning", item 3). At that date the hook had no Python check, so the kernel added its own unit test, `src/uhw_kernel/tests/test_docstring_gate.py` (kernel commits `96d1765`, `de58779`). It runs Lupin's linter and counts missing docstrings, and a finding fails the unit tests.
 
+Planning-is-prompting: linked on 31 Dec. Its session-end commit `140583b` passed with Markdown warnings. A docstring in capitals, committed in a throwaway detached worktree, was refused. That test leaves nothing to revert: remove the worktree.
+
 ## Step 5: Classify the markdown pages, if any are records
 
 Only if the repo has pages that are records rather than references, such as `TODO.md` and `history.md`. Write the scope file named in step 2, giving each such page its class. Use `src/conf/markdown-scope.txt`, the kernel clones' path, unless the repo has its own place for settings. A line is one class and one path, where the path is a `.md` file or a folder ending in `/`:
@@ -283,33 +281,33 @@ Kernel: the scope file is the kernel repo's `src/conf/markdown-scope.txt` (`BUIL
 Run the vector refresh for the repo once by hand: the command its registry row names, or the script below. On the dev server, from any shell:
 
 ```bash
-REUSE_VECTOR_REFRESH_ROOT=[CHECKOUT] "[LUPIN_ROOT]/src/scripts/reuse-vector-refresh.sh" --force
+REUSE_VECTOR_REFRESH_ENV=~/.lupin/reuse-vector-refresh.env REUSE_VECTOR_REFRESH_ROOT=[CHECKOUT] "[LUPIN_ROOT]/src/scripts/reuse-vector-refresh.sh" --force
 ```
 
 It builds the symbol index, writes purpose lines for the public definitions, then the vectors. **One model call covers 25 definitions**; `purpose jobs per hour` caps the calls, not the lines (lupin-mobile: 10). **A capped build waits, it does not exit**: past the cap it sleeps until an hour-old call drops out, and prints `waiting N s`. Allow about `calls / cap` hours, rounded up: 17 calls at 10 an hour take over an hour. Blank means no cap. Only folders named `tests` and the `index exclude files` patterns keep tests out (step 2).
 
-**On the `claude` transport each call is a job submitted to `:7999`**, so the shell needs `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD`. Cron has neither. The refresh row sets `REUSE_VECTOR_REFRESH_ENV` to `~/.lupin/reuse-vector-refresh.env`, which the dev host already has. Where it is missing, a person with a `gcloud` login and `LUPIN_GCP_PROJECT_ID` set writes it with `src/scripts/lupin-vm.sh push-test-mock-login local` (not run for this guide).
+**On the `claude` transport each call is a job submitted to `:7999`**, so the shell needs `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL` and `LUPIN_TEST_INTERACTIVE_MOCK_JOBS_PASSWORD`. The command above and the refresh row both read them from `~/.lupin/reuse-vector-refresh.env`, which the dev host already has. Where it is missing, a person with a `gcloud` login and `LUPIN_GCP_PROJECT_ID` set writes it with `src/scripts/lupin-vm.sh push-test-mock-login local` (not run for this guide).
 
 On another host, run Lupin's `src/scripts/reuse-vector-refresh.sh --force` there, with `REUSE_VECTOR_REFRESH_ROOT` set to the checkout and `REUSE_VECTOR_REFRESH_PYTHON` to the Python from step 3 (runbook §4, lines 108–128). `--force` skips the once-a-day check. The repo's own `cron job … enabled` switches can stay off when you run the script: it reads only the Lupin-wide `reuse vector refresh enabled`. The command in the registry row is different. It goes through `job_run`, which reads the repo's switch and answers "switched off, nothing ran" (the kernel hit this on 6 Dec, `BUILD.md`).
 
 1. **Before the run**, read the host's INI (not a container's copy) for the repo's `model transport` and purpose-writer model. Purpose records do not store the model name, so this is the only check of it. Also check `reuse vector refresh enabled` is `true`.
 2. **The run**. Exit 0 means it ran. Exit 3: the Lupin-wide switch is off. Exit 4: another build holds the lock; wait and re-run. Exit 2: a missing credential or a worktree root.
-3. **After the run**, count the rows of `[DATA]/reuse-review/purpose-lines/purpose.jsonl` against the number of indexed definitions, tally their `writer_version`, and read three at random. On the AGY route every row reads `agy-1`; a `bounded-cc-1` row means the Claude route ran, so stop and report it. `[DATA]/reuse-review/refresh/vector-status.json` shows a fresh time and no error.
+3. **After the run**, read `[DATA]/reuse-review/refresh/vector-status.json`: `missing_purpose_lines` is 0, `stale` is false and `last_error` is null. The row count of `[DATA]/reuse-review/purpose-lines/purpose.jsonl` need not equal the number of searchable definitions (planning-is-prompting: 423 lines, 409 definitions). Tally its `writer_version` and read three lines at random. The Claude route writes `bounded-cc-1` and the AGY route `agy-1`. The other route's name means the wrong one ran, so stop and report it.
 
 **Done when**: all four controls hold, run in the same environment (runbook §5, lines 130–142).
 
 - `paths.index_readable( <checkout> )` is `True`.
 - **Positive control**: `check_exists` on a need that a known definition meets returns that definition. Confirm with `grep` that the definition is in the checkout first. Call it through the server's wrapper, with the command below this list; the tool object itself cannot be called. Kernel: "admit a request against capacity and quota rows" should shortlist `uhw_kernel.admission.admit`.
 - **Negative control**: a nonsense need ("render a pie chart as an SVG") gets no shortlist entry with `p_overlap` 0.5 or more. The answer is `UNCERTAIN_READ_SOURCE` with cause `NO_MATCH`, which is not an error. Read the cause: an empty shortlist with cause `CALL_FAILED` proves nothing.
-- **No tests indexed**: `check_exists` hides tests by default, so read `[DATA]/reuse-review/index/current/symbols.jsonl` instead. Count files under a tests folder (expect 0), files named `test_*` (expect 0) and files under the source folder (expect close to the total). The last count proves the match can find something. With no tests folder the first count is 0 whatever was indexed.
+- **No tests indexed**: `check_exists` hides tests by default, so read `[DATA]/reuse-review/index/[PROJECT]/current/symbols.jsonl` instead. Count files under a tests folder (expect 0), files named `test_*` (expect 0) and files under the source folder (expect close to the total). The last count proves the match can find something. With no tests folder the first count is 0 whatever was indexed.
 
-The command for both controls. It is a paid Jev call, and the shell needs the Jev key in `JEV_API_TOASTER`:
+The command for both controls. It is a paid Jev call. The shell needs the Jev key in `JEV_API_TOASTER`, and the two spending limits below. Without them the call answers `UNLEDGERED_RUN` and sends nothing. Take their values from the `env` of the registered `cosa-voice` server in `~/.claude.json` (50 and 64000 on the dev host):
 
 ```bash
-cd "[LUPIN_ROOT]" && PYTHONPATH=src .venv/bin/python -c 'import sys; from lupin_mcp import reuse_mcp_server as s; print( s._reuse_call( "check_exists_impl", sys.argv[ 1 ], sys.argv[ 2 ], language="py" ) )' "[CHECKOUT]" "<need>"
+cd "[LUPIN_ROOT]" && LUPIN_REUSE_JEV_PACK_SIZE=50 LUPIN_REUSE_JEV_TOKEN_CEILING=64000 PYTHONPATH=src .venv/bin/python -c 'import sys; from lupin_mcp import reuse_mcp_server as s; print( s._reuse_call( "check_exists_impl", sys.argv[ 1 ], sys.argv[ 2 ], language="py" ) )' "[CHECKOUT]" "<need>"
 ```
 
-The import and the tool context were checked on the dev host; the call itself was not run for this guide.
+Both controls were run this way on the dev host for planning-is-prompting.
 
 In each control the status is not `NOT_LUPIN_TREE`. Until this step passes, the tools answer `NOT_LUPIN_TREE` for the repo. That is an onboarding gap, not a code limit (Lupin `src/cosa/repo/symindex/paths.py`, `index_readable`).
 
@@ -323,6 +321,12 @@ Kernel:
 - Purpose-line writer: confirmed on 17 Dec by the VM's seat. All 1,589 lines read `agy-1`.
 
 Trust-gate (14 Dec, row `f61c8ead`): the build exited 0 with 7 rows, 7 purpose lines and 7 vectors of each kind (index `7f02c6a`). Positive control passed: `check_exists` returned `uhw_trust_gate.contract.build_opaque_act` first (0.83, receipt `01513ffb3fa97a38`). **Unverified**: the negative and no-tests controls.
+
+Planning-is-prompting (1 Jan 2027, row `fe75146b`), all four controls passed:
+- The build exited 0 in 65 minutes with 424 vectors of each kind. Most of that was the wait at 10 calls an hour.
+- Positive: "find detached worktree heads whose commits no branch contains" returned `orphaned_head_sweep.sweep` first, `p_overlap` 1.0 (receipt `49c8fa6beee90b37`).
+- Negative: "render a pie chart as an SVG" answered `UNCERTAIN_READ_SOURCE`, cause `NO_MATCH`, with an empty shortlist (receipt `ebd9ff15a35379b8`).
+- No tests: 409 definitions, all under `workflow/scripts`, none in a `test_*` file.
 
 ## Step 7: Burn down the docstring backlog (established repo only)
 
