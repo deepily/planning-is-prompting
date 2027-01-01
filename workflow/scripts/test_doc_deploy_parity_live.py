@@ -169,6 +169,17 @@ def test_no_unruled_drift_between_canonical_and_deployed( label, canonical_path,
             f"Do NOT sync the copies from here; this suite never writes." )
 
 
+def test_the_deployed_global_config_is_the_source_text():
+    """
+    `global/CLAUDE.md` is what a kernel persona is given, whole, so a paragraph in one copy
+    only is a difference too: the bytes are equal, or all three lists are empty.
+    """
+    canonical_text, deployed_text = read_pair_or_skip( *parity.DEFAULT_PAIRS[ 0 ] )
+    if canonical_text.encode() == deployed_text.encode(): return
+    found = parity.compare( canonical_text, deployed_text )
+    assert found == ( [], [], [] ), [ len( part ) for part in found ]
+
+
 def test_known_drift_entries_are_still_real():
     """
     Every KNOWN_DRIFT entry must still match a live drifted paragraph.
