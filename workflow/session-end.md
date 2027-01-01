@@ -1805,6 +1805,8 @@ which *every* branch reads as abandoned. Surface it as loudly as a finding.
 | **(i) UNREACHABLE** | no branch contains it — **gc takes it when the worktree goes** | **Loud.** Act now. The fix is one `git branch` command the report prints. Normally zero; it was seven on 2026-09-05. |
 | **(ii) ABANDONED** | ahead of the target, no live seat behind it — safe, but nobody owns it | A **LIST a human reads once**, oldest first. Never an alarm. |
 
+**A kernel persona** (`worktree-lifecycle.md` §3, *A kernel persona makes no branch*) does not run the command the report prints. It publishes the commit as that section says, with the commit's sha in place of `HEAD`.
+
 ⚠️ **(ii) IS LARGE BY CONSTRUCTION AND MUST NEVER BECOME AN ALERT.** Sixty-seven on
 lupin. Twenty-three of thirty-one branches fired on an earlier ≥6h threshold, and that
 wall of corpses is exactly what killed the alert version of the tick's column: a wall

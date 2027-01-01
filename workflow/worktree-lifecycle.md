@@ -62,6 +62,18 @@ flowchart LR
 
 So a seat has no branch. It commits in a detached worktree; its manager merges the sha. If you find you need a branch, ask Rick to make it.
 
+### A kernel persona makes no branch
+
+**How a session knows it is a kernel persona: `LUPIN_PERSONA_ID` is set.** Everywhere else in PiP points here. Claude Code seats and people keep their steps as written.
+
+A kernel persona works on its detached worktree and makes and moves no local branch: inside its box the folder of branches is read-only. Wherever a workflow tells it to make a branch, it publishes its commit instead, on its manager's word:
+
+```bash
+git push origin HEAD:refs/heads/<name>
+```
+
+The project's own push gates still apply. If the remote refuses because the branch has moved, fetch, merge the remote branch and push again; never force.
+
 ⚠️ **Do not try to get around the hook** (editing `.git/hooks`, `core.hooksPath`, unsetting `CLAUDECODE`). A PreToolUse guard (lupin `src/lupin_cli/claude_code/hooks/lib/branch_lock_guard.py`, row `3a592920`) denies all four routes before the command runs: setting `BRANCH_GUARD_ALLOW`, changing `core.hooksPath`, writing into the hooks directory, and unsetting or overriding `CLAUDECODE`. Reading about the lock stays allowed. A Claude seat has no way past the guard; if you think you need one of those routes, ask Rick. The census flags any branch the ledger does not know.
 
 ---

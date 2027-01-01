@@ -4,6 +4,8 @@ Moved out of `workflow/worktree-lifecycle.md` (lines 161-165 at `d73f36b`) witho
 
 ---
 
+*Version 1.3 (2027-01-01) — §3: a kernel persona (`LUPIN_PERSONA_ID` set) makes and moves no local branch and publishes with a push of `HEAD` to the remote branch, on its manager's word (kernel port, AP7).*
+
 *Version 1.2 (2026-10-10) — §4 and §6: pruning pass 6. Cut three refusal rows the `drain_then_remove` docstring lists (the two it does not list stay), the skipped-before-the-drain line, two disposable-file bullets the `ARTIFACT_*` constants carry, and the census finding table and exit-code line the script's docstring carries. No rule changed.*
 
 *Version 1.1 (2026-09-29) — §3 and §7: the PreToolUse guard landed (lupin `7267f7ea1`, row `3a592920`), so the four routes around the hook are now denied before a command runs.*

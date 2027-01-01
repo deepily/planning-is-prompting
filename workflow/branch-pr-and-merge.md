@@ -1143,6 +1143,8 @@ ask_multiple_choice(
 
 ### If Creating Branch
 
+**A kernel persona** (`worktree-lifecycle.md` §3, *A kernel persona makes no branch*) does not run the two lines below. It publishes to `[new-branch-name]` as that section says, and stays detached.
+
 ```bash
 git checkout -b [new-branch-name]
 git push -u origin [new-branch-name]

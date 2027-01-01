@@ -5,6 +5,8 @@ Moved out of `workflow/branch-pr-and-merge.md` (lines 1186-1206 at `d73f36b`) wi
 ---
 
 ## Version History
+**v1.10** (2027.01.01, kernel port AP7) - **A kernel persona makes no branch.** Step 10 points it to `worktree-lifecycle.md` §3; the steps for Claude Code seats and people are unchanged.
+
 **v1.9** (2026.12.08, Sam, store row `bff9ae82`) - **Three leftover lines now say the merged branch is kept.** The Step 8.5 checklist item, the Step 11 notify abstract and the Step 11 final display still said it was deleted, against Step 8 (v1.7). `workflow/scripts/test_merged_branch_is_kept.py` fails if that wording returns.
 
 **v1.8** (2026.11.30, María, Rick's ruling relayed by Mr. Radio, 11:20 EST) - **Tag and release right after the merge, in order, never the next day.** Step 9 gains a timing rule. It runs straight after Step 7, and the session does not end or move on while a merged version has no tag. The missing-releases check runs first, so older untagged merges are tagged before newer ones. The confirmation ask stays the gate. Step 6 points to the rule, and Step 9's checklist gains two lines. Prompted by v0.2.4, which merged on 29 Nov 20:55 UTC and was still untagged the next morning.
