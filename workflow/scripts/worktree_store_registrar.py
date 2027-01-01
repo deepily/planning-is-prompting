@@ -1,170 +1,84 @@
 #!/usr/bin/env python3
 """
-worktree_store_registrar.py — the AUTHED STORE-WRITE WRAPPER the creation guard needs to enforce.
+Write the store row a worktree creation guard would need, over an authed call.
 
-    A GUARD THAT CANNOT WRITE THE ROW CANNOT DEMAND ONE. THIS IS THE HALF THAT WRITES IT.
+    A guard that cannot write the row cannot demand one. This is the half that writes it.
 
-Companion to `worktree_creation_guard.py` (LAYER 1, prevent-at-creation). Rick's ruling of
-2026-07-15 set the guard's scope to ALLOW-BUT-REGISTER: an out-of-sandbox worktree is allowed,
-but a store row naming its OWNER and its TTL is minted so the janitor can later see a directory
-that would otherwise be invisible. The guard classifies. This module performs that write, and
-FAILS LOUD when it cannot.
+The rule is allow-but-register. An out-of-sandbox worktree is allowed, and a row naming its
+owner and TTL lets the janitor find it. The creation guard does not import this module; it
+registers to worktree_registry.py.
 
-    🔴 THIS SHIPS **INERT**, AND SHIPPING IT DOES NOT PUT IT IN SERVICE.
-        `worktree_creation_guard.MODE` stays "LOG_ONLY". This module is not imported by the
-        guard, not referenced by it, and not reachable from it. Flipping MODE is a SEPARATE,
-        Rick-gated act that lands with the settings.json hook install — never a side effect of
-        a dependency appearing. A half-wired enforce path is the "guard someone will trust"
-        anti-pattern the guard's own header warns about, and it would be WORSE than the gap it
-        closes: a guard that sometimes registers is one nobody can reason about.
-        `test_worktree_store_registrar.py` asserts both halves of that inertness, so the day
-        someone wires this in, a test says so out loud rather than leaving it to a reader.
+It fails loud, unlike the guard, which fails open so a broken classifier is no outage. Every
+failure raises `RegistrationError` and nothing degrades to a falsy return. The rule is
+"allow on success, else deny", and a quiet failure would manufacture the orphan while
+reporting success. The caller must catch it and turn it into a readable denial, or the
+harness shows a traceback.
 
-OPPOSITE POSTURE FROM THE GUARD, ON PURPOSE — and the asymmetry is the whole design:
-    The guard FAILS OPEN. Malformed input, an unparseable command, any exception → allow. That
-    is right for a classifier sitting in front of every tool call: a broken classifier must not
-    become an outage.
-    This module FAILS LOUD. Every failure RAISES `RegistrationError`; nothing degrades to a
-    falsy return, a None, or an ( ok, status, body ) triple a caller can forget to check. That
-    is right for the registration itself, because the ruled behaviour is "allow on success, else
-    deny" — and a write that quietly returned nothing would manufacture exactly the orphan the
-    guard exists to prevent, while reporting success.
-    ⇒ The two postures are not inconsistent. The guard must not block on ITS OWN breakage; it
-      MUST block when the sanctioned alternative it is offering does not happen.
+Authentication, preferred first:
 
-    ⚠️ SO THE CALLER MUST CATCH. A guard that lets `RegistrationError` escape exits non-zero on
-      a traceback, which on this harness BLOCKS with a Python stack trace as the user-facing
-      message. Raising is the contract; converting the raise into a readable denial is the
-      caller's job, not this module's.
+    1. X-API-Key, read from $LUPIN_ROOT/src/conf/keys/notification-api-claude-code-dev.
+    2. only when no key is readable, a JWT login with LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL
+       and _PASSWORD, via POST {LUPIN_API_URL:-http://localhost:7999}/auth/login, sent as a
+       Bearer token from tokens.access_token. The `mock_token_*` path is not used.
 
-AUTH — the pattern Rick authorized 2026-07-15, recorded on store item fc83b711:
-    credentials from LUPIN_TEST_INTERACTIVE_MOCK_JOBS_EMAIL / _PASSWORD
-    POST {LUPIN_API_URL:-http://localhost:7999}/auth/login  {"email", "password"}
-    → JWT at tokens.access_token → `Authorization: Bearer <jwt>` on /api/* including /api/tasks
-    The legacy `mock_token_*` path is deliberately NOT used. Canonical: lupin
-    src/tests/AUTH-TESTING-GUIDE.md.
+Those test-harness variable names are the live service's login identity: docker-compose.yml
+requires them. Renaming them is a lupin change, not a tidy-up here.
 
-    ⚠️ YES, THOSE ARE TEST-HARNESS VARIABLE NAMES ON A PATH THAT IS NOT A TEST — and the name is
-    a MISNOMER, not a misuse. Recorded here so the next reader does not have to re-derive it
-    (raised by María, 2026-09-22; searched repo-wide across lupin, all file types, not just
-    `src/`). Of every `LUPIN_*EMAIL|PASSWORD|ACCOUNT|USER` spelling in the repo, this pair is the
-    only one both documented for `/auth/login` and actually used — 377 + 273 occurrences, and
-    what AUTH-TESTING-GUIDE.md prescribes.
+The account's low privilege is right: a hook that mints janitorial rows must not be able to
+approve them. The answer to "the row lands `not_approved`" is never more privilege.
 
-    🔴 AND IT IS WHAT THE DEPLOYMENT ITSELF RUNS ON: `docker-compose.yml` injects this exact pair
-    into the running services with `:?must be set in shell env`, so the container refuses to
-    start without it. A variable whose name says TEST is the live service's login identity. That
-    is worth knowing before anyone "fixes" the naming — the string is load-bearing in the compose
-    file, and renaming it is a lupin change with its own blast radius, not a tidy-up here.
+The client is reimplemented in stdlib lines rather than imported from lupin, because this
+runs where lupin is not installed. No credential value leaves this module in an exception,
+repr or log line; `_scrub` enforces it and tests cover every failure path.
 
-    The plausible alternatives are not alternatives: `LUPIN_OWNER_EMAIL`/`_PASSWORD` occur ONLY
-    inside two May-2026 `src/rnd/` design documents, as an option that was weighed and NOT
-    adopted — zero occurrences in code or config. `LUPIN_DEV_EMAIL` is a TTS recipient
-    identifier, not a login — `src/scripts/lupin-vm.sh` documents it in as many words as the
-    "notify target-user".
-
-    ⚠️ AND THE `LUPIN_` PREFIX IN THAT SEARCH WAS ITSELF A BLINDNESS, caught by María — an
-    anchored pattern cannot see a credential that does not wear the prefix, so the first survey
-    could only ever have confirmed itself. Re-run UNANCHORED over every `*EMAIL`/`*PASSWORD`
-    variable in the repo, it surfaces names the anchor hid — `OPERATOR_EMAIL` (96),
-    `APPROVER_EMAIL` (22), `ADMIN_EMAIL` (14), `RICK_EMAIL` (11), `OWNER_EMAIL` (9). None is a
-    login: they are identity and allowlist constants, and not one has a usable password
-    counterpart. The single non-`LUPIN_` pair carrying BOTH halves is `ADMIN_EMAIL`/
-    `ADMIN_PASSWORD`, and it lives in `src/tests/test_admin_snapshots_endpoints.sh` — a test
-    script, whose email is itself derived from `LUPIN_DEV_EMAIL`.
-    ⇒ So the conclusion survived a search built to break it, which is the only version of it
-      worth writing down. There is no non-test login identity in lupin — a stronger claim than
-      "none was found". If one is ever minted, it is the better fallback and this is the constant
-      to change. That is Rick's call, carried on the row — never a silent substitution here.
-
-    🟢 AND THE ACCOUNT'S LOW PRIVILEGE IS THE RIGHT PROPERTY HERE, NOT MERELY AN ACCEPTED ONE.
-    A PreToolUse hook that mints janitorial rows must not be able to approve them. Registration
-    and approval are different acts by different parties, and an identity that could do both
-    would let the mechanism manufacture its own authorisation — so `["user"]` is the privilege
-    this path should carry even if a stronger one were available.
-    ⇒ Read with the create door below, that closes an option for good: the answer to "the row
-      mints `not_approved`" is never "give the registrar more privilege". What remains is to
-      accept the holding area or to change the door — both Rick's, neither this module's.
-
-    ⚠️ THE ABOVE IS AN ARGUMENT, AND IT USED TO CITE EVIDENCE THAT DOES NOT EXIST. Recorded
-    because the correction is more useful than the tidy version (María caught it, 2026-09-22;
-    tracked as lupin row `b504f50c`). Two lupin comments — `src/scripts/create_admin_test_account.py:5-8`
-    and `src/tests/lupin_smoke/test_queue_filtering_smoke.py:15-18` — both state that promoting
-    the shared mock-jobs account would "gut" `test_regular_user_wildcard_blocked` and
-    `test_regular_user_other_user_blocked`. **It would not.** Read the tests themselves, at
-    `:206` and `:219` OF THAT SAME FILE: each calls `create_user( "smoke_wildcard@test.com" )`
-    and registers its OWN throwaway user. Neither touches the shared account, so neither
-    constrains its roles.
-
-    🔴 THE SHAPE OF THE MISTAKE IS WORTH MORE THAN THE FACT. I quoted a comment as though it
-    were a primary source — the primary source for what a test does is the test, and my first
-    grep for those two test names returned ONLY the comments asserting them, which was the
-    signal to open the file rather than the corroboration I read it as. Then the SECOND copy of
-    the same sentence made it look confirmed: two independent-LOOKING sources are read as
-    agreement, when a copied rationale is really one assertion with a second voice. False
-    corroboration does not add evidence; it subtracts scepticism.
-    ⇒ The principle above survives on its own reasoning, which is why it is still written down.
-      The false support for it is gone. The stale comments are lupin's to fix under `b504f50c`
-      — not patched from here.
-
-    🔴 NO CREDENTIAL VALUE EVER LEAVES THIS MODULE — not in an exception message, not in a
-    repr, not in a log line. Only the env var NAMES appear, and those are public (they are
-    printed in lupin's own testing guide). This is enforced by `_scrub`, applied to every
-    message this module raises, and it is TESTED for every failure path rather than asserted
-    here — a secrecy claim nobody executes is a comment, not a property. The token is treated
-    exactly like the password: a JWT in a traceback is a credential in a traceback.
-
-TWO MECHANISMS, ONE PREFERRED — María's ruling, 2026-09-22:
-    /api/tasks accepts `X-API-Key` OR `Bearer` (lupin `require_api_key_or_jwt`,
-    routers/tasks.py:907). This module PREFERS the API key and falls back to the JWT login:
-
-      1. X-API-Key, read from $LUPIN_ROOT/src/conf/keys/notification-api-claude-code-dev.
-         ONE round-trip, no credentials in the hook's environment. This is what the PreToolUse
-         lane already does (task_store_client.py:81, :104), and it is the right default for a
-         hook sitting in front of a human waiting on their own tool call.
-      2. the JWT login above, used only when no API key is readable.
-
-    🔴 THE CREDENTIAL IS PORTABLE; THE CODE IS NOT. The obvious move — import lupin's
-    `task_store_client` — is DISQUALIFIED, and not on style grounds. This guard is a GLOBAL
-    PreToolUse hook that fires in every repo, while `task_store_client` is a lupin module. An
-    import would make the guard fail to load anywhere lupin is not installed and on sys.path,
-    which is most places it runs, taking the user's tool call down with it. planning-is-prompting's
-    own CLAUDE.md requires workflow/ to stay portable for the same reason. So the HEADER is
-    reimplemented here in ten stdlib lines and the KEY is read from a file path — copying a
-    credential's location, never importing a repo's code.
-
-    ⚠️ NEITHER MECHANISM CLEARS THE CREATE DOOR BELOW. `caller_is_operator` is False for an
-    API-key-only caller by construction (task_priority_firewall.py:129), and the JWT here is a
-    test account, not the operator's. The choice between them is about COST, not privilege —
-    said explicitly because "switch the auth and the 403 goes away" is the wrong inference to
-    draw from having two mechanisms, and it is the one a reader in a hurry will draw.
-
-🔴 THE CREATE DOOR DECIDES THE ROW'S SHAPE, AND IT POSTDATES THE AUTH PATTERN ABOVE.
-    Rick ruled 2026-09-08 (landed 09-11, row 2d786391) that a create may name a LIVE status
-    only for a P0 or from the operator's validated login; every other create OMITS `status`
-    and lands in the holding area as `not_approved`. See `refusal_for_live_mint` in lupin
-    task_approval_settings.py. Consequences, stated rather than discovered:
-      - the default here omits `status`, so a registration row mints `not_approved`;
-      - `not_approved` IS non-terminal — the row exists and the janitor can find it — but
-        `task_query` EXCLUDES it by default, so finding it takes an explicit status filter;
-      - the guard's header promises "a visible non-terminal store row". Under the door as it
-        stands today, "non-terminal" holds and "visible" holds only conditionally.
-    ⇒ `status` is therefore a PARAMETER with an omit-by-default, NOT a baked-in constant, so
-      whoever gets the ruling changes one call site and not this module's logic. Minting P0 to
-      clear the door is available and is deliberately NOT the default: it would launder a
-      janitorial row onto the P0 board and abuse the priority firewall to do it.
-
-    🟢 AND OMITTING IS FUTURE-PROOF, which is the good news in an otherwise open question.
-    `default_mint_status()` (task_approval_settings.py:947) is a FUNCTION read at call time, not
-    a field default frozen at import — deliberately, so an operator's flip lands on the next
-    request instead of needing a restart. So a create that omits `status` mints whatever the
-    holding default says TODAY: `not_approved` while holding is on, and `queued` automatically
-    if Rick ever turns it off. This module needs no edit for that transition, and nobody has to
-    remember it needs one.
-
-Everything here is stdlib-only: the hook lane carries no third-party HTTP dependency, and a
-PreToolUse hook that imports `requests` is a hook that dies on a machine without it.
+`status` is omitted by default, so the row lands `not_approved`, which `task_query` hides
+unless a status filter is given. The store picks the default at call time, so turning the
+holding area off needs no edit here. Minting P0 to clear the create door is not the default.
 """
+# History and reasoning.
+# Rick's 2026-07-15 ruling set the guard's scope to allow-but-register. This module shipped inert: the
+# guard stayed LOG_ONLY, did not import it, and flipping mode was a separate Rick-gated act with the hook
+# install. test_worktree_store_registrar.py asserts the inertness, so wiring it in makes a test say so.
+# A guard that sometimes registers is one nobody can reason about. Rick later chose a separate registry
+# file (2026-09-23, see worktree_registry.py) and the guard now runs in ENFORCE with that.
+#
+# Auth: the pattern Rick authorized 2026-07-15, store item fc83b711. Canonical: lupin
+# src/tests/AUTH-TESTING-GUIDE.md. The names (raised by María, 2026-09-22; searched repo-wide across lupin,
+# all file types): of every LUPIN_*EMAIL|PASSWORD|ACCOUNT|USER spelling, this pair is the only one both
+# documented for /auth/login and used (377 + 273 occurrences). docker-compose.yml injects it with
+# `:?must be set in shell env`, so the container will not start without it. LUPIN_OWNER_EMAIL/_PASSWORD
+# occur only in two May-2026 design documents as an option not adopted. LUPIN_DEV_EMAIL is a TTS
+# recipient ("notify target-user" in src/scripts/lupin-vm.sh), not a login. María caught that the LUPIN_
+# anchor was itself a blindness: unanchored, OPERATOR_EMAIL (96), APPROVER_EMAIL (22), ADMIN_EMAIL (14),
+# RICK_EMAIL (11) and OWNER_EMAIL (9) appear, all identity or allowlist constants without a usable
+# password. The only non-LUPIN_ pair with both halves is ADMIN_EMAIL/ADMIN_PASSWORD in
+# src/tests/test_admin_snapshots_endpoints.sh, a test script whose email derives from LUPIN_DEV_EMAIL.
+# So there is no non-test login identity in lupin. If one is minted it is the better fallback, and that is
+# Rick's call, carried on the row.
+#
+# The privilege argument once cited evidence that does not exist (María, 2026-09-22; lupin row b504f50c).
+# Comments in src/scripts/create_admin_test_account.py:5-8 and
+# src/tests/lupin_smoke/test_queue_filtering_smoke.py:15-18 say promoting the shared account would gut
+# test_regular_user_wildcard_blocked and test_regular_user_other_user_blocked. It would not: at :206 and
+# :219 each registers its own throwaway user with create_user( "smoke_wildcard@test.com" ). A comment was
+# quoted as a primary source when the test is one, and the second copy of the same sentence looked like
+# confirmation. The principle stands on its own reasoning; the stale comments are lupin's to fix.
+#
+# Transport (María, 2026-09-22): /api/tasks accepts X-API-Key or Bearer (require_api_key_or_jwt,
+# routers/tasks.py:907). The API key is one round trip with no credentials in the hook's environment, as the
+# PreToolUse lane already does (task_store_client.py:81, :104). Importing task_store_client would make a
+# global hook fail to load wherever lupin is absent, taking the user's tool call down; CLAUDE.md requires
+# workflow/ to stay portable. Neither mechanism clears the create door: caller_is_operator is False for an
+# API-key caller (task_priority_firewall.py:129), and the JWT is a test account. The choice is about cost,
+# not privilege.
+#
+# The create door (Rick, 2026-09-08, landed 09-11, row 2d786391): a create may name a live status only for
+# a P0 or from the operator's validated login (refusal_for_live_mint in lupin task_approval_settings.py);
+# default_mint_status() (line 947) is read at call time. The guard's header once promised "a visible
+# non-terminal store row": non-terminal holds and visible only conditionally. `status` is a parameter so
+# whoever gets a ruling changes one call site. Minting P0 would launder a janitorial row onto the P0 board.
+#
+# Stdlib only: a PreToolUse hook that imports `requests` dies on a machine without it.
 
 import datetime
 import hashlib
@@ -226,9 +140,10 @@ BODY_ZONE_PREFIX   = "worktree-zone: "
 
 class RegistrationError( Exception ):
     """
-    Base for every failure of this module. Catch THIS to convert a failed registration into the
-    caller's denial; the subclasses exist so a caller that wants to distinguish "I was never
-    configured" from "the store said no" can, without parsing a message.
+    Base for every failure of this module.
+
+    Catch it to convert a failed registration into a denial. The subclasses let a caller tell
+    "never configured" from "the store said no" without parsing a message.
     """
 
 
@@ -241,7 +156,7 @@ class AuthFailed( RegistrationError ):
 
 
 class StoreWriteFailed( RegistrationError ):
-    """The row could not be written. THE ORPHAN-MAKING FAILURE — the one that must never be quiet."""
+    """The row could not be written: the orphan-making failure, which must never be quiet."""
 
 
 class UnknownZoneError( RegistrationError ):
@@ -254,24 +169,22 @@ class TransportError( RegistrationError ):
 
 def _scrub( text, environ=None, extra=() ):
     """
-    Replace any credential VALUE appearing in `text` with a redaction marker.
+    Replace any credential value in `text` with a redaction marker.
 
     Requires:
         - text is a string
-        - environ is a Mapping or None (None -> os.environ)
-        - extra is an iterable of additional secret strings to redact (the API key, which lives
-          in a FILE and so cannot be found by scanning the environment)
+        - environ is a Mapping or None (None means os.environ)
+        - extra is an iterable of other secrets to redact, such as the API key, which lives in
+          a file and cannot be found in the environment
+
     Ensures:
         - returns text with every non-blank credential value replaced by "<redacted>"
-        - returns text unchanged when no credential value occurs in it
-        - never raises, including when the environment is unreadable or the values are absent
+        - returns text unchanged when none occurs
+        - never raises, even with an unreadable environment or absent values
 
-    🔴 THIS IS A BACKSTOP, NOT THE PRIMARY CONTROL. The primary control is that no code path
-    here puts a secret into a message in the first place. This exists because the messages that
-    hurt are the ones nobody wrote deliberately — a server echoing the submitted body back in a
-    422 detail, which is then interpolated into a StoreWriteFailed. A blank or missing value is
-    skipped rather than matched, because replacing the empty string would redact every character
-    of every message and turn a diagnostic into a wall of markers.
+    It is a backstop: no code path should put a secret in a message. A server echoing the
+    submitted body in a 422 detail is the message nobody wrote. A blank value is skipped,
+    since replacing the empty string would redact every character.
     """
     if environ is None: environ = os.environ
     out     = str( text )
@@ -328,7 +241,7 @@ def needs_registration( zone ):
         - returns True for every zone in REGISTERED_ZONES ("out", "unknown")
         - returns False for every zone in UNREGISTERED_ZONES ("in", "scratch")
     Raises:
-        - UnknownZoneError for any other string — an unrecognised zone is NOT quietly read as
+        - UnknownZoneError for any other string — an unrecognised zone is not quietly read as
           "no row needed". That direction is the orphan-making one, and it is exactly how a new
           zone added to the guard would silently switch enforcement off for its own traffic
     """
@@ -347,9 +260,9 @@ def read_credentials( environ=None ):
     Requires:
         - environ is a Mapping or None (None -> os.environ)
     Ensures:
-        - returns ( email, password ) as stripped strings when BOTH are present and non-blank
+        - returns ( email, password ) as stripped strings when both are present and non-blank
     Raises:
-        - CredentialsUnavailable naming the missing var(s) BY NAME — never by value, and never
+        - CredentialsUnavailable naming the missing var(s) by name — never by value, and never
           with a partial/masked value, which is a credential disclosed at lower resolution
     """
     if environ is None: environ = os.environ
@@ -393,10 +306,10 @@ def read_api_key( environ=None ):
         - returns "" when LUPIN_ROOT is unset, the file is missing, unreadable, or blank
         - never raises, and never puts the key or the path into an exception
 
-    🔴 DEGRADE-SAFE HERE AND ONLY HERE. This is the one function in the module that answers a
+    DEGRADE-SAFE here and only here. This is the one function in the module that answers a
     failure with "" instead of an exception, because an absent key is not a failure — it is the
-    signal to try the other mechanism. The fail-loud contract applies to the REGISTRATION, and
-    `auth_headers` below is where an absence of BOTH mechanisms becomes loud again. Returning ""
+    signal to try the other mechanism. The fail-loud contract applies to the registration, and
+    `auth_headers` below is where an absence of both mechanisms becomes loud again. Returning ""
     from here and raising from there keeps "no key" and "no way in at all" as different answers.
     """
     path = api_key_path( environ )
@@ -414,15 +327,15 @@ def auth_headers( environ=None, post=None ):
 
     Requires:
         - environ is a Mapping or None (None -> os.environ)
-        - post is a callable with post_json's signature, used ONLY by the JWT fallback
+        - post is a callable with post_json's signature, used only by the JWT fallback
     Ensures:
         - returns ( headers, mechanism, secret ) where mechanism is "api_key" or "jwt"
-        - prefers "api_key" whenever a key is readable, costing ZERO extra round-trips
+        - prefers "api_key" whenever a key is readable, costing zero extra round-trips
         - falls back to "jwt" only when no key is readable, costing one login round-trip
         - `secret` is the credential placed in the header, returned so the caller can scrub it
           out of any message it builds — never logged here
     Raises:
-        - CredentialsUnavailable when NEITHER mechanism is available, naming both remedies.
+        - CredentialsUnavailable when neither mechanism is available, naming both remedies.
           This is the loud half of read_api_key's quiet ""
         - AuthFailed / TransportError from the JWT leg, unmodified
     """
@@ -459,7 +372,7 @@ def post_json( url, payload, headers=None, timeout=None ):
         - timeout is a positive float or None (None -> timeout_seconds())
     Ensures:
         - returns ( status, parsed_dict ) for any response carrying a JSON object body,
-          INCLUDING a 4xx/5xx — a received refusal is a verdict, and the caller decides what it
+          including a 4xx/5xx — a received refusal is a verdict, and the caller decides what it
           means. Only never-reaching-a-verdict is an exception here
     Raises:
         - TransportError for a refused/timed-out/DNS-failed request, and for a response whose
@@ -516,9 +429,9 @@ def login( environ=None, post=post_json ):
           200 whose token is present but blank. All three messages are scrubbed
         - TransportError, unmodified from `post`, when the request reached no verdict
 
-    🔴 THE RETURNED TOKEN IS A CREDENTIAL. It is returned, never logged, and never placed in an
+    the returned token is A credential. It is returned, never logged, and never placed in an
     exception message — including the "no token in the body" message below, which quotes the
-    body's KEYS and not its values precisely because the body of a SUCCESSFUL login is the one
+    body's keys and not its values precisely because the body of a successful login is the one
     place a token is guaranteed to be sitting.
     """
     if environ is None: environ = os.environ
@@ -557,11 +470,11 @@ def correlation_key_for( target_path ):
         - returns "worktree:<16 lowercase hex>" — the same key for the same absolute path, a
           different key for a different one
         - the result is 25 characters, comfortably inside the store's 255-char column, for a
-          path of ANY length
+          path of any length
 
-    WHY A HASH AND NOT THE PATH ITSELF: the column caps at 255 and worktree paths are nested and
+    Why A hash and not the path itself: the column caps at 255 and worktree paths are nested and
     long, so the readable form would need truncating — and two long sibling paths sharing a
-    prefix would truncate to the SAME key, silently merging two worktrees into one registration.
+    prefix would truncate to the same key, silently merging two worktrees into one registration.
     A hash is bounded and collision-free at this scale. The readable path is not lost: it goes in
     the body, under BODY_PATH_PREFIX, where a grep finds it.
     """
@@ -582,7 +495,7 @@ def registration_body( target_path, cwd, zone, ttl_hours=DEFAULT_TTL_HOURS, now=
     Ensures:
         - returns a string whose first three lines are the BODY_PATH_PREFIX, BODY_ZONE_PREFIX
           and BODY_EXPIRY_PREFIX markers, in that order, each with a value on the same line
-        - the path is recorded ABSOLUTE, so a row minted from one cwd is matchable from another
+        - the path is recorded absolute, so a row minted from one cwd is matchable from another
         - the expiry is ISO-8601 UTC, `now` + ttl_hours
     """
     if now is None: now = datetime.datetime.now( datetime.timezone.utc )
@@ -608,12 +521,12 @@ def registration_payload( target_path, cwd, zone, owner_persona, created_by, pro
     Requires:
         - target_path, cwd, zone, owner_persona, created_by, project are non-blank strings
         - ttl_hours is a positive number
-        - status is a status string, or None to OMIT the key entirely
+        - status is a status string, or None to omit the key entirely
         - now is a timezone-aware datetime or None
     Ensures:
-        - returns a dict carrying ONLY keys declared by lupin's TaskCreateIn — that model sets
+        - returns a dict carrying only keys declared by lupin's TaskCreateIn — that model sets
           `extra="forbid"`, so one undeclared key 422s the whole create
-        - the `status` KEY IS ABSENT when status is None. Absent and present-as-None are NOT the
+        - the `status` key is absent when status is None. Absent and present-as-None are not the
           same wire shape: the router reads pydantic's `model_fields_set` to tell an omitted
           status from an explicit "queued", and that distinction is the entire create door
         - owner and TTL are both recoverable from the result: owner from `owner_persona`, TTL
@@ -658,7 +571,7 @@ def register_worktree( target_path, cwd, zone, owner_persona, created_by, projec
                        ttl_hours=DEFAULT_TTL_HOURS, status=None, priority="P5",
                        environ=None, post=post_json, now=None ):
     """
-    Mint the owner+TTL store row for one out-of-lane worktree creation. FAILS LOUD.
+    Mint the owner+TTL store row for one out-of-lane worktree creation. Fails loud.
 
     Requires:
         - zone is a registered zone ("out" or "unknown"); see needs_registration
@@ -669,12 +582,12 @@ def register_worktree( target_path, cwd, zone, owner_persona, created_by, projec
         - the row carries the owner, the absolute path and the TTL expiry, and is non-terminal
     Raises:
         - UnknownZoneError for an unruled zone, and ValueError when asked to register a zone
-          that is ruled NOT to need a row — registering an `in` worktree is a caller bug, and
+          that is ruled not to need a row — registering an `in` worktree is a caller bug, and
           answering it with a silent no-op would hide that bug behind a success
-        - CredentialsUnavailable when NEITHER auth mechanism is available; AuthFailed /
+        - CredentialsUnavailable when neither auth mechanism is available; AuthFailed /
           TransportError from the JWT fallback leg when it is the one that runs
         - StoreWriteFailed for any non-2xx create, and for a 2xx whose body carries no id
-        - NEVER returns None, "" or any falsy value on failure. That is the contract the
+        - never returns None, "" or any falsy value on failure. That is the contract the
           caller's "allow on success, else deny" branch rests on: there is no third outcome to
           forget to handle
     """

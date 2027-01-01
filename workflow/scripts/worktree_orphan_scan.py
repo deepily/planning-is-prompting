@@ -1,35 +1,31 @@
 #!/usr/bin/env python3
 """
-worktree_orphan_scan.py — filesystem-anchored worktree census (REPORT-ONLY).
+Census worktrees from the filesystem (report only).
 
-The detection half of the worktree-lifecycle enforcement mechanism
-(design: src/rnd/2026.07.14-worktree-lifecycle-policy-enforcement.md, ruled
-2026-07-14: BOTH guard + janitor; build task fc83b711).
+It is the detection half of worktree-lifecycle enforcement. `git worktree list` cannot see
+a worktree whose admin dir (`<repo>/.git/worktrees/<name>`) is gone. Only a filesystem scan
+finds the signature: a directory whose `.git` is a pointer file (`gitdir: <target>`) where
+<target> no longer exists.
 
-Why this exists: `git worktree list` is BLIND to a worktree whose admin dir
-(`<repo>/.git/worktrees/<name>`) is already gone — the exact state of the
-~31 orphans / 5.7 GB found 2026-07-14. Only a filesystem scan for the
-broken-orphan signature can see them:
-
-    a directory whose `.git` is a POINTER FILE (`gitdir: <target>`)
-    where <target> no longer exists.
-
-THIS SCRIPT NEVER DELETES, MOVES, OR MUTATES ANYTHING. It enumerates and
-reports. The reap decision (value-check-then-clear, Mr Radio's blob-hash
-methodology) is gated on the user's direct word — design §4-4.
+It never deletes, moves or mutates anything. The reap decision (check the value, then
+clear) is gated on the user's direct word.
 
 Usage:
     python3 worktree_orphan_scan.py --repo /path/to/repo [--scan-root DIR ...] [--json]
 
-    --repo       main repo whose worktrees to census; adds default scan roots:
-                 <repo>/.claude/worktrees and <repo>'s parent (one level deep)
-    --scan-root  extra directory to scan (one level deep); repeatable
-    --json       machine-readable output instead of the table
+    --repo       main repo to census; adds <repo>/.claude/worktrees and <repo>'s parent.
+    --scan-root  extra directory to scan; repeatable.
+    --json       machine-readable output instead of the table.
 
-It also reads the worktree registry (worktree_registry.py, row 14761ef1): every out-of-lane
-creation the guard registered, and which of those have passed their TTL. An EXPIRED
-registration is a candidate for the same value-check-then-clear pass, never an automatic reap.
+Every scan root is read one level deep.
+
+It also reads the worktree registry (worktree_registry.py): each out-of-lane creation the
+guard registered, and which are past their TTL. An expired one is a candidate for the same
+pass, never an automatic reap.
 """
+# Design: src/rnd/2026.07.14-worktree-lifecycle-policy-enforcement.md, ruled 2026-07-14 (both guard and
+# janitor), section 4 item 4; build task fc83b711. That day found about 31 orphans holding 5.7 GB. The
+# value-check-then-clear method is Mr Radio's blob-hash method. The registry is row 14761ef1.
 
 import argparse
 import json
@@ -122,7 +118,7 @@ def scan_root( root, results, seen ):
 
     Ensures:
         - appends one dict per pointer-dir child: path, gitdir target,
-          status BROKEN (target missing) or LIVE (target exists),
+          status broken (target missing) or live (target exists),
           age_days from dir mtime, size_kb
         - never mutates the scanned filesystem
     """
@@ -155,6 +151,7 @@ def scan_root( root, results, seen ):
 
 
 def main():
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Report-only worktree orphan census (never deletes)" )
     parser.add_argument( "--repo", help="main repo path; adds <repo>/.claude/worktrees + repo's parent as scan roots" )
     parser.add_argument( "--scan-root", action="append", default=[], help="extra directory to scan one level deep (repeatable)" )

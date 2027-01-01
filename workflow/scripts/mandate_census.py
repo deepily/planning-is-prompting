@@ -1,59 +1,38 @@
 #!/usr/bin/env python3
 """
-mandate_census.py — every live MANDATE.md, its expiry, and its directive anchor.
+List every live mandate.md, its expiry and its directive anchor.
 
-Rick ruled this 2026-07-21 (`44e62537` Part C): fleet dispatch of a mandate
-amendment gets a CENSUS, not a declared event scope. The reasoning is Rio's and it
-beat the alternative on one axis:
+Fleet dispatch of a mandate amendment uses this census, not a declared event scope. A
+declared scope needs the amending seat to classify correctly at edit time. A census
+answers "which others does this touch" afterwards, so a missed classification is
+recoverable. A declared scope fails closed and silent; a census fails open and checkable.
 
-    Declared scope needs the amending seat to classify correctly AT EDIT TIME —
-    the same rule-in-the-author's-head one step earlier, just with a field to fill
-    in wrong. A census answers "which others does this touch" AFTER the fact too,
-    so a missed classification is still recoverable.
+It is a script, not a paragraph in a slash command, so that it runs the same every time.
+A mandate's expiry is a sentence telling a human to run `rm`. A file left behind is still
+in force, because its existence is the in-force flag, and spawns inherit its directive.
 
-    ⇒ DECLARED SCOPE FAILS CLOSED-AND-SILENT. A CENSUS FAILS OPEN-AND-CHECKABLE.
+Two kinds of zero are opposite facts. `roots_swept: []` ("I looked nowhere") is reported
+separately from `files_found: 0` ("nothing is in force").
 
-WHY THIS IS A SCRIPT AND NOT A PARAGRAPH IN THE SLASH COMMAND
-`44e62537` is a row about rules that survive only because someone happened to do
-the right thing. A census written as prose instructions is that defect wearing the
-remedy's clothes — it would run only when a seat both remembered it and read it the
-same way twice. This one executes.
-
-THE LIVE DEFECT IT WAS BUILT TO SURFACE (measured 2026-07-25, María fae1bbc4)
-Two MANDATE.md files sat TWO DAYS past their own stated death date
-(`THIS MANDATE DIES THURSDAY 2026-07-23 — rm MANDATE.md`), in repos whose demos had
-shipped. By the mechanism's own rule 2 — THE FILE'S EXISTENCE IS THE IN-FORCE FLAG —
-both were still in force, so any worker spawned against either repo would inherit a
-`## THREE DAYS` directive for a demo that already happened, appended BY THE SPAWN
-(`workflow/swe-team-spin-up.md` §7.1). Nobody has to make a mistake for that to fire.
-
-    ⇒ Expiry is a sentence telling a human to run `rm`, and the human moved on.
-      A RULE DOES NOT ACT. This census is what notices.
-
-⚠️ TWO KINDS OF ZERO, AND THEY ARE OPPOSITE FACTS
-`roots_swept: []` ("I looked nowhere") is reported separately from `files_found: 0`
-("I looked and there is nothing in force"). A lone zero cannot tell them apart, and
-a census that cannot distinguish them is exactly the silent-failure it replaces.
-This is the same discrimination `heartbeat_hold.report_hold_files` makes, for the
-same reason — and there it was learned by a janitor sweeping ONE directory while
-believing it swept the fleet.
-
-⚠️ WHAT THIS CANNOT DECIDE, STATED RATHER THAN SKIPPED
-A mandate may carry a CONDITIONAL early-expiry clause ("dies when the demo runs end
-to end"). That is not a date and no parser can settle it. Conditional clauses are
-reported as UNDECIDABLE with the clause quoted, never silently ignored and never
-folded into the date verdict — a census that quietly drops what it cannot judge is
-back to failing closed-and-silent.
+A conditional early-expiry clause ("dies when the demo runs end to end") is not a date.
+It is reported as undecidable with the clause quoted, never ignored or folded into the
+date verdict.
 
 Run:
     python3 workflow/scripts/mandate_census.py                    # human table
     python3 workflow/scripts/mandate_census.py --json             # machine
     python3 workflow/scripts/mandate_census.py --root DIR [--root DIR ...]
 
-Exit: 0 always when the sweep itself completed — an EXPIRED mandate is a FINDING to
-report, not a crash. `--strict` turns any expired-but-present mandate into exit 3
-for a caller that wants a gate.
+Exit: 0 whenever the sweep completed; an expired mandate is a finding, not a crash.
+`--strict` turns any expired but present mandate into exit 3 for a gate.
 """
+# Rick ruled this 2026-07-21 (44e62537 Part C); the reasoning is Rio's. 44e62537 is about rules that
+# survive only because someone happened to do the right thing.
+# The live defect (measured 2026-07-25, María fae1bbc4): two mandate.md files sat two days past their own
+# death date ("this mandate dies Thursday 2026-07-23, rm MANDATE.md") in repos whose demos had shipped,
+# so any worker spawned there would inherit a "three days" directive for a demo already held
+# (workflow/swe-team-spin-up.md section 7.1). heartbeat_hold.report_hold_files makes the same
+# discrimination between the two zeros, learned by a janitor sweeping one directory for the fleet.
 
 import argparse
 import datetime
@@ -86,13 +65,13 @@ VERDICT_NO_EXPIRY  = "no_stated_expiry"
 
 def iter_mandate_paths( roots, max_depth=DEFAULT_MAX_DEPTH ):
     """
-    Find every MANDATE.md under `roots`.
+    Find every mandate.md under `roots`.
 
     Requires:
         - roots is an iterable of path-likes; max_depth >= 0
     Ensures:
         - returns ( swept, unreachable, paths ) — `swept` and `unreachable` are
-          reported SEPARATELY so "I looked nowhere" is never read as "nothing found"
+          reported separately so "I looked nowhere" is never read as "nothing found"
         - a root that is not a directory lands in `unreachable` with its reason,
           rather than being silently dropped
         - the same tree reached through two roots is swept once
@@ -117,7 +96,7 @@ def iter_mandate_paths( roots, max_depth=DEFAULT_MAX_DEPTH ):
 
 
 def _walk( root, max_depth, depth=0 ):
-    """Ensures: yields MANDATE.md paths at or below `root`, skipping SKIP_DIR_NAMES."""
+    """Ensures: yields mandate.md paths at or below `root`, skipping SKIP_DIR_NAMES."""
     found = [ ]
     try:
         entries = sorted( root.iterdir() )
@@ -133,18 +112,18 @@ def _walk( root, max_depth, depth=0 ):
 
 def read_mandate( path, today=None ):
     """
-    Classify ONE mandate: is it in force, and does it agree with its own text?
+    Classify one mandate: is it in force, and does it agree with its own text?
 
     Requires:
-        - path is a Path to a MANDATE.md; today is a date or None
+        - path is a Path to a mandate.md; today is a date or None
     Ensures:
         - returns a row: path · verdict · death_date · death_line · days_past ·
           anchor · anchor_is_ruled · headings · conditional_clauses · error
-        - VERDICT_EXPIRED means the file is PRESENT (⇒ in force by rule 2) while its
-          own text says it should already have been removed. That disagreement IS
+        - VERDICT_EXPIRED means the file is present (in force by rule 2) while its
+          own text says it should already have been removed. That disagreement is
           the finding — it is not resolved here, because the mechanism says
           existence wins and a census does not get to overrule the mechanism.
-        - a conditional early-expiry clause is QUOTED under conditional_clauses and
+        - a conditional early-expiry clause is quoted under conditional_clauses and
           never folded into the verdict — undecidable is reported, not dropped
         - an unreadable file yields a row with `error` set, never an exception
     """
@@ -196,9 +175,12 @@ def read_mandate( path, today=None ):
 
 def census( roots, max_depth=DEFAULT_MAX_DEPTH, today=None ):
     """
-    Ensures: returns { roots_requested, roots_swept, roots_unreachable, files_found,
-                       mandates, counts } — with roots_swept reported separately from
-             files_found, so an empty sweep is never read as an empty fleet
+    Sweep the roots and summarise the mandates found.
+
+    Ensures:
+        - returns { roots_requested, roots_swept, roots_unreachable, files_found,
+          mandates, counts }
+        - roots_swept is separate from files_found, so an empty sweep is not an empty fleet
     """
     swept, unreachable, paths = iter_mandate_paths( roots, max_depth=max_depth )
     mandates = [ read_mandate( p, today=today ) for p in paths ]
@@ -216,8 +198,11 @@ def census( roots, max_depth=DEFAULT_MAX_DEPTH, today=None ):
 
 
 def print_census( result ):
-    """Ensures: prints the census, INCLUDING what it scanned — a sweep that does not
-    print its scope cannot be distinguished from one that scanned nothing."""
+    """
+    Print the census, including what it scanned.
+
+    A sweep that does not print its scope looks the same as one that scanned nothing.
+    """
     print( f"SWEPT      {len( result[ 'roots_swept' ] )} root(s): "
            f"{', '.join( result[ 'roots_swept' ] ) or '(NONE — this census looked nowhere)'}" )
     for u in result[ "roots_unreachable" ]:
@@ -260,6 +245,7 @@ def print_census( result ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     ap = argparse.ArgumentParser( description="Census every MANDATE.md: expiry, anchor, in-force verdict." )
     ap.add_argument( "--root", action="append", dest="roots", default=None,
                      help="a directory to sweep (repeatable). Default: the parent of this repo." )

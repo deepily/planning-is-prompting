@@ -1,35 +1,34 @@
 #!/usr/bin/env python3
 """
-branch_guard.py — install the branch-creation guard, and census branches the ledger does not know.
+Install the branch-creation guard, and census branches the ledger does not know.
 
-Rick's ruling, 2026-09-29 (row 0a9b1d68, broadcast 766066df): workers may not create
-branches, and the lock trusts WHO is asking, not the branch name, because any name
-allowlist can be forged. The mechanism is a git `reference-transaction` hook
-(branch-guard-reference-transaction.sh, next to this file) that refuses to create
-refs/heads/* when CLAUDECODE=1 unless BRANCH_GUARD_ALLOW names a sanctioned creator.
-Every branch it allows is appended to `<git-common-dir>/branch-ledger.tsv`.
+Workers may not create branches, and the lock trusts who is asking, not the branch name,
+since any name allowlist can be forged. A git `reference-transaction` hook
+(branch-guard-reference-transaction.sh, next to this file) refuses to create refs/heads/*
+when CLAUDECODE=1 unless BRANCH_GUARD_ALLOW names a sanctioned creator. Every allowed
+branch is appended to `<git-common-dir>/branch-ledger.tsv`.
 
-    install   copy the hook into the repo's hooks directory and record every existing
-              branch in the ledger as "baseline". Refuses to replace a
-              reference-transaction hook that is not ours.
-    status    is the hook installed, and is it the current version?
-    census    list branches that are NOT in the ledger: made by going around the hook, or
-              before it was installed without a baseline. Report only, never deletes.
+    install   copy the hook into the repo and record existing branches as "baseline". It
+              refuses to replace a reference-transaction hook that is not ours.
 
-Exit codes (two failures wanting opposite remedies never share one):
-    0  ok / census clean
-    1  census found unledgered branches
-    2  could not act: not a repo, git failed, or a foreign hook is in the way
+    status    say whether the current version of the hook is installed.
+
+    census    list branches not in the ledger: made around the hook, or before it was
+              installed without a baseline. Report only, never deletes.
+
+Exit codes:
+    0  ok / census clean.
+    1  census found unledgered branches.
+    2  could not act: not a repo, git failed, or a foreign hook is in the way.
 
 Usage:
     python3 branch_guard.py install --repo PATH [--repo PATH ...]
     python3 branch_guard.py status  --repo PATH ...
     python3 branch_guard.py census  --repo PATH ... [--json]
-
-The division of labour with lupin (Mr. Radio) is in the DM contract of 2026-09-29: the
-spawner and the reaper set BRANCH_GUARD_ALLOW, a PreToolUse guard denies the ways around
-this hook, and nothing is installed until that side has merged.
 """
+# Rick's ruling, 2026-09-29 (row 0a9b1d68, broadcast 766066df). The division of labour with lupin
+# (Mr. Radio) is in the DM contract of that day: the spawner and the reaper set BRANCH_GUARD_ALLOW, a
+# PreToolUse guard denies the ways around this hook, and nothing is installed until that side merged.
 
 import argparse
 import json
@@ -88,6 +87,7 @@ def hooks_dir( repo ):
 
 
 def ledger_path( repo ):
+    """Return the path of the repo's branch ledger."""
     return os.path.join( _common_dir( repo ), LEDGER_NAME )
 
 
@@ -187,6 +187,7 @@ def census( repo ):
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description=__doc__.split( "\n" )[ 1 ] )
     parser.add_argument( "command", choices=[ "install", "status", "census" ] )
     parser.add_argument( "--repo", action="append", required=True )

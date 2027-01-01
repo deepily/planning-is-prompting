@@ -1,48 +1,42 @@
 #!/usr/bin/env python3
 """
-worktree_hygiene_report.py — the weekly worktree and branch census (P4, REPORT-ONLY).
-
-Rick ruled "build P1 to P4" by keypress, 2026-09-18. Spec:
-src/rnd/2026.09.18-worktree-and-branch-cleanup-proposal.md §4.
+Report the weekly worktree and branch census (report only).
 
 What it looks for, per repo:
-  - STALE WORKTREES   registered, not the main checkout, not locked, created more than
-                      --stale-hours ago (default 48). A locked worktree is a live seat.
-  - PRUNABLE          registrations git itself says point at a directory that is gone.
-  - MERGED LEFTOVERS  local branches already merged into the repo's current branch.
-                      The janitor (P1) should have removed them; any left are its misses.
-  - STALE UNMERGED    local branches NOT merged whose last commit is older than
-                      --stale-branch-days (default 7). Someone has to rule on each one.
+  - stale worktrees: registered, not the main checkout, not locked, created more than
+    --stale-hours ago (default 48). A locked worktree is a live seat.
+  - prunable: registrations git says point at a directory that is gone.
+  - merged leftovers: local branches merged into the current branch, which the janitor
+    should have removed.
+  - stale unmerged: unmerged local branches whose last commit is older than
+    --stale-branch-days (default 7). Someone has to rule on each.
+  - over the ceiling: more local branches, worktrees or archived refs than allowed.
+    Archive refs (refs/archive/*) never show in `git branch`, so branch counts alone miss
+    their growth. This count skips nothing.
+  - expired archive: refs under refs/archive/<yyyy-mm-dd>/ older than --archive-days
+    (default 14), or with no readable date.
 
-  - OVER THE CEILING  more local branches, worktrees or archived refs than the ceiling
-                      allows. Counted separately (lupin row aec2319f, 2026-10-02): the
-                      janitor now moves unmerged rescued work to refs/archive/*, which
-                      the branch guard and `git branch` never show, so a ceiling on
-                      branches alone would pass while the archive grows. This count
-                      skips NOTHING: wip, main and locked seats all count.
-  - EXPIRED ARCHIVE   refs under refs/archive/<yyyy-mm-dd>/ older than --archive-days
-                      (default 14, Rick's ruling 2026-10-02), or with no readable date.
+The four per-item checks skip the current branch, `main`, names containing "wip" (release
+branches) and branches checked out in a worktree.
 
-Skipped by the four per-item checks above the ceiling: the current branch, `main`, anything
-with "wip" in its name (Rick's numbered release branches), and branches checked out in a
-worktree.
+It is silent when clean. With --notify it sends one card, and only when something is found.
+It never deletes or moves anything; the fix lines are for a human.
 
-SILENT WHEN CLEAN. With --notify it sends ONE card, and only when something is found.
-A card on a clean week is the noise this fleet has already been corrected for.
-
-THIS SCRIPT NEVER DELETES OR MOVES ANYTHING. The fix lines it prints are for a human.
-
-Exit codes (two failures wanting opposite remedies never share one):
-    0  looked everywhere, nothing found
-    1  findings (printed, and delivered if --notify)
-    2  could not look: a repo is missing or git failed
-    3  findings, and DELIVERY FAILED
+Exit codes:
+    0  looked everywhere, nothing found.
+    1  findings (printed, and delivered if --notify).
+    2  could not look: a repo is missing or git failed.
+    3  findings, and delivery failed.
 
 Usage:
     python3 worktree_hygiene_report.py [--repo PATH ...] [--notify] [--json]
+
 With no --repo it censuses lupin, lupin-mobile and planning-is-prompting, found as
 siblings of $PLANNING_IS_PROMPTING_ROOT.
 """
+# Rick ruled "build P1 to P4" by keypress, 2026-09-18; this is P4. The janitor is P1.
+# Spec: src/rnd/2026.09.18-worktree-and-branch-cleanup-proposal.md section 4.
+# The ceiling count came from lupin row aec2319f (2026-10-02). Rick set the 14-day archive age that day.
 
 import argparse
 import calendar
@@ -93,12 +87,12 @@ def git( repo, *args ):
 
 def is_ancestor( repo, branch, target ):
     """
-    True when local branch is fully merged into local branch target.
+    Say whether a local branch is fully merged into a local target branch.
 
-    Both are passed as full `refs/heads/` names. A bare name resolves to a same-named
-    TAG before the branch, so a tag could answer for the branch (Rachel, 2026-09-18,
-    found in the janitor build under row 129cc96b).
+    Both are passed as full `refs/heads/` names: a bare name resolves to a same-named tag
+    first.
     """
+# Found by Rachel, 2026-09-18, in the janitor build under row 129cc96b.
     r = subprocess.run( [ "git", "-C", repo, "merge-base", "--is-ancestor",
                           f"refs/heads/{branch}", f"refs/heads/{target}" ],
                         capture_output=True, text=True )
@@ -179,7 +173,7 @@ def census( repo, now=None, stale_hours=48, stale_branch_days=7, archive_days=14
         - returns a dict: repo, current, stale_worktrees, prunable, merged_leftovers,
           stale_unmerged, unledgered, expired_archived, over_ceiling, counted (the
           denominator: worktrees, branches and archived refs looked at)
-        - over_ceiling names each kind whose count is ABOVE its ceiling, never at it
+        - over_ceiling names each kind whose count is above its ceiling, never at it
         - changes nothing in the repo
     Raises:
         - CensusError if the repo is missing or git fails
@@ -263,6 +257,7 @@ def census( repo, now=None, stale_hours=48, stale_branch_days=7, archive_days=14
 
 
 def has_findings( c ):
+    """Say whether one repo's census found anything."""
     return bool( c[ "stale_worktrees" ] or c[ "prunable" ] or c[ "merged_leftovers" ] or c[ "stale_unmerged" ]
                  or c[ "unledgered" ] or c[ "expired_archived" ] or c[ "over_ceiling" ] )
 
@@ -327,10 +322,10 @@ def render( results, stale_hours=48, stale_branch_days=7, archive_days=14 ):
 
 def deliver( abstract, message ):
     """
-    Send ONE card to the operator. Returns (ok, detail); never raises.
+    Send one card to the operator. Returns (ok, detail); never raises.
 
     The API key and recipient come from lupin, the same way orphan-sweep-tick.sh gets them.
-    No recipient is a DELIVERY FAILURE, never a silent skip.
+    No recipient is a delivery failure, never a silent skip.
     """
     lupin_root = os.environ.get( "LUPIN_ROOT" )
     if not lupin_root:
@@ -378,6 +373,7 @@ def default_repos():
 
 
 def main( argv=None ):
+    """Parse the arguments, run the command and return its exit code."""
     ap = argparse.ArgumentParser( description=__doc__.split( "\n" )[ 1 ] )
     ap.add_argument( "--repo", action="append", help="repo to census (repeatable); default: the three fleet repos" )
     ap.add_argument( "--stale-hours", type=float, default=48 )

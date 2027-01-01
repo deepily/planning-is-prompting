@@ -2,30 +2,29 @@
 """
 Reclaim terminal sections from a v2.0 `.claude-session.md` parallel-session manifest.
 
-The manifest is read at EVERY session start, and v2.0 never removed a section: a
-`committed` section was kept forever whenever any other session was live, which with
-overlapping sessions is always. This repo's manifest reached 193KB / 79 sections, of
-which 47 were `committed` and accounted for 65% of the bytes.
+The manifest is read at every session start, and v2.0 never removed a section. A
+`committed` section was kept while any other session was live, which with overlapping
+sessions is always.
 
 Requires:
     - run from inside the git repo holding the manifest
-    - manifest is v2.0 format: one section per session, headed either
-      `## Session: <id>` (the spec, session-start.md Step 3.5) or
-      `## Session <id> (persona)` (the form sessions actually write)
+    - the manifest is v2.0: one section per session, headed `## Session: <id>` (the spec) or
+      `## Session <id> (persona)` (what sessions actually write)
 
 Ensures:
-    - a section is dropped ONLY when its status is terminal (or it is stale beyond
-      --stale-hours) AND none of its touched files is currently dirty in git
-    - a dirty file always wins: its section is kept regardless of claimed status,
-      because status is a claim and `git status` is the evidence
+    - a section is dropped only when its status is terminal (or stale beyond
+      --stale-hours) and none of its touched files is dirty in git
+    - a dirty file always wins: status is a claim and `git status` is the evidence
     - each kept section is written back under its own heading, unchanged
-    - a section holding a second **Started** line (a block whose own heading was lost)
-      is kept and reported, never dropped with its neighbour
+    - a section holding a second Started line (a block that lost its heading) is kept and
+      reported, never dropped with its neighbour
     - --apply rewrites the manifest in place; the default is a dry run
 
 Raises:
     - SystemExit(2) if the manifest is missing or holds no session sections
 """
+# The spec is session-start.md step 3.5. This repo's manifest reached 193KB and 79 sections, of which 47
+# were committed and held 65% of the bytes.
 
 import argparse
 import re
@@ -66,13 +65,14 @@ def headless_blocks_in( body ):
     Count the extra session blocks inside one section.
 
     Ensures:
-        - returns how many **Started** lines the body holds beyond its first: each one is
+        - returns how many Started lines the body holds beyond its first: each one is
           a session block whose heading was lost, so it hides inside its neighbour
     """
     return max( 0, len( re.findall( r'(?m)^\*\*Started\*\*:', body ) ) - 1 )
 
 
 def status_of( body ):
+    """Return the section's Status value in lower case, or 'none'."""
     match = re.search( r'(?m)^\*\*Status\*\*: *(.*)$', body )
     if match is None: return "none"
     return match.group( 1 ).strip().lower()
@@ -80,7 +80,7 @@ def status_of( body ):
 
 def last_activity_of( body ):
     """
-    Read a section's **Last Activity** time.
+    Read a section's Last Activity time.
 
     Ensures:
         - accepts `2026-01-31T10:25:00` and `2026-11-14 20:05`; returns None when absent or unreadable
@@ -99,8 +99,8 @@ def touched_files_of( body ):
 
     Ensures:
         - accepts `- 2026-01-31T09:15:00 | src/auth.py` and a bare `- src/auth.py`
-        - drops backticks and a trailing parenthetical note: `- a.md (untracked on purpose)` gives `a.md`
-        - reads only the list under the Touched Files heading, up to the next heading or `---`
+        - drops backticks and a trailing parenthetical note, so `- a.md (a note)` gives `a.md`
+        - reads only that list, up to the next heading or `---`
     """
     match = re.search( r'(?ms)^### Touched Files[ \t]*\n(.*?)(?=^#|^---|\Z)', body )
     if match is None: return set()
@@ -113,6 +113,7 @@ def touched_files_of( body ):
 
 
 def commit_of( body ):
+    """Return the section's Commit sha, or None."""
     match = re.search( r'(?m)^\*\*Commit\*\*: *`?([0-9a-f]{7,40})`?', body )
     return match.group( 1 ) if match else None
 
@@ -122,7 +123,7 @@ def commit_exists( sha ):
     Whether a recorded commit hash actually resolves in this repo.
 
     Ensures:
-        - a resolvable hash PROVES the section's work landed, so the section is
+        - a resolvable hash proves the section's work landed, so the section is
           reclaimable even when its files are dirty for somebody else's reason
     """
     if sha is None: return False
@@ -131,6 +132,7 @@ def commit_exists( sha ):
 
 
 def dirty_paths():
+    """Return the paths `git status` reports as changed."""
     out = subprocess.run( [ "git", "status", "--porcelain" ],
                           capture_output=True, text=True, check=True ).stdout
     paths = set()
@@ -143,6 +145,7 @@ def dirty_paths():
 
 
 def main():
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description=__doc__,
                                       formatter_class=argparse.RawDescriptionHelpFormatter )
     parser.add_argument( "--manifest",    default=".claude-session.md" )

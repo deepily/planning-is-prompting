@@ -1,28 +1,30 @@
 #!/usr/bin/env python3
 """
-worktree_registry.py — where an out-of-lane worktree gets registered (row 14761ef1).
+Register an out-of-lane worktree.
 
-RULING (Rick, 2026-09-23, ask_multiple_choice, a real keypress): **a separate registry**, not a
-task-store row. A store row minted by the guard would land in the holding area, where no default
-query shows it, so the registration would be invisible to the thing it exists to feed. A plain
-file the janitor reads is visible at once, needs no approval, and gives the hook no privilege it
-does not already have (Rachel's constraint: the registrar must never be able to self-approve).
+It is a separate registry, not a task-store row.
 
-THE FILE: one JSON object per line, append-only, at ~/.claude/worktree-registry.jsonl
+A guard-minted row would land in the holding area, which no default query shows. A plain
+file the janitor reads is visible at once and needs no approval. It gives the hook no new
+privilege: the registrar must never be able to self-approve.
+
+The file is one JSON object per line, append-only, at ~/.claude/worktree-registry.jsonl
 (override with WORKTREE_REGISTRY for tests). Each line records:
 
-    ts          when it was registered (local ISO 8601)
-    expires     ts + ttl_days — after this the janitor reports it as EXPIRED
-    zone        "out" or "unknown" (the guard's verdict)
-    target      the path the guard extracted, or the raw text when it could not resolve one
-    cwd         where the command ran
-    session_ids the creating session's own full uuids, so an owner can be found
-    command     the originating command, capped, so a line can always be re-judged
+    - ts: when it was registered (local ISO 8601).
+    - expires: ts + ttl_days, after which the janitor reports it expired.
+    - zone: "out" or "unknown" (the guard's verdict).
+    - target: the extracted path, or the raw text when unresolved.
+    - cwd: where the command ran.
+    - session_ids: the creating session's full uuids, so an owner can be found.
+    - command: the originating command, capped, so a line can be re-judged.
 
-Reading tolerates a malformed line (it is counted and skipped, never fatal). Writing is the one
-place that must fail loud: the guard blocks a creation only when this write fails, because an
-unregistered out-of-lane worktree is the orphan the whole mechanism exists to prevent.
+A malformed line is counted and skipped on reading, never fatal. Writing must fail loud:
+the guard blocks a creation only when this write fails, since an unregistered out-of-lane
+worktree is the orphan the mechanism prevents.
 """
+# Row 14761ef1. Rick, 2026-09-23, ask_multiple_choice, a real keypress. The self-approve constraint is
+# Rachel's.
 
 import datetime
 import json
@@ -106,10 +108,11 @@ def load( path=None ):
 
 def is_expired( entry, now=None ):
     """
+    Say whether the entry has expired.
+
     Ensures:
-        - True when the entry's `expires` is in the past; False when it is in the future
-        - an entry with no parseable `expires` counts as expired, so a damaged line is surfaced
-          for a look rather than trusted forever
+        - True when `expires` is past, False when future
+        - an unparseable `expires` counts as expired, so a damaged line gets a look
     """
     now = now or datetime.datetime.now().astimezone()
     try:

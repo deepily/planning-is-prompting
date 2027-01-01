@@ -2,18 +2,18 @@
 """
 Generate the canonical manifest of planning-is-prompting slash commands.
 
-The manifest records a SHA-256 per command file. Content hashes are used rather
-than the `**Version**:` field because that field does not track content: 27 of
-lupin's 36 installed commands differ from canonical and 23 of those report an
-identical version string.
-
-Spec: src/rnd/2026.07.19-workflow-distribution-user-scope-migration.md §5.2
+The manifest records a SHA-256 per command file. Content hashes are used because the
+`Version:` field does not track content.
 
 Usage:
-    python3 pip_manifest.py                 # write workflow/MANIFEST.json
+
+    python3 pip_manifest.py                 # write workflow/manifest.json
+
     python3 pip_manifest.py --check         # exit 1 if the manifest is out of date
     python3 pip_manifest.py --stdout        # print, write nothing
 """
+# Measured: 27 of lupin's 36 installed commands differ from canonical and 23 of those report an identical
+# version string. Spec: src/rnd/2026.07.19-workflow-distribution-user-scope-migration.md section 5.2.
 
 import argparse
 import hashlib
@@ -71,7 +71,7 @@ def extract_version( text ):
     """
     Read the declared version from a command file.
 
-    Recorded for human reference ONLY — it is never used to decide drift. A
+    Recorded for human reference only — it is never used to decide drift. A
     matching version alongside a differing hash is the defect this manifest
     exists to expose, so both are stored and the hash is authoritative.
 
@@ -159,6 +159,7 @@ def commands_differ( a, b ):
 
 def main():
 
+    """Parse the arguments, run the command and return its exit code."""
     parser = argparse.ArgumentParser( description="Generate the PIP command manifest (SHA-256 per command)." )
     parser.add_argument( "--check",  action="store_true", help="exit 1 if the on-disk manifest is stale; write nothing" )
     parser.add_argument( "--stdout", action="store_true", help="print the manifest; write nothing" )
